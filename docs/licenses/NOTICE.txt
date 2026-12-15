@@ -113,3 +113,16 @@ See App/app/k10_aprs.LICENSE for the MIT license and copyright notice.
 Olafi additions
 ---------------
 K10 radio UI, spectrum, FM, Si4732, SMS and MDC1200 adapted from losehu/uv-k5-firmware-custom. The TLE application incorporates its doppler branch near-Earth SGP4 source and azimuth plot. See App/ui/fonts/losehu/NOTICE, App/apps/olafi_sat/UPSTREAM and App/apps/siradio/UPSTREAM for provenance.
+
+K10 Pro NOR ports
+Olafi source tree https://github.com/iittu/uvk10pro-Olafi-firmware
+Revision 4ec8f66933c22b82787f0c1bbaabef831f012013.
+Modified for the Chinese stock 8.01.49 host with per-frame loading, new UI,
+native stock text editing and short receive sessions.
+POCSAG RX: Copyright 2026 Armel F4HWN, Apache 2.0.
+Sokoban game logic and levels: BI8SYN, Apache 2.0.
+QR Map: Copyright 2026 Johan Denoyer F4WAT, Apache 2.0. See qr.inc.txt for
+Project Nayuki's MIT license. This build uses a fixed mask.
+Doppler math: Copyright 2026 MarcBoettinger, see DOPPLER-LICENSE.txt.
+Sat FM: laurentneg, Apache 2.0. SMS and MDC codecs: Olafi / losehu, Apache 2.0.
+The new minigames have independent graphics and layouts. They are not Olafi .app files.

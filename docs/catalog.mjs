@@ -208,5 +208,55 @@ export default [
     "keys": "4 和 6 左右移动，F 暂停，MENU 重开。",
     "bytes": 1564,
     "sha": "098266a4f6318f6c333b0fc52479e6e7b6483f470a83298476f246178249f30c"
+  },
+  {
+    "id": "bounce",
+    "category": "游戏",
+    "name": "潮汐弹球",
+    "title": "Tide Pool",
+    "desc": "用挡板接住弹球，清空四排方块。",
+    "keys": "4 和 6 移动，F 暂停，MENU 重开。",
+    "bytes": 1656,
+    "sha": "ffed676717c070b9cec5cbbcec9781bae3652cf5775808fd2fcfbae41927da05"
+  },
+  {
+    "id": "maze",
+    "category": "游戏",
+    "name": "迷宫寻标",
+    "title": "Beacon Maze",
+    "desc": "从第一视角探索迷宫，找到出口处的信标。",
+    "keys": "4 和 6 转向，2 前进，8 后退，0 切换平面图，MENU 重开。",
+    "bytes": 1788,
+    "sha": "ab6bd0a27cba896cf4499235ed9422b231799891401696aa3828284979284d8d"
+  },
+  {
+    "id": "tiles",
+    "category": "游戏",
+    "name": "三格拼图",
+    "title": "Trio Stack",
+    "desc": "移动三格拼块，填满一行即可消除。",
+    "keys": "2 旋转，4 和 6 平移，8 下移，0 落底，F 暂停，MENU 重开。",
+    "bytes": 1940,
+    "sha": "75ac17e284c948bf4096cc5078a8a14252f49b18f209a69c9e941461b20ef2ec"
+  },
+  {
+    "id": "pickray",
+    "category": "游戏",
+    "name": "数字搬运",
+    "title": "Number Dock",
+    "desc": "把相同数字叠在一起，连续消除获得更多分数。",
+    "keys": "4 和 6 选列，5 取出，2 放入，星号消除，MENU 重开。",
+    "bytes": 1572,
+    "sha": "d62136a73de06df2c6e8fb39b6004912dba99dadae44f33e27c46a3a07da334d"
+  },
+  {
+    "id": "orbit",
+    "category": "游戏",
+    "name": "星际穿行",
+    "title": "Orbit Run",
+    "desc": "上下躲避方块，收集十字星。",
+    "keys": "2 和 8 或方向键移动，F 暂停，MENU 重开。",
+    "bytes": 1156,
+    "sha": "a574f11d589b1aff78806dd7b423a94d985d25377b5b96a35464296e80be8387"
   }
 ];
