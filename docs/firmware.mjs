@@ -105,4 +105,5 @@ $('write').onclick=async()=>{
     busy=false;render();
   }
 };
+$("filename").textContent="等待选择文件";
 render();

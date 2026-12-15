@@ -78,6 +78,8 @@ function reply(cmd,payload){
  });
  await p.goto(url);
  await p.locator('.fw-link').click();
+ await p.waitForLoadState("load");
+ await p.waitForSelector("#file:enabled",{state:"attached"});
  await p.setInputFiles('#file',{name:'bad.bin',mimeType:'application/octet-stream',buffer:Buffer.alloc(120830,1)});
  await p.waitForSelector('#status.error');
  assert(await p.isDisabled('#start'));
