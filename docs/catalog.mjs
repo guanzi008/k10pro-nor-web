@@ -6,8 +6,8 @@ export default [
     "title": "POCSAG RX",
     "desc": "接收 1200 波特 POCSAG，显示 RIC、功能码与数字或英文消息。",
     "keys": "先在主屏选好接收频率。MENU 开始最长 30 秒单次接收，1 切换极性，2 清空。实验功能，未验证空中接收。",
-    "bytes": 2060,
-    "sha": "949f538458809acb0501fc963d4bfd690bb0cce2e8f673a05c10d10f95bdc006"
+    "bytes": 2352,
+    "sha": "5dc81762a7abeb589e05cb1d5f530c2b17cb1dee6e015e3b72d3eaa784c8e2a6"
   },
   {
     "id": "olafi_sms",
@@ -16,8 +16,8 @@ export default [
     "title": "Olafi SMS RX",
     "desc": "接收 FFSK 中文短信，用原厂拼音输入法编辑本地草稿。",
     "keys": "MENU 单次接收，2 编辑草稿，F 切换拼音。草稿仅在本次运行期间保留，无发送功能。",
-    "bytes": 1664,
-    "sha": "c14e109de432da75c3025db77e7ebb251d6c7a18f79fa0836927e215585b030c"
+    "bytes": 2432,
+    "sha": "468ba9e23d4b63b6ef4fe470e265a0cda010b0abd7745b001bd3f661d56d2c86"
   },
   {
     "id": "olafi_mdc",
@@ -26,8 +26,8 @@ export default [
     "title": "MDC1200 RX",
     "desc": "读取单帧信令中的编号、操作码和参数。",
     "keys": "在原厂主屏选择频率，MENU 开始单次接收。只接收，未实机验证。",
-    "bytes": 1888,
-    "sha": "d39f87837c24d5ad6f1ec65b7374b455586796a714147a54be21d763a03dd47b"
+    "bytes": 2232,
+    "sha": "d301e54c5ccf1c05b52a4361a44aa34c4021261c45eb8ba159841389ca2e415c"
   },
   {
     "id": "channelbook",
@@ -36,8 +36,8 @@ export default [
     "title": "ChannelBook",
     "desc": "查看 999 条原厂信道的名称及频率记录。",
     "keys": "数字键定位，方向键逐条浏览，MENU 跳至下一条有效记录。只读，不切换当前信道。",
-    "bytes": 976,
-    "sha": "6a95f026854f681b15a758a46e9586e10ba5401cd86a9f39b7da14ab64c87d4e"
+    "bytes": 1316,
+    "sha": "e10e29c44855daed523bd7f45c87cd5e5361a728648dcebe047aea86acd19c5b"
   },
   {
     "id": "notepad",
@@ -46,8 +46,8 @@ export default [
     "title": "Memo",
     "desc": "从原厂编辑页面输入中文和英文，临时记录短文本。",
     "keys": "F 切换拼音，数字键组合，MENU 进入选字，1–5 选择。再次 MENU 确认。退出即清空。",
-    "bytes": 696,
-    "sha": "ebec795bd12a962d61721648441b3e3b7e719dcfaf9fde17f8e8f87e0d19d374"
+    "bytes": 1064,
+    "sha": "b66a85c14befb450a57f35c29d63ef1d95a13b11954d5db3f862ceca7de79811"
   },
   {
     "id": "qrmap",
@@ -56,8 +56,8 @@ export default [
     "title": "QR Map",
     "desc": "将 APRS 固定位置转成手机可扫描的地图链接。",
     "keys": "须已在原厂设置固定位置。MENU 重新读取。二维码含精确坐标，请注意分享范围。",
-    "bytes": 2160,
-    "sha": "b9e7951563c0fd15d02ddf74dad3547f67dd83545c24fc7130040195a6826bd5"
+    "bytes": 2408,
+    "sha": "64f01353a920f012e76e2c4075a810cb8da53555b64f82c975edad6e862e66e2"
   },
   {
     "id": "doppler",
@@ -66,8 +66,8 @@ export default [
     "title": "Doppler",
     "desc": "按当前接收频率估算卫星过境频移，支持两种计算模型。",
     "keys": "0 切换 Sat FM，方向键调整时长，2 和 8 调整仰角，4 和 6 调整高度。MENU 启停，不改动收发频率。",
-    "bytes": 2292,
-    "sha": "cd3c88b23da8f4e568aa8672198280696180c93f19e5532dc3f2bfc75b9e3033"
+    "bytes": 2660,
+    "sha": "e1887a8108fc32fd9bc99f8fa42b7d19b19f69e384d652f85bfbe71394ab9e54"
   },
   {
     "id": "resistor",
@@ -76,8 +76,8 @@ export default [
     "title": "Resistor",
     "desc": "计算 3 至 6 环电阻的标称值、容差和温度系数。",
     "keys": "MENU 选择环数，方向键移位，数字和星号选色。",
-    "bytes": 1584,
-    "sha": "a892ad1593a128f97fe00974ceb0e6fbc44bde6b49e76e895ef7a544bfe853ff"
+    "bytes": 1804,
+    "sha": "9524f44188c24d0a0e6e640e9acea206220bf8171c4f6e175478ca2ddd423c55"
   },
   {
     "id": "cwtrainer",
@@ -86,8 +86,8 @@ export default [
     "title": "CW Trainer",
     "desc": "练习字母和数字的点划组合，按键后即时核对。",
     "keys": "4 点，6 划，星号撤销，5 提示，MENU 下一题。仅视觉练习。",
-    "bytes": 1280,
-    "sha": "79bb610c1347c2aa51ff49293137e2243779b5cc0161502a733ba35a65b261d7"
+    "bytes": 1484,
+    "sha": "e9f7f1c4b621d8e1605a5a9e6d4101325d1247ba018c96758c51077cad672b25"
   },
   {
     "id": "radio-info",
@@ -97,7 +97,7 @@ export default [
     "desc": "显示原厂当前所选信道的接收频率。",
     "keys": "以 MHz 显示五位小数，退出后可在主屏切换信道。",
     "bytes": 224,
-    "sha": "5acd533192f6a8cd03c4ddf049f90ef463e18e8356ed61de6166d8451439f0a9"
+    "sha": "9a8bd48c09f22ae55884e695cffd24cfd1e40dd16ff33e0cce5c59266e532c83"
   },
   {
     "id": "stopwatch",
@@ -106,8 +106,8 @@ export default [
     "title": "Stopwatch",
     "desc": "用机内时钟记录经过时间，显示到百分之一秒。",
     "keys": "MENU 启停，0 归零。",
-    "bytes": 324,
-    "sha": "a71ecccbad6f9c0d6a5ce46524607c4f949e0b68f959a4ed2ae1bbd7cb082a89"
+    "bytes": 342,
+    "sha": "b3d4eb3e71df4943ed7c87306fed8c8e45fa8aa97bf2e17ac2a7bf5b1d8d6502"
   },
   {
     "id": "counter",
@@ -117,7 +117,7 @@ export default [
     "desc": "手动记录 0 至 99 次计数。",
     "keys": "方向键增减，0 清零。",
     "bytes": 192,
-    "sha": "d379f975bf176950c2539b3d674e102464e8682c9e942d2103b74fc2bac0e0eb"
+    "sha": "2db0315589c9ae3467032530c0feee5229c803350eddc00eebbbf50335e75a44"
   },
   {
     "id": "sysinfo",
@@ -126,8 +126,8 @@ export default [
     "title": "SystemInfo",
     "desc": "查看扩展固件版本、标称存储、运行时间和槽位使用量。",
     "keys": "MENU 重新统计插件数量。",
-    "bytes": 860,
-    "sha": "c109f0d21ed9173617df8e0029547ed319cfcd8e85f554b230786b3b168c637f"
+    "bytes": 1104,
+    "sha": "d0c17fa466bc0315ae1fb56aedced4c2b8f020d69dd30cc84a19fc5b8b9d8996"
   },
   {
     "id": "flashmap",
@@ -136,8 +136,8 @@ export default [
     "title": "FlashMap",
     "desc": "浏览片内和外置 NOR 分区，查看部分区域的前六个字节。",
     "keys": "方向键选择，MENU 切换只读预览。",
-    "bytes": 800,
-    "sha": "985fc482eda1561da73870ce897f8d04ae30bbb888b9f706a63754d28523dbc0"
+    "bytes": 1452,
+    "sha": "03c04e32af7021af9361eb08f61f54ce080a96368cfd4fb8bb44526b85bd7eaf"
   },
   {
     "id": "handoff",
@@ -147,7 +147,7 @@ export default [
     "desc": "在同一槽的 A、B 两个代码段之间传递消息。",
     "keys": "连续按 MENU 在两个页面间交接，观察 PING 与 PONG 的计数。",
     "bytes": 7432,
-    "sha": "4230ed3938283a5872bb85a2d7a8157decdb56e005f6fce2de4f3b3cedfe1593"
+    "sha": "af78e8336ba95ad3969b0a98e783d6a1a58581aa8c04bcd3939e771649944d28"
   },
   {
     "id": "cube3d",
@@ -156,8 +156,8 @@ export default [
     "title": "Cube3D",
     "desc": "查看实时绘制的立方体线框。",
     "keys": "上下调速，2 和 8 缩放，MENU 暂停，0 重置。",
-    "bytes": 1324,
-    "sha": "fbe427ae34807d0cb50b9817fb307262426e8ea3a32027e9bf068cf92b61d082"
+    "bytes": 1408,
+    "sha": "25ff7bfcda44c221e889bee99b92ea7cbc05267275963273d22fbf9c6718cd79"
   },
   {
     "id": "plasma",
@@ -166,8 +166,8 @@ export default [
     "title": "Plasma",
     "desc": "在单色屏上显示随时间变化的干涉纹。",
     "keys": "数字键切换纹理，0 反色，MENU 暂停。",
-    "bytes": 504,
-    "sha": "0fa330f710cef071d1f5de4f0f0e0f13a6a4793513ee3ad84b774ded4bb1425e"
+    "bytes": 620,
+    "sha": "c4a3b5eb49f7c40dc60eacf1f1a644ef3258d390a62c82d1027f84cbdd95a701"
   },
   {
     "id": "sokoban",
@@ -196,8 +196,8 @@ export default [
     "title": "Field",
     "desc": "在 10 × 8 棋盘中标记隐藏的 10 个雷。",
     "keys": "2、4、6、8 移动，5 翻开，星号标记，0 重开。",
-    "bytes": 1764,
-    "sha": "56569b5fcc8fb62e7c570af5c7903103c3175df51a140ca95ca0bd8e4d134dac"
+    "bytes": 1776,
+    "sha": "5fcb95ff1cbcb1056c824cdf7acba61e1b50fd801bb4359476d896cb82f3baf6"
   },
   {
     "id": "rapidroll",
@@ -206,8 +206,8 @@ export default [
     "title": "Lift",
     "desc": "控制小球在不断上升的平台之间移动。",
     "keys": "4 和 6 左右移动，F 暂停，MENU 重开。",
-    "bytes": 1564,
-    "sha": "098266a4f6318f6c333b0fc52479e6e7b6483f470a83298476f246178249f30c"
+    "bytes": 1652,
+    "sha": "99708747384f6fd9cedbc98d86b193a0b4146686949200d88d0f585c83fb1c7b"
   },
   {
     "id": "bounce",
@@ -216,8 +216,8 @@ export default [
     "title": "Tide Pool",
     "desc": "用挡板接住弹球，清空四排方块。",
     "keys": "4 和 6 移动，F 暂停，MENU 重开。",
-    "bytes": 1656,
-    "sha": "ffed676717c070b9cec5cbbcec9781bae3652cf5775808fd2fcfbae41927da05"
+    "bytes": 1760,
+    "sha": "33b0fcb9f5a32980d6dbfd8a9b6bc5c47a1ff88b8b3390a7ebb344566b29e80c"
   },
   {
     "id": "maze",
@@ -226,8 +226,8 @@ export default [
     "title": "Beacon Maze",
     "desc": "从第一视角探索迷宫，找到出口处的信标。",
     "keys": "4 和 6 转向，2 前进，8 后退，0 切换平面图，MENU 重开。",
-    "bytes": 1788,
-    "sha": "ab6bd0a27cba896cf4499235ed9422b231799891401696aa3828284979284d8d"
+    "bytes": 1820,
+    "sha": "46ef56d1d8689877bdb5306f035c0eb7dead10eb60c24d486a6e09e3e0204df7"
   },
   {
     "id": "tiles",
@@ -237,7 +237,7 @@ export default [
     "desc": "移动三格拼块，填满一行即可消除。",
     "keys": "2 旋转，4 和 6 平移，8 下移，0 落底，F 暂停，MENU 重开。",
     "bytes": 1940,
-    "sha": "75ac17e284c948bf4096cc5078a8a14252f49b18f209a69c9e941461b20ef2ec"
+    "sha": "48a9cfd1ea4817eccc51e1ebaff73a004d98d13cb4488af15b64fa172554db16"
   },
   {
     "id": "pickray",
@@ -246,8 +246,8 @@ export default [
     "title": "Number Dock",
     "desc": "把相同数字叠在一起，连续消除获得更多分数。",
     "keys": "4 和 6 选列，5 取出，2 放入，星号消除，MENU 重开。",
-    "bytes": 1572,
-    "sha": "d62136a73de06df2c6e8fb39b6004912dba99dadae44f33e27c46a3a07da334d"
+    "bytes": 1636,
+    "sha": "02ae63d427d6a612ce87263cd6fd281539e7936c29b4365aaaaa07897682f9ab"
   },
   {
     "id": "orbit",
@@ -256,7 +256,7 @@ export default [
     "title": "Orbit Run",
     "desc": "上下躲避方块，收集十字星。",
     "keys": "2 和 8 或方向键移动，F 暂停，MENU 重开。",
-    "bytes": 1156,
-    "sha": "a574f11d589b1aff78806dd7b423a94d985d25377b5b96a35464296e80be8387"
+    "bytes": 1236,
+    "sha": "d6aad371c0d563465a989b320d578b77c715adbd110edfe8ea32aa421783ff04"
   }
 ];

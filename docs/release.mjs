@@ -7,8 +7,8 @@ export const release = {
     "size": 120812
   },
   "main": {
-    "cps": "a9fc609f447cda9bcb7b63d2f1c1b26fcb22fd30ac048f56bf78c37a54829893",
-    "sha": "7eac92a3b83f7b770cbef8c13d793afc8696a19f478a7fa4981e34c5a6c9c792",
+    "cps": "65b58a62fa5d5201b53a0b0065fe0c1db56f6cef18414ee40eb5e46ed68054e0",
+    "sha": "9bcecfa2c3c9f057d7ab6ef315b95f86b71abcfc23de4d6a963148bc5c48632c",
     "size": 122624
   }
 };
