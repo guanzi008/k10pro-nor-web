@@ -35,3 +35,7 @@ dialog{border:none;border-radius:18px;padding:28px;width:min(92%,490px);color:in
 .lcd-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 #modal:has(.lcd-pair){width:min(96%,846px)}
 @media(max-width:600px){.lcd-pair{gap:6px}#modal:has(.lcd-pair){padding:14px}.lcd figcaption{font-size:12px}.fw-title{gap:7px}}
+.pager{margin:15px 0;border-top:1px solid #dce6e2;padding-top:14px}
+.pager label{display:grid;grid-template-columns:80px 1fr;align-items:center;margin:10px 0}
+.pager input,.pager select{width:100%;border:1px solid #cadbd6;border-radius:6px;padding:7px 9px;background:white;color:inherit;font:inherit}
+.pager output{display:block;color:#086450}

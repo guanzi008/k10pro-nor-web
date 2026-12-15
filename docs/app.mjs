@@ -1,5 +1,6 @@
+import { exportForm } from "./pager.mjs";
 import {iconSha} from './release.mjs?v=lcd1';
-import catalog from './catalog.mjs?v=lcd1';
+import catalog from './catalog.mjs?v=radio1';
 import { AppInstaller, readModule } from './client.mjs';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
@@ -17,7 +18,7 @@ const icons={
   game:'M7 6h10q4 0 5 11-1 5-6-1H8q-5 6-6 1Q3 6 7 6 M6 11h4 M8 9v4 M15 12h.2 M18 10h.2',
   chip:'M5 5h14v14H5z M9 9h6v6H9z M9 2v3 M15 2v3 M9 19v3 M15 19v3 M2 9h3 M2 15h3 M19 9h3 M19 15h3'
 };
-const styles={接收:['#006850','#def4e9','radio'],工具:['#375ab0','#eaf0ff','clock'],系统:['#465a64','#edf0f2','chip'],图形:['#74489a','#f2eafa','cube3d'],游戏:['#995217','#fff0de','game']};
+const styles={发送:['#a24a18','#ffebdf','radio'],接收:['#006850','#def4e9','radio'],工具:['#375ab0','#eaf0ff','clock'],系统:['#465a64','#edf0f2','chip'],图形:['#74489a','#f2eafa','cube3d'],游戏:['#995217','#fff0de','game']};
 let transport,installer,slots=[],filter='全部',busy=false;
 const ready=()=>transport?.opened && slots.length===16;
 function node(tag,text,cls=''){
@@ -108,14 +109,14 @@ function download(app){
 function preview(key,label){
   const figure=node('figure','','lcd');
   const img=node('img','');
-  img.src='./lcd/'+key+'.png?v=lcd1';
+  img.src='./lcd/'+key+'.png?v=radio1';
   img.alt=label;
   figure.append(img,node('figcaption',label));
   return figure;
 }
 function compare(){
   modal('屏幕对比',['128 × 64 仿真画面，使用相同的应用和按键。列表跳过空槽，白底黑字与反白区分选中项。']);
-  for(const [key,title] of [['menu-full','应用列表'],['menu-sparse','分散安装'],['pocsagrx','传呼机'],['olafi_sms','短信'],['notepad','输入法']]){
+  for(const [key,title] of [['menu-full','应用列表'],['menu-sparse','分散安装'],['pocsagrx','传呼接收'],['olafi_sms','短信'],['notepad','输入法']]){
     const pair=node('div','','lcd-pair');
     pair.append(preview('old-'+key,title+' · 旧版'),preview(key,title+' · 新版'));
     $('details').append(pair);
@@ -125,6 +126,8 @@ $('lcd-review').onclick=compare;
 function info(app){
   modal(app.name,[app.desc,app.keys,app.title+' · '+app.bytes+' B','SHA-256 '+app.sha],'下载插件',()=>download(app));
   $('details').prepend(preview(app.id,'128 × 64 · 手台屏幕仿真'));
+  if(app.id==='pocsagtx')$('details').append(exportForm());
+  if(app.id==='lbj-rx')$('details').append(preview('lbj-report','归档录波码字解码仿真 · 非实机接收'));
 }
 function install(app,local){
   if(!ready()){
@@ -219,3 +222,7 @@ setupFirmware(async () => {
 render();
 
 if(location.hash==='#lcd')compare();
+else {
+  const selected=catalog.find(app=>app.id===location.hash.slice(1));
+  if(selected)info(selected);
+}
