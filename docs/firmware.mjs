@@ -7,7 +7,7 @@ const dialog=document.getElementById('flasher');
 const names={stock:'恢复原厂中文 8.01.49',install:'安装图标工具',main:'安装 NOR 主固件'};
 const notes={
   install:'刷写后需正常开机，长按 8 安装图标。出现 ICONS OK 后才能继续第二步。工具检查 JEDEC 68 40 16 及 NOR 0x300000 扇区。',
-  main:'安装 8 KiB 插件槽主程序。首次使用须先完成图标安装。',
+  main:'首次安装请先用第①步的工具写入图标。已安装图标的手台可直接更新主固件。',
   stock:'将使用本地原厂发布包恢复 APP，外置 NOR 不变。'
 };
 let image=null,writing=false,request=0;
@@ -16,15 +16,13 @@ function message(text,error=false){
   $('state').classList.toggle('error',error);
 }
 function render(){
-  $('close').disabled=$('icons').disabled=$('confirm').disabled=writing;
-  $('write').disabled=writing||!image||!$('confirm').checked||
-      (image.kind==='main'&&!$('icons').checked);
+  $('close').disabled=$('confirm').disabled=writing;
+  $('write').disabled=writing||!image||!$('confirm').checked;
 }
 function guard(e){e.preventDefault();e.returnValue='';}
 function target(kind){
   $('name').textContent=names[kind];
   $('note').textContent=notes[kind];
-  $('icons-label').hidden=kind!=='main';
   $('hash').textContent=release[kind].sha;
 }
 export function setupFirmware(releaseSerial){
@@ -32,7 +30,7 @@ export function setupFirmware(releaseSerial){
     if(writing)return;
     const id=++request;
     image=null;
-    $('confirm').checked=$('icons').checked=false;
+    $('confirm').checked=false;
     $('progress').hidden=true;
     $('close').textContent='取消';
     $('write').hidden=false;
@@ -41,7 +39,7 @@ export function setupFirmware(releaseSerial){
     if(kind)target(kind);
     else{
       $('name').textContent='校验本地固件';$('note').textContent=file.name;
-      $('icons-label').hidden=true;$('hash').textContent='';
+      $('hash').textContent='';
     }
     message(file?'正在校验本地文件…':'正在下载并校验在线固件…');
     render();
@@ -76,7 +74,7 @@ export function setupFirmware(releaseSerial){
     e.target.value='';
     if(file)open(null,file);
   };
-  $('icons').onchange=$('confirm').onchange=render;
+  $('confirm').onchange=render;
   dialog.oncancel=e=>{if(writing)e.preventDefault();};
   $('close').onclick=()=>{if(!writing)dialog.close();};
   $('write').onclick=async()=>{
@@ -101,7 +99,7 @@ export function setupFirmware(releaseSerial){
       });
       const after={
         install:'请正常开机，长按 8，确认 ICONS OK 后再进入升级模式，点击首页的“② 安装主固件”。',
-        main:'正常开机后，点击首页的“连接手台”安装插件。',
+        main:'正常开机后长按 8 打开应用列表，或点击首页的“连接手台”安装插件。',
         stock:'等待原厂程序启动。'
       };
       message('全部 '+$('progress').max+' 块已获确认。'+after[image.kind]);

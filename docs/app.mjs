@@ -161,7 +161,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   if(transport?.port===e.target){slots=[];transport=null;status('手台已断开。');render();}
 });
 
-import { setupFirmware } from './firmware.mjs?v=2';
+import { setupFirmware } from './firmware.mjs?v=3';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   if (transport) await disconnect();

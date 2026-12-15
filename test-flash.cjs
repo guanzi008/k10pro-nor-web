@@ -100,8 +100,13 @@ function reply(cmd,payload){
    }
    await p.waitForFunction(()=>document.querySelector('#fw-state').textContent.includes('校验通过'));
    assert.equal(p.url(),home);
+   assert(await p.isDisabled('#fw-write'));
+   if(target==='main'){
+     assert.equal(await p.locator('#flasher input[type=checkbox]').count(),1);
+     assert.doesNotMatch(await p.innerText('#flasher'),/ICONS OK/);
+   }
    await p.check('#fw-confirm');
-   if(target==='main'){assert(await p.isDisabled('#fw-write'));await p.check('#fw-icons');}
+   assert(await p.isEnabled('#fw-write'));
    assert.equal(connects,0);
    await p.click('#fw-write');
    await p.waitForFunction(()=>!document.querySelector('#fw-confirm').checked);
@@ -109,6 +114,8 @@ function reply(cmd,payload){
    if(mode==='wrong'){assert.match(status,/版本不匹配/);assert.equal(connects,0);}
    else if(mode==='ok'){assert.match(status,/全部 .*已获确认/);assert.equal(blocks,Math.ceil(raw.length/256));}
    else {assert.match(status,mode==='reject'?/拒绝/:/断开/);assert.equal(blocks,1);}
+   if(mode==='ok' && target==='main')assert.doesNotMatch(status,/ICONS OK/);
+   if(mode==='ok' && target==='install')assert.match(status,/ICONS OK/);
    console.log(scenario,target,blocks,status);
    await p.click('#fw-close');
    assert.equal(p.url(),home);

@@ -27,7 +27,6 @@
 <p>关机后按住 PTT 开机进入升级模式，松开 PTT，连接 USB-C。使用桌面 Chrome 或 Edge 选择升级串口。</p>
 <div id="fw-state" role="status"></div><progress id="fw-progress" hidden></progress>
 <details><summary>镜像 SHA-256</summary><code id="fw-hash"></code></details>
-<label id="fw-icons-label" hidden><input type="checkbox" id="fw-icons">本机已显示 ICONS OK，且图标区未改动。</label>
 <label><input type="checkbox" id="fw-confirm">已核对机型，确认擦写当前 APP。写入时请勿刷新、拔线或断电。</label>
 <div class="controls"><button id="fw-close">取消</button><button id="fw-write" class="primary" disabled>选择串口并写入</button></div>
 </dialog>
@@ -38,4 +37,4 @@
 <footer>实验版本 · 请先备份设备，只安装可信代码。无线接收功能尚待实机验证。 <a href="licenses/NOTICE.txt">项目来源</a> · <a href="licenses/LICENSE.txt">许可</a></footer>
 </main>
 <dialog id="modal"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><h2 id="heading"></h2><div id="details"></div><div id="buttons" class="controls"></div></dialog>
-<script type="module" src="app.mjs?v=2"></script></body></html>
+<script type="module" src="app.mjs?v=3"></script></body></html>
