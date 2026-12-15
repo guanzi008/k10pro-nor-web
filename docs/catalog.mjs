@@ -14,20 +14,20 @@ export default [
     "category": "发送",
     "name": "传呼发送",
     "title": "POCSAG TX",
-    "desc": "POCSAG TX · 1200 波特。输入 RIC，发送数字、英文或中文短消息。",
+    "desc": "BP TX · 1200 波特。大字传呼号与正文预览，发送前中文确认。",
     "keys": "仅在获准使用的信道向自己的设备测试。数字键输入 RIC，上下切换功能码，0 为数字，1–3 为文本。F 切换极性。MENU 编辑正文，文本模式 F 切换拼音。MENU 预览，核对发射频率后按 5，5 秒内再按 MENU 单发，星号取消。未实机验收。",
     "bytes": 7432,
-    "sha": "ec7b2e239a902b2779f21609807141fa989cbbfe3d445fcde7b8b0c655586a9d"
+    "sha": "171044700f68a5a37acd618de9f1f2d4be9954ab624358e60fc1dd71c8969ee7"
   },
   {
     "id": "pocsagrx",
     "category": "接收",
     "name": "传呼接收",
     "title": "POCSAG RX",
-    "desc": "POCSAG RX · 1200 波特。显示 RIC、功能码、数字、英文及 SO/SI 中文。",
+    "desc": "BP RX · 1200 波特。显示传呼号和功能码，数字大字居中，支持英文与 SO/SI 中文。",
     "keys": "先在主屏选好接收频率。MENU 开始最长 30 秒单次接收，1 切换极性，2 清空，上下翻中文页。实验功能，未验证空中接收。",
-    "bytes": 2692,
-    "sha": "ae1e366c7cb61d8ea0cff7fef85eb30e759501faf3866d795d5f07f27bf1c392"
+    "bytes": 2920,
+    "sha": "3f2b1ae4389ed1dbf88952f9abde33ce45c520b15cc538b326b0bd3ba44e353a"
   },
   {
     "id": "olafi_sms",

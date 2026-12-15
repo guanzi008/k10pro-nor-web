@@ -11,6 +11,8 @@ host=src/'host'
 lcd=dest/'lcd'
 lcd.mkdir(exist_ok=True)
 screens=root.parent/'firmware/build/after'
+for shot in screens.glob('bp*.png'):
+    shutil.copyfile(shot,lcd/shot.name)
 for key in ['menu-full','menu-sparse','lists','tools','graphics','pause','lbj-report','pager-review']:
     shutil.copyfile(screens/(key+'.png'),lcd/(key+'.png'))
 items=[]
