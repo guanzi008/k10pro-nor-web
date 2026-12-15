@@ -77,14 +77,13 @@ function reply(cmd,payload){
    Object.defineProperty(navigator,'serial',{value:serial});
  });
  await p.goto(url);
- await p.locator('.fw-link').click();
- await p.waitForLoadState("load");
- await p.waitForSelector("#file:enabled",{state:"attached"});
- await p.setInputFiles('#file',{name:'bad.bin',mimeType:'application/octet-stream',buffer:Buffer.alloc(120830,1)});
- await p.waitForSelector('#status.error');
- assert(await p.isDisabled('#start'));
- await p.setInputFiles('#file',stock);
- await p.waitForSelector('#hashBox',{state:'visible'});
+ const home=p.url();
+ await p.waitForSelector('#fw-install:enabled');
+ await p.route('**/firmware/*.bin',route=>route.fulfill({body:Buffer.alloc(120830,1)}),{times:1});
+ await p.click('#fw-install');
+ await p.waitForSelector('#fw-state.error');
+ assert(await p.isDisabled('#fw-write'));
+ await p.click('#fw-close');
  await p.screenshot({path:resolve(build,'firmware-web.png')});
  await p.setViewportSize({width:375,height:810});
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -93,23 +92,31 @@ function reply(cmd,payload){
    mode=scenario;connects=blocks=0;
    const stem={install:'01-install',main:'02-main',stock:'stock'}[target];
    raw=readFileSync(resolve(build,stem+'.raw'));
-   await p.check('input[value='+target+']');
-   await p.check('#confirm');
-   if(target==='main'){assert(await p.isDisabled('#start'));await p.check('#icons');}
-   await p.click('#start');
+   if(target==='stock'){
+     await p.setInputFiles('#fw-file',stock);
+   }else{
+     // Both install paths must work without a local firmware file.
+     await p.click('#fw-'+target);
+   }
+   await p.waitForFunction(()=>document.querySelector('#fw-state').textContent.includes('校验通过'));
+   assert.equal(p.url(),home);
+   await p.check('#fw-confirm');
+   if(target==='main'){assert(await p.isDisabled('#fw-write'));await p.check('#fw-icons');}
    assert.equal(connects,0);
-   await p.click('#write');
-   await p.waitForFunction(()=>!document.querySelector('#confirm').checked);
-   const status=await p.textContent('#status');
+   await p.click('#fw-write');
+   await p.waitForFunction(()=>!document.querySelector('#fw-confirm').checked);
+   const status=await p.textContent('#fw-state');
    if(mode==='wrong'){assert.match(status,/版本不匹配/);assert.equal(connects,0);}
    else if(mode==='ok'){assert.match(status,/全部 .*已获确认/);assert.equal(blocks,Math.ceil(raw.length/256));}
    else {assert.match(status,mode==='reject'?/拒绝/:/断开/);assert.equal(blocks,1);}
    console.log(scenario,target,blocks,status);
+   await p.click('#fw-close');
+   assert.equal(p.url(),home);
  }
  for(const name of ['01-install','02-main']){
-   await p.setInputFiles('#file',resolve(build,name+'-CPS.bin'));
-   await p.waitForFunction(name=>document.querySelector('#filename').textContent.includes(name+'-CPS.bin · 已验证'),name);
-   assert.equal(await p.locator('input[name=mode]:enabled').count(),1);
+   await p.setInputFiles('#fw-file',resolve(build,name+'-CPS.bin'));
+   await p.waitForFunction(()=>document.querySelector('#fw-state').textContent.includes('校验通过'));
+   await p.click('#fw-close');
  }
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}

@@ -37,7 +37,7 @@ function modal(title,lines,action,handler,cls='primary'){
 }
 function guide(){
   modal('安装指南',[
-    '1. 确认手台运行中文 8.01.49 NOR 扩展固件，并支持 8 KiB 应用槽。首次使用请先进入首页的“固件安装”。Olafi .app 不能直接安装。',
+    '1. 确认手台运行中文 8.01.49 NOR 扩展固件，并支持 8 KiB 应用槽。首次使用请先完成首页的在线固件安装。Olafi .app 不能直接安装。',
     '2. 正常开机，退出应用，使用 USB-C 数据线连接电脑。在桌面 Chrome 或 Edge 中点击连接手台，选择对应的串口。',
     '3. 在目录中选择应用，点击安装。请保持连接直到写入和回读完成。设备上的相同标题会提示更新。',
     '4. 长按 8，方向键选择，MENU 启动，按一次 EXIT 返回主屏。',
@@ -112,6 +112,7 @@ function remove(index){
 }
 function render(){
   const connected=ready(),used=slots.filter(Boolean).length;
+  for (const id of ['fw-install','fw-main','fw-file']) $(id).disabled=busy;
   $('connect').textContent=connected?'断开连接':'连接手台';
   $('device').textContent=connected?'K10 Pro 已连接':'未连接手台';
   $('led').className=connected?'on':'';
@@ -158,5 +159,11 @@ $('file').onchange=async e=>{
 };
 navigator.serial?.addEventListener('disconnect',e=>{
   if(transport?.port===e.target){slots=[];transport=null;status('手台已断开。');render();}
+});
+
+import { setupFirmware } from './firmware.mjs?v=2';
+setupFirmware(async () => {
+  if (busy) throw Error('请等待插件操作结束。');
+  if (transport) await disconnect();
 });
 render();
