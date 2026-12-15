@@ -1,6 +1,6 @@
 import { exportForm } from "./pager.mjs";
 import {iconSha} from './release.mjs?v=lcd1';
-import catalog from './catalog.mjs?v=bp-ui1';
+import catalog from './catalog.mjs?v=bp-tune1';
 import { AppInstaller, readModule } from './client.mjs';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
@@ -109,7 +109,7 @@ function download(app){
 function preview(key,label){
   const figure=node('figure','','lcd');
   const img=node('img','');
-  img.src='./lcd/'+key+'.png?v=bp-ui1';
+  img.src='./lcd/'+key+'.png?v=bp-tune1';
   img.alt=label;
   figure.append(img,node('figcaption',label));
   return figure;
@@ -124,7 +124,7 @@ function compare(){
 }
 $('lcd-review').onclick=compare;
 const bpShots = {
-  pocsagtx:[['bp-start','传呼号'],['bp-address','号码输入'],['bp-digits','数字编辑'],
+  pocsagtx:[['bp-start','传呼号'],['bp-tune','独立选频'],['bp-freq','频率输入'],['bp-address','号码输入'],['bp-digits','数字编辑'],
     ['bp-review','发送预览'],['bp-confirm','授权确认'],['bp-refused','发射受限'],
     ['bp-timeout','发射超时'],['bp-complete','发射完成']],
   pocsagrx:[['bp-ready','待接收'],['bp-num','数字传呼'],['bp-cn','中文传呼'],['bp-en','英文传呼']]
