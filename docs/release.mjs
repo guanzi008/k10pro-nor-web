@@ -1,3 +1,4 @@
+export const iconSha = "976a791dd5aeceed947120166fcbfab947b5564663a552f37983fe8713a95122";
 export const xorKey = "4722c0525d574894b16060db6fe34c7cd84ad68b30ec25e04cd9007fbfe35405e93a976bb06e0cfbb11ae2c9c15647e9baf142b6675f0f96f7c93c841b26e14e3b6f66e6a06ab0bfc6a5703aba189e271a535b71b1941e18f2d6810222fd5a2891dbba5d64c6fe86839c501c730311d6af30f42c77b27dbb3f29285722d6928b";
 export const release = {
   "stock": {
@@ -5,14 +6,9 @@ export const release = {
     "sha": "5f548e8be22ae5547e542a571dc3acfb164f77772abc9222db34072bcdec42d3",
     "size": 120812
   },
-  "install": {
-    "cps": "d0f1d0e57d2a1b90dec221cf619d272440c007e04b3cd80f06ec8aa028388255",
-    "sha": "8f0fe24e3037ccea5083107d8113ac797665ef895dd623b6c7ac18226bf29a4a",
-    "size": 121368
-  },
   "main": {
-    "cps": "b55c2960e7eea1548635006f78e574290f203b172c44131069d83bea301ae5ab",
-    "sha": "2c117372eb55caf5c4cd1d1b574b68a96bd2d4d455b83cd66c986d34ec03e419",
-    "size": 122576
+    "cps": "a9fc609f447cda9bcb7b63d2f1c1b26fcb22fd30ac048f56bf78c37a54829893",
+    "sha": "7eac92a3b83f7b770cbef8c13d793afc8696a19f478a7fa4981e34c5a6c9c792",
+    "size": 122624
   }
 };
