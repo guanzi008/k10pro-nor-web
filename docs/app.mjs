@@ -1,6 +1,6 @@
 import { exportForm } from "./pager.mjs";
 import {iconSha} from './release.mjs?v=lcd1';
-import catalog from './catalog.mjs?v=bb-zh1';
+import catalog from './catalog.mjs?v=bp-ui1';
 import { AppInstaller, readModule } from './client.mjs';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
@@ -109,7 +109,7 @@ function download(app){
 function preview(key,label){
   const figure=node('figure','','lcd');
   const img=node('img','');
-  img.src='./lcd/'+key+'.png?v=radio1';
+  img.src='./lcd/'+key+'.png?v=bp-ui1';
   img.alt=label;
   figure.append(img,node('figcaption',label));
   return figure;
@@ -123,9 +123,33 @@ function compare(){
   }
 }
 $('lcd-review').onclick=compare;
+const bpShots = {
+  pocsagtx:[['bp-start','传呼号'],['bp-address','号码输入'],['bp-digits','数字编辑'],
+    ['bp-review','发送预览'],['bp-confirm','授权确认'],['bp-refused','发射受限'],
+    ['bp-timeout','发射超时'],['bp-complete','发射完成']],
+  pocsagrx:[['bp-ready','待接收'],['bp-num','数字传呼'],['bp-cn','中文传呼'],['bp-en','英文传呼']]
+};
+function bpPreview(app){
+  const box=node('div','','bp-preview');
+  const tabs=node('div','','bp-tabs');
+  const shots=bpShots[app.id];
+  let frame=preview(shots[0][0],shots[0][1]+' · 128 × 64 仿真');
+  for(const [key,title] of shots){
+    const tab=button(title,()=>{
+      const next=preview(key,title+' · 128 × 64 仿真');
+      frame.replaceWith(next);
+      frame=next;
+      for(const t of tabs.children)t.setAttribute('aria-pressed',String(t===tab));
+    });
+    tab.setAttribute('aria-pressed',String(!tabs.childElementCount));
+    tabs.append(tab);
+  }
+  box.append(frame,tabs);
+  return box;
+}
 function info(app){
   modal(app.name,[app.desc,app.keys,app.title+' · '+app.bytes+' B','SHA-256 '+app.sha],'下载插件',()=>download(app));
-  $('details').prepend(preview(app.id,'128 × 64 · 手台屏幕仿真'));
+  $('details').prepend(bpShots[app.id]?bpPreview(app):preview(app.id,'128 × 64 · 手台屏幕仿真'));
   if(app.id==='pocsagtx')$('details').append(exportForm());
   if(app.id==='lbj-rx')$('details').append(preview('lbj-report','归档录波码字解码仿真 · 非实机接收'));
 }

@@ -39,3 +39,7 @@ dialog{border:none;border-radius:18px;padding:28px;width:min(92%,490px);color:in
 .pager label{display:grid;grid-template-columns:80px 1fr;align-items:center;margin:10px 0}
 .pager input,.pager select{width:100%;border:1px solid #cadbd6;border-radius:6px;padding:7px 9px;background:white;color:inherit;font:inherit}
 .pager output{display:block;color:#086450}
+.bp-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+.bp-tabs button{background:#ecf3ef;padding:7px 2px;font-size:14px}
+.bp-tabs button[aria-pressed=true]{background:#006850;color:white}
+@media(max-width:380px){.bp-tabs button{font-size:12px}}
