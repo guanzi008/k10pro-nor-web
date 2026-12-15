@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>固件安装 · K10 Pro NOR</title>
+<link rel="stylesheet" href="style.css"><link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="firmware.css">
+</head>
+<body>
+<header><nav><img src="mark.svg" width="32" height="32" alt=""><strong>K10 PRO</strong><span class="tag">NOR</span><i></i><a href="./">← 返回插件中心</a></nav></header>
+<main>
+<div class="eyebrow">UV-K10 PRO &nbsp; / &nbsp; NOR</div>
+<h1>固件安装</h1>
+<p>仅支持中文 8.01.49 与 BL 8.01.10。实验固件已通过模拟回放，尚未完成实机验证。</p>
+<div class="columns">
+<div>
+<section><h2>1　选择程序包</h2>
+<p>选择原厂中文 <code>K10PRO_CHI_v8.01.49_publish.bin</code>，网页将在本机生成两个安装镜像。也可直接选择本项目本版的 CPS 程序包。文件不会上传。</p>
+<label class="picker">选择本地 .bin 文件<input type="file" accept=".bin" id="file"></label>
+<p id="filename" role="status">等待选择文件</p>
+</section>
+<section><h2>2　选择写入内容</h2>
+<fieldset id="modes" disabled>
+<label><input type="radio" name="mode" value="install" checked>安装图标资源工具 <small>首次安装 · 第一步</small></label>
+<label><input type="radio" name="mode" value="main">安装 NOR 主固件 <small>第二步或更新</small></label>
+<label><input type="radio" name="mode" value="stock">恢复原厂 APP <small>保留 NOR 数据</small></label>
+</fieldset>
+<p id="explain"></p>
+<label id="iconsLabel" hidden><input type="checkbox" id="icons">这台手台已显示过 ICONS OK，且未改动图标区。</label>
+<details id="hashBox" hidden><summary>查看目标镜像 SHA-256</summary><code id="hash"></code></details>
+</section>
+</div>
+<div>
+<section class="action"><h2>3　连接升级串口</h2>
+<ol>
+<li>备份设备数据，保证电量充足。关闭其他占用手台串口的软件。</li>
+<li>关机，按住 PTT 开机进入升级模式，再松开 PTT。用 USB-C 数据线连接电脑。</li>
+<li>在桌面 Chrome 或 Edge 选择下方按钮，核对目标后选择串口。写入过程中请勿刷新、断电或拔线。</li>
+</ol>
+<label><input id="confirm" type="checkbox">已核对设备为中文 UV-K10 Pro，了解写入会擦除当前 APP。</label>
+<button id="start" class="primary" disabled>连接并安装</button>
+<progress id="bar" value="0" max="1"></progress>
+<div id="status" role="status">等待校验程序包</div>
+<a id="next" href="./" hidden>返回插件中心 →</a>
+</section>
+<section><h2>首次安装需要两次刷写</h2>
+<p>第一步写入的是临时工具。正常开机后在未锁键主屏长按 <kbd>8</kbd>，看到 <b>ICONS OK</b> 后，重新进入升级模式写入主固件。</p>
+<p>出现 CHIP MISMATCH、SECTOR BUSY 或 VERIFY FAILED 时不要继续安装主固件。使用原厂包恢复 APP 并检查 NOR。</p>
+</section>
+</div></div>
+</main>
+<dialog id="modal"><h2 id="title"></h2><p id="summary"></p><div class="controls"><button id="cancel">取消</button><button class="primary" id="write">选择串口并开始写入</button></div></dialog>
+<script type="module" src="firmware.mjs"></script>
+</body></html>

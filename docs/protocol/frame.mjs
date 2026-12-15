@@ -69,10 +69,11 @@ export function parseMessage(value) {
     else if (!(declaredLength === payload.length && payload.length === 12 + count))
       throw new ProtocolError('Unknown write length convention', 'BAD_LENGTH');
   } else if (command === COMMAND.BOOT_WRITE || command === COMMAND.BOOT_CONNECT) {
-    // The resident BL declares the complete inner body length for these two
-    // requests, unlike the normal K8 application commands. The ready/ACK
-    // replies keep the ordinary payload-length convention.
-    if (declaredLength === payload.length) lengthConvention = 'complete-payload-length';
+    // BL 8.01.10 declares 24 for a 16-byte CONNECT payload. WRITE declares
+    // its full 272-byte body. READY and ACK declare the payload length.
+    if (command === COMMAND.BOOT_CONNECT && payload.length === 16 && declaredLength === 24)
+      lengthConvention = 'boot-8.01.10-connect';
+    else if (declaredLength === payload.length) lengthConvention = 'complete-payload-length';
     else if (declaredLength === payload.length + 4) lengthConvention = 'boot-body-length';
     else throw new ProtocolError('Unknown bootloader inner length convention', 'BAD_LENGTH');
   } else if (command === COMMAND.HELLO && declaredLength === 4 && payload.length === 24) {
