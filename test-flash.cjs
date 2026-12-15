@@ -1,0 +1,114 @@
+// Browser test with a simulated serial port. No system device is opened.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {resolve}=require('node:path');
+const build=resolve(__dirname,'../firmware/build');
+const stock=resolve(process.argv[2]);
+const url=process.argv[3]||'http://127.0.0.1:18194/';
+const key=Buffer.from('166c14e62e910d402135d5401303e980','hex');
+const xor=data=>Buffer.from(data.map((x,i)=>x^key[i%key.length]));
+function crc(body){
+  let x=65535;
+  for(const b of body){x^=b;for(let k=0;k<8;k++)x=x&1?(x>>1)^0x8408:x>>1;}
+  return x^65535;
+}
+function reply(cmd,payload){
+  const data=Buffer.alloc(payload.length+6);
+  data.writeUInt16LE(cmd);data.writeUInt16LE(payload.length,2);
+  payload.copy(data,4);data.writeUInt16LE(65535,data.length-2);
+  return [...Buffer.from([171,205,data.length-2,0]),...xor(data),220,186];
+}
+(async()=>{
+ const browser=await chromium.launch({args:['--no-sandbox']});
+ try{
+ const p=await browser.newPage({viewport:{width:1280,height:930}});
+ p.setDefaultTimeout(15000);
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ let mode,seq,blocks,raw,connects;
+ await p.exposeFunction('readyFrame',()=>{
+   const version=Buffer.alloc(32);
+   version.write(mode==='wrong'?'8.02.10':'8.01.10',16);
+   return reply(0x2c0,version);
+ });
+ await p.exposeFunction('writeFrame',arr=>{
+   const packet=Buffer.from(arr),body=xor(packet.subarray(4,-2));
+   assert.equal(packet.readUInt16LE(),0xcdab);
+   assert.equal(packet.readUInt16LE(2),packet.length-8);
+   assert.equal(packet.readUInt16LE(packet.length-2),0xbadc);
+   assert.equal(body.readUInt16LE(body.length-2),crc(body.subarray(0,-2)));
+   const cmd=body.readUInt16LE();
+   if(cmd===0x2d8){
+     assert.equal(body.length,22);
+     assert.equal(body.readUInt16LE(2),24);
+     assert.equal(body.toString('ascii',4,11),'8.01.49');
+     connects++;return [];
+   }
+   assert.equal(connects,1);
+   assert.equal(cmd,0x2c1);assert.equal(body.readUInt16LE(2),272);
+   const index=body.readUInt16LE(8);
+   assert.equal(index,blocks);
+   if(!blocks)seq=body.readUInt32LE(4);
+   assert.equal(body.readUInt32LE(4),seq);
+   assert.equal(body.readUInt16LE(10),Math.ceil(raw.length/256));
+   assert.equal(body.readUInt32LE(12),256);
+   const expected=Buffer.alloc(256);
+   raw.copy(expected,0,index*256,(index+1)*256);
+   assert.deepEqual(body.subarray(16,-2),expected);
+   blocks++;
+   if(mode==='disconnect')return null;
+   const ack=Buffer.alloc(8);
+   ack.writeUInt32LE(seq);ack.writeUInt16LE(index,4);ack[6]=mode==='reject'?1:0;
+   return reply(0x2c2,ack);
+ });
+ await p.addInitScript(()=>{
+   const serial=new EventTarget();
+   serial.requestPort=async()=>{
+     let input;
+     function push(bytes){
+       if(!bytes)return input.close();
+       if(bytes.length){input.enqueue(Uint8Array.from(bytes.slice(0,3)));input.enqueue(Uint8Array.from(bytes.slice(3)));}
+     }
+     return {open:async()=>push(await window.readyFrame()),setSignals:async()=>{},close:async()=>{},
+       readable:new ReadableStream({start(c){input=c;}}),
+       writable:new WritableStream({write:async bytes=>push(await window.writeFrame(Array.from(bytes)))})};
+   };
+   Object.defineProperty(navigator,'serial',{value:serial});
+ });
+ await p.goto(url);
+ await p.locator('.fw-link').click();
+ await p.setInputFiles('#file',{name:'bad.bin',mimeType:'application/octet-stream',buffer:Buffer.alloc(120830,1)});
+ await p.waitForSelector('#status.error');
+ assert(await p.isDisabled('#start'));
+ await p.setInputFiles('#file',stock);
+ await p.waitForSelector('#hashBox',{state:'visible'});
+ await p.screenshot({path:resolve(build,'firmware-web.png')});
+ await p.setViewportSize({width:375,height:810});
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await p.setViewportSize({width:1280,height:930});
+ for(const [scenario,target] of [['wrong','install'],['reject','install'],['disconnect','install'],['ok','install'],['ok','main'],['ok','stock']]){
+   mode=scenario;connects=blocks=0;
+   const stem={install:'01-install',main:'02-main',stock:'stock'}[target];
+   raw=readFileSync(resolve(build,stem+'.raw'));
+   await p.check('input[value='+target+']');
+   await p.check('#confirm');
+   if(target==='main'){assert(await p.isDisabled('#start'));await p.check('#icons');}
+   await p.click('#start');
+   assert.equal(connects,0);
+   await p.click('#write');
+   await p.waitForFunction(()=>!document.querySelector('#confirm').checked);
+   const status=await p.textContent('#status');
+   if(mode==='wrong'){assert.match(status,/版本不匹配/);assert.equal(connects,0);}
+   else if(mode==='ok'){assert.match(status,/全部 .*已获确认/);assert.equal(blocks,Math.ceil(raw.length/256));}
+   else {assert.match(status,mode==='reject'?/拒绝/:/断开/);assert.equal(blocks,1);}
+   console.log(scenario,target,blocks,status);
+ }
+ for(const name of ['01-install','02-main']){
+   await p.setInputFiles('#file',resolve(build,name+'-CPS.bin'));
+   await p.waitForFunction(name=>document.querySelector('#filename').textContent.includes(name+'-CPS.bin · 已验证'),name);
+   assert.equal(await p.locator('input[name=mode]:enabled').count(),1);
+ }
+ assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
