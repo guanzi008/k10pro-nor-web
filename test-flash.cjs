@@ -119,6 +119,11 @@ function reply(cmd,payload){
    console.log(scenario,target,blocks,status);
    await p.click('#fw-close');
    assert.equal(p.url(),home);
+   if(mode==='ok' && target==='main'){
+     assert(await p.isVisible('#connect'));
+     await p.click('#back');
+   }
+   assert(await p.isVisible('#fw-main'));
  }
  for(const name of ['main']){
    await p.setInputFiles('#fw-file',resolve(build,name+'-CPS.bin'));
