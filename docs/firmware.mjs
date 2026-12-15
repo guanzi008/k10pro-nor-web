@@ -1,12 +1,12 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=lcd1';
-import {release} from './release.mjs?v=lcd1';
+import {identify,flash,BLOCK} from './boot.mjs?v=rssi1';
+import {release} from './release.mjs?v=rssi1';
 import {WebSerialTransport} from './protocol/transports.mjs';
 
 const $=key=>document.getElementById('fw-'+key);
 const dialog=document.getElementById('flasher');
 const names={stock:'恢复原厂中文 8.01.49',main:'安装 NOR 主固件'};
 const notes={
-  main:'本步骤只写入主程序。完成后正常开机，再写入 NOR 图标。',
+  main:'本版修复插件界面的信号条遮挡。已有图标无需重写，首次安装请在正常开机后写入图标。',
   stock:'将使用本地原厂发布包恢复 APP，外置 NOR 不变。'
 };
 let image=null,writing=false,request=0;
@@ -96,7 +96,7 @@ export function setupFirmware(releaseSerial,onComplete){
         message(current?'引导程序已确认 '+current+' / '+total+' 块':'已识别 BL 8.01.10，开始写入，请勿断开。');
       });
       const after={
-        main:'正常开机回到主屏，关闭此窗口后按向导连接并写入 NOR 图标，无需再进入升级模式。',
+        main:'正常开机回到主屏，首次安装请连接并写入 NOR 图标，已有图标可直接连接。',
         stock:'等待原厂程序启动。'
       };
       message('全部 '+$('progress').max+' 块已获确认。'+after[image.kind]);

@@ -1,7 +1,7 @@
 import { exportForm } from "./pager.mjs";
-import {iconSha} from './release.mjs?v=lcd1';
+import {iconSha} from './release.mjs?v=rssi1';
 import catalog from './catalog.mjs?v=bp-tune1';
-import { AppInstaller, readModule } from './client.mjs?v=wizard1';
+import { AppInstaller, readModule } from './client.mjs?v=rssi1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
 const $=id=>document.getElementById(id);
@@ -346,7 +346,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   if(transport?.port===e.target){$('nor-status').hidden=true;slots=[];transport=null;status('手台已断开。');render();}
 });
 
-import { setupFirmware } from './firmware.mjs?v=wizard1';
+import { setupFirmware } from './firmware.mjs?v=rssi1';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   if (transport) await disconnect();
