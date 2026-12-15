@@ -24,7 +24,7 @@ function target(kind){
   $('note').textContent=notes[kind];
   $('hash').textContent=release[kind].sha;
 }
-export function setupFirmware(releaseSerial){
+export function setupFirmware(releaseSerial,onComplete){
   async function open(kind,file){
     if(writing)return;
     const id=++request;
@@ -96,11 +96,12 @@ export function setupFirmware(releaseSerial){
         message(current?'引导程序已确认 '+current+' / '+total+' 块':'已识别 BL 8.01.10，开始写入，请勿断开。');
       });
       const after={
-        main:'正常开机回到主屏，关闭此窗口后点“② 写入 NOR 图标”，无需再进入升级模式。',
+        main:'正常开机回到主屏，关闭此窗口后按向导连接并写入 NOR 图标，无需再进入升级模式。',
         stock:'等待原厂程序启动。'
       };
       message('全部 '+$('progress').max+' 块已获确认。'+after[image.kind]);
-      $('close').textContent='完成';
+      onComplete(image.kind);
+      $('close').textContent=image.kind==='main'?'下一步 · 连接手台':'完成';
       $('write').hidden=true;
       image=null;
     }catch(e){

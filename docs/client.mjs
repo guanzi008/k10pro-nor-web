@@ -138,20 +138,25 @@ export class AppInstaller {
     return {...await this.install(index, module, slots[index]), updating};
   }
 
-  async install(slot, module, previous) {
+  async install(slot, module, previous, progress) {
     const checked = readModule(module.data);
     if (!Number.isInteger(slot) || slot < 0 || slot >= 16) throw new Error('应用槽位无效');
     const target = await this.read(slot);
     if ((target?.checksum ?? 0) !== (previous?.checksum ?? 0)) throw new Error(errors[4]);
-    return this.writeRecord(slot, checked, target);
+    return this.writeRecord(slot, checked, target, progress);
   }
 
-  async writeRecord(slot, checked, previous) {
+  async writeRecord(slot, checked, previous, progress) {
+    // One record plus the extended pages. Count only acknowledged writes.
+    const total = 1 + Math.ceil((checked.image?.length ?? 0) / 256);
+    let confirmed = 0;
+    progress?.('write',confirmed,total);
     if (checked.image) await this.command(255,slot);
     const data = new Uint8Array(4 + (checked.base ?? checked.data).length);
     view(data).setUint32(0, previous?.checksum ?? 0, true);
     data.set(checked.base ?? checked.data, 4);
     await this.command(this.version >= 3 ? 2 : 1, slot, data);
+    progress?.('write',++confirmed,total);
     if (checked.image) {
       for (let i=0;i<checked.image.length;i+=256) {
         const bytes = checked.image.subarray(i,i+256);
@@ -159,8 +164,10 @@ export class AppInstaller {
         view(part).setUint32(0,checked.checksum,true);
         part.set(bytes,4);
         await this.command(4+i/256,slot,part);
+        progress?.('write',++confirmed,total);
       }
     }
+    progress?.('verify',confirmed,total);
     const result = await this.read(slot);
     if (!result || !checked.header.every((value, index) => value === result.header[index]))
       throw new Error('写入后槽位校验不符');

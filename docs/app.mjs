@@ -1,7 +1,7 @@
 import { exportForm } from "./pager.mjs";
 import {iconSha} from './release.mjs?v=lcd1';
 import catalog from './catalog.mjs?v=bp-tune1';
-import { AppInstaller, readModule } from './client.mjs';
+import { AppInstaller, readModule } from './client.mjs?v=wizard1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
 const $=id=>document.getElementById(id);
@@ -40,7 +40,7 @@ function modal(title,lines,action,handler,cls='primary'){
 function guide(){
   modal('安装指南',[
     '1. 确认手台运行中文 8.01.49 NOR 扩展固件，并支持 8 KiB 应用槽。首次安装先刷主固件，正常开机进入主屏，点击“② 写入 NOR 图标”。Olafi .app 不能直接安装。',
-    '2. 正常开机，退出应用，使用 USB-C 数据线连接电脑。在桌面 Chrome 或 Edge 中点击连接手台，选择对应的串口。',
+    '2. 正常开机，退出应用，使用 USB-C 数据线连接电脑。已有扩展固件可点“已刷过，去连接”。根据是否已装图标选择连接方式。',
     '3. 在目录中选择应用，点击安装。请保持连接直到写入和回读完成。设备上的相同标题会提示更新。',
     '4. 长按 8，方向键选择，MENU 启动，按一次 EXIT 返回主屏。',
     '未连接时可以直接下载 .k10app。串口操作在浏览器内完成，本站不上传设备数据。'
@@ -49,7 +49,7 @@ function guide(){
 async function run(fn){
   if(busy)return;
   busy=true;render();
-  try{await fn();}
+  try{await fn();return true;}
   catch(e){
     if(!transport?.opened)slots=[];
     status(e.name==='NotFoundError'?'已取消选择串口':e.message,true);
@@ -66,6 +66,7 @@ async function connect(){
   if(!navigator.serial)throw Error('当前浏览器不支持 Web Serial，请使用桌面 Chrome 或 Edge。');
   transport=await WebSerialTransport.request();
   installer=new AppInstaller(transport);
+  status('检查扩展固件并读取应用槽…');
   try{
     await installer.command(255);
     await refresh();
@@ -153,31 +154,137 @@ function info(app){
   if(app.id==='pocsagtx')$('details').append(exportForm());
   if(app.id==='lbj-rx')$('details').append(preview('lbj-report','归档录波码字解码仿真 · 非实机接收'));
 }
-function install(app,local){
-  if(!ready()){
-    modal('请先连接手台',['连接支持 8 KiB 应用槽的 NOR 扩展固件，读取槽位后再安装。'],'连接手台',()=>run(connect));return;
+// Step 1 is the default on every page load. An already-flashed radio can
+// skip ahead. Only a successful port handshake and slot scan unlock step 3.
+let prepared=false;
+function wizard(){
+  const connected=ready();
+  const step=connected?3:prepared?2:1;
+  document.querySelectorAll('.steps li').forEach((li,i)=>{
+    if(i+1===step) li.setAttribute('aria-current','step');
+    else li.removeAttribute('aria-current');
+    li.classList.toggle('done',i+1<step);
+    li.querySelector('span').textContent=i+1<step?'✓':i+1;
+  });
+  $('first').hidden=$('prep').hidden=step!==1;
+  $('manage').hidden=$('connection').hidden=step===1;
+  $('skip').disabled=$('back').disabled=busy;
+  $('browse').hidden=!connected;
+  $('step-title').textContent=connected?'选择要安装的应用':'正常开机，连接手台';
+  $('step-help').textContent=connected?'在下方目录选择应用，核对槽位后确认安装。安装期间请保持连接。':'松开 PTT，正常开机回到主屏，再选择 USB-C 串口。首次使用请连接并写入图标。';
+  $('connect').textContent=connected?'断开连接':'已装图标，直接连接';
+  $('nor-icons').textContent=connected?'写入 NOR 图标':'连接并写入 NOR 图标';
+  $('nor-icons').classList.toggle('primary',!connected);
+  $('back').textContent=connected?'断开并返回固件安装':'← 返回固件安装';
+}
+function toStep(second){
+  prepared=second;render();
+  $('firmware').scrollIntoView({block:'start'});
+}
+$('skip').onclick=()=>toStep(true);
+$('back').onclick=()=>run(async()=>{
+  if(transport)await disconnect();
+  toStep(false);
+});
+function needDevice(app,local){
+  const first=!prepared;
+  modal(first?'首次使用请先安装固件':'请先连接手台',
+    first?['原厂固件无法安装应用。请先刷写 NOR 扩展固件，正常开机后写入图标。']:
+      ['请正常开机并回到主屏。首次连接请先写入图标，已有图标可直接连接。'],
+    first?'前往固件安装':'前往连接手台',()=>toStep(!first));
+  $('buttons').insertBefore(button('已装固件和图标，直接连接',()=>{
+    $('modal').close();
+    prepared=true;
+    run(connect).then(ok=>{
+      if(!ok)return;
+      if(app.title)install(app,local);
+      else toStep(true);
+    });
+  }),$('buttons').lastElementChild);
+}
+function guardTransfer(e){e.preventDefault();e.returnValue='';}
+function transferStage(stage,done=0,total=0){
+  const bar=$('transfer-bar');
+  $('transfer-stage').textContent=stage;
+  if(total){
+    bar.max=total;
+    bar.value=done;
+    $('transfer-count').textContent=done+' / '+total+' 块';
+  }else{
+    bar.removeAttribute('value');
+    $('transfer-count').textContent='';
   }
+}
+function finishTransfer(ok,note){
+  $('transfer').classList.toggle('failed',!ok);
+  $('transfer-note').textContent=note;
+  $('transfer-close').textContent=ok?'完成':'关闭';
+  $('transfer-close').hidden=false;
+  $('transfer-close').focus();
+}
+$('transfer').oncancel=e=>{if(busy)e.preventDefault();};
+$('transfer-close').onclick=()=>$('transfer').close();
+async function transfer(app,local,index,op){
+  const previous=slots[index];
+  const client=installer;
+  const job=$('transfer');
+  job.classList.remove('failed');
+  $('transfer-slot').textContent='应用槽 '+(index+1)+' / 16 · '+app.title;
+  $('transfer-title').textContent=op+' '+app.name;
+  $('transfer-note').textContent='请保持 USB 连接，不要刷新页面或操作手台。';
+  $('transfer-close').hidden=true;
+  transferStage(local?'校验本地插件':'下载插件');
+  job.showModal();
+  window.addEventListener('beforeunload',guardTransfer);
+  try{
+    let bytes=local;
+    if(!bytes){
+      const res=await fetch('./examples/'+app.id+'.k10app?v='+app.sha,{cache:'no-store',signal:AbortSignal.timeout(20000)});
+      if(!res.ok)throw Error('下载失败，请检查网络。');
+      bytes=new Uint8Array(await res.arrayBuffer());
+      transferStage('校验插件文件');
+      const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+      if(sha!==app.sha)throw Error('文件与目录校验值不一致，请重新加载页面。');
+    }
+    const mod=readModule(bytes);
+    if(mod.name!==app.title)throw Error('应用标题不匹配');
+    if(!ready()||client!==installer)throw Error('设备已断开，请重新连接。');
+    transferStage('核对目标槽位');
+    await client.install(index,mod,previous,(phase,done,total)=>{
+      transferStage(phase==='write'?'写入并确认数据块':'回读校验应用头',done,total);
+    });
+    transferStage('刷新应用列表');
+    await refresh();
+    $('transfer-bar').max=1;$('transfer-bar').value=1;
+    $('transfer-stage').textContent=op+'成功';
+    $('transfer-count').textContent='100%';
+    status(app.title+' '+op+'成功。');
+    finishTransfer(true,'手台已确认写入。长按 8 打开应用列表，选择 '+app.title+'，按 MENU 运行。');
+  }catch(e){
+    if(!transport?.opened)slots=[];
+    $('transfer-stage').textContent=op+'未完成';
+    $('transfer-count').textContent='';
+    const reason=transport?.opened?e.message:'连接已断开，请重新连接手台并检查槽位。';
+    status(reason,true);
+    finishTransfer(false,reason);
+  }finally{
+    window.removeEventListener('beforeunload',guardTransfer);
+  }
+}
+function install(app,local){
+  if(!ready()){needDevice(app,local);return;}
   const old=slots.findIndex(s=>s?.name===app.title);
   if(old<0 && !slots.includes(null))return modal('槽位已满',['请先在已安装列表中删除一个应用。']);
   const index=old>=0?old:slots.indexOf(null);
   const op=old>=0?'更新':'安装';
+  const listPosition=window.scrollY;
   modal(op+app.name,['将写入第 '+(index+1)+' 槽。'+(old>=0?'原插件会被覆盖。':''),local?'本地文件以原生代码运行，仅安装可信来源的插件。':app.keys],
-    '确认'+op,()=>run(async()=>{
-      status('校验文件…');
-      let bytes=local;
-      if(!bytes){
-        const res=await fetch('./examples/'+app.id+'.k10app?v='+app.sha,{cache:'no-store'});
-        if(!res.ok)throw Error('下载失败');
-        bytes=new Uint8Array(await res.arrayBuffer());
-        const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
-        if(sha!==app.sha)throw Error('文件与目录校验值不一致，请重新加载页面。');
-      }
-      const mod=readModule(bytes);
-      if(mod.name!==app.title)throw Error('应用标题不匹配');
-      status('正在写入 '+app.title+'，请保持连接…');
-      await installer.install(index,mod,slots[index]);
-      await refresh();status(app.title+' '+op+'成功。');
-    }));
+    '确认'+op,()=>{
+      const restore=()=>window.scrollTo({top:listPosition,behavior:'instant'});
+      $('transfer').addEventListener('close',restore,{once:true});
+      run(()=>transfer(app,local,index,op)).finally(restore);
+      restore();
+    });
 }
 function remove(index){
   const old=slots[index];
@@ -189,7 +296,7 @@ function render(){
   const connected=ready(),used=slots.filter(Boolean).length;
   for (const id of ['nor-icons','fw-main','fw-file']) $(id).disabled=busy;
   $('lcd-review').disabled=busy;
-  $('connect').textContent=connected?'断开连接':'连接手台';
+  wizard();
   $('device').textContent=connected?'K10 Pro 已连接':'未连接手台';
   $('led').className=connected?'on':'';
   $('used').textContent=connected?used+' / 16 已用':'16 个应用槽';
@@ -202,7 +309,7 @@ function render(){
   const term=$('search').value.toLowerCase().trim();
   const apps=(filter==='已安装'?mine:catalog).filter(a=>(filter==='全部'||filter==='已安装'||a.category===filter)&&[a.name,a.title,a.desc,a.id].join(' ').toLowerCase().includes(term));
   $('total').textContent=apps.length;
-  const cards=$('cards');cards.replaceChildren();
+  const cards=document.createDocumentFragment();
   if(!apps.length)cards.append(node('p',filter==='已安装'&&!connected?'连接后可查看已安装的应用。':'没有符合条件的应用。'));
   for(const a of apps){
     const card=node('article','','card'),top=node('div','','title'),icon=node('span',''),head=node('div','');
@@ -218,6 +325,7 @@ function render(){
     else bottom.append(button(mine.some(m=>m.title===a.title)?'更新':'安装',()=>install(a)));
     card.append(top,node('p',a.desc),bottom);cards.append(card);
   }
+  $('cards').replaceChildren(cards);
 }
 $('nor-icons').onclick=()=>run(installIcons);
 $('guide').onclick=guide;
@@ -238,11 +346,11 @@ navigator.serial?.addEventListener('disconnect',e=>{
   if(transport?.port===e.target){$('nor-status').hidden=true;slots=[];transport=null;status('手台已断开。');render();}
 });
 
-import { setupFirmware } from './firmware.mjs?v=lcd1';
+import { setupFirmware } from './firmware.mjs?v=wizard1';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   if (transport) await disconnect();
-});
+},kind=>toStep(kind==='main'));
 render();
 
 if(location.hash==='#lcd')compare();

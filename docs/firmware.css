@@ -1,13 +1,4 @@
-#firmware{background:white;border:1px solid #dce6e2;border-radius:14px;margin:20px 0 0;padding:18px 22px;scroll-margin:14px}
-#firmware h2{font-size:18px}
-#firmware p,#flasher p{font-size:14px;color:#526965;margin:6px 0}
-#firmware .fw-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
-#firmware .fw-actions button{font-size:14px;color:#00644e;background:#e6f4ed;padding:9px 14px}
-#firmware .fw-actions button:hover{background:#ccebdc}
-#firmware details{font-size:13px;color:#526965}
-#firmware summary{cursor:pointer}
-#firmware input{display:block;width:100%;margin-top:9px}
-#firmware .fw-title{display:flex;align-items:center;gap:12px}
+#flasher p{font-size:14px;color:#526965;margin:6px 0}
 #fw-state{color:#006850;background:#ebf7f0;border-radius:8px;padding:12px;overflow-wrap:anywhere}
 #fw-state.error,#fw-error{background:#fff3ec;color:#922d18}
 #fw-error:empty{display:none}
@@ -22,5 +13,3 @@
 #flasher .controls .primary:hover:not(:disabled){background:#01513f}
 #flasher code{font-size:12px;overflow-wrap:anywhere}
 #flasher details{margin-top:12px;font-size:13px;color:#506865;cursor:pointer}
-#firmware .fw-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-@media(max-width:900px){#firmware .fw-row{display:block}#firmware .fw-actions{margin:12px 0}#firmware{padding:16px}#firmware .fw-actions button{flex:auto;padding:9px}}

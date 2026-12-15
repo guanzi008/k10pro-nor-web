@@ -1,25 +1,45 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>K10 Pro 插件中心</title>
-<link rel="stylesheet" href="style.css?v=bp-tune1"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="firmware.css?v=2"></head>
+<link rel="stylesheet" href="style.css?v=wizard1"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="firmware.css?v=wizard1"></head>
 <body><header><nav><img src="mark.svg" width="32" height="32" alt=""><strong>K10 PRO</strong><span class="tag">NOR</span><i></i><button id="guide">安装指南</button><a href="https://github.com/guanzi008/k10pro-nor-web">GitHub ↗</a></nav></header>
 <main>
-<section class="hero">
-<div class="info"><div class="eyebrow">UV-K10 PRO &nbsp; / &nbsp; 8.01.49 NOR</div>
-<h1>插件中心</h1><p>连接手台管理应用，或下载插件稍后安装。</p>
-<div class="controls"><button class="primary" id="connect">连接手台</button><a href="#firmware" class="fw-link">在线刷机</a><button id="local">导入本地插件</button><input type="file" accept=".k10app" hidden id="file"></div></div>
-<aside><div class="device"><span id="led"></span><b id="device">未连接手台</b><i></i><button id="refresh" disabled>刷新</button></div>
-<div id="slots"></div><div class="capacity"><span id="used">16 个应用槽</span><i></i><span>8 KiB / 槽</span></div>
-<div id="status" role="status">请用桌面 Chrome 或 Edge，通过 USB-C 连接。</div></aside>
-</section>
-<section id="firmware" aria-label="固件与 NOR 资源">
-<div class="fw-row"><div><div class="fw-title"><h2>固件与 NOR 资源</h2><span class="tag">8.01.49 NOR</span><button id="lcd-review" class="tag">屏幕对比</button></div>
-<p>新版列表每页 6 项。已有图标无需重装，刷主固件后更新常用插件即可。首次刷写后正常开机，再通过 USB 写入图标。</p></div>
-<div class="fw-actions"><button id="fw-main" disabled>① 刷写主固件</button><button id="nor-icons" disabled>② 写入 NOR 图标</button></div></div>
-<p id="nor-status" role="status" hidden></p>
+<section id="firmware" class="hero" aria-label="安装向导">
+<ol class="steps">
+<li aria-current="step"><span>1</span>安装固件</li>
+<li><span>2</span>连接手台</li>
+<li><span>3</span>安装应用</li>
+</ol>
+<div class="wizard-body">
+<div class="info" id="first">
+<div class="eyebrow">UV-K10 PRO &nbsp; / &nbsp; 中文 8.01.49 NOR</div>
+<h1>先安装扩展固件</h1>
+<p>原厂固件无法安装插件。首次刷写前请先备份数据。</p>
+<div class="controls"><button class="primary" id="fw-main" disabled>在线刷写主固件</button><button id="skip" disabled>已刷过，去连接 →</button></div>
 <details><summary>本地刷写与恢复原厂</summary>
 <p>选择本版 CPS 包直接刷写，或选择原厂中文 8.01.49 发布包恢复 APP。外置 NOR 数据会保留。</p>
 <input id="fw-file" type="file" accept=".bin" disabled aria-label="本地固件"><p id="fw-error" role="alert"></p></details>
+</div>
+<aside id="prep">
+<b>刷机前准备</b>
+<ol><li>确认中文 UV-K10 Pro，BL 8.01.10，电量充足。</li>
+<li>关机，按住 <kbd>PTT</kbd> 开机，进入升级模式后松开。</li>
+<li>用 USB-C 数据线连接电脑，打开桌面版 Chrome 或 Edge。</li></ol>
+</aside>
+<div class="info" id="manage" hidden>
+<div class="eyebrow">UV-K10 PRO &nbsp; / &nbsp; 8.01.49 NOR</div>
+<h1 id="step-title">正常开机，连接手台</h1>
+<p id="step-help">松开 PTT，正常开机回到主屏，再选择 USB-C 串口。首次使用请连接并写入图标。</p>
+<div class="controls"><button class="primary" id="nor-icons" disabled>连接并写入 NOR 图标</button><button id="connect" disabled>已装图标，直接连接</button><a class="primary" href="#catalog" id="browse" hidden>选择应用 ↓</a></div>
+<p id="nor-status" role="status" hidden></p>
+<button id="back" disabled>← 返回固件安装</button>
+</div>
+<aside id="connection" hidden>
+<div class="device"><span id="led"></span><b id="device">未连接手台</b><i></i><button id="refresh" disabled>刷新</button></div>
+<div id="slots"></div><div class="capacity"><span id="used">16 个应用槽</span><i></i><span>8 KiB / 槽</span></div>
+<div id="status" role="status">请选择正常开机后的串口，不要使用升级模式。</div>
+</aside>
+</div>
 </section>
 <dialog id="flasher">
 <h2 id="fw-name"></h2>
@@ -31,11 +51,19 @@
 <label><input type="checkbox" id="fw-confirm">已核对机型，确认擦写当前 APP。写入时请勿刷新、拔线或断电。</label>
 <div class="controls"><button id="fw-close">取消</button><button id="fw-write" class="primary" disabled>选择串口并写入</button></div>
 </dialog>
-<div class="notice">安装前回到原厂主屏，安装后长按 <kbd>8</kbd> 打开列表，按 <kbd>EXIT</kbd> 直接返回。</div>
-<div class="tools"><h2>应用目录 <small id="total"></small></h2><i></i><input type="search" id="search" placeholder="搜索应用或功能" aria-label="搜索应用"></div>
+<div class="notice">无需连接即可预览和下载。安装应用后长按 <kbd>8</kbd> 打开列表，按 <kbd>EXIT</kbd> 直接返回。</div>
+<div class="tools" id="catalog"><h2>应用目录 <small id="total"></small></h2><button id="lcd-review" class="tag">屏幕对比</button><button id="local" disabled>导入本地插件</button><input type="file" accept=".k10app" hidden id="file"><i></i><input type="search" id="search" placeholder="搜索应用或功能" aria-label="搜索应用"></div>
 <div id="filters" aria-label="应用类别"></div>
 <div id="cards"></div>
 <footer>实验版本 · 请先备份设备，只安装可信代码。无线接收功能尚待实机验证。 <a href="licenses/NOTICE.txt">项目来源</a> · <a href="licenses/LICENSE.txt">许可</a></footer>
 </main>
+<dialog id="transfer" aria-labelledby="transfer-title">
+<small id="transfer-slot"></small>
+<h2 id="transfer-title"></h2>
+<div class="meter"><span id="transfer-stage" role="status"></span><b id="transfer-count"></b></div>
+<progress id="transfer-bar" aria-label="应用写入进度"></progress>
+<p id="transfer-note"></p>
+<button id="transfer-close" class="primary" hidden>完成</button>
+</dialog>
 <dialog id="modal"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><h2 id="heading"></h2><div id="details"></div><div id="buttons" class="controls"></div></dialog>
-<script type="module" src="app.mjs?v=bp-tune1"></script></body></html>
+<script type="module" src="app.mjs?v=wizard1"></script></body></html>
