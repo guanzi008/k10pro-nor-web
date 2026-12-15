@@ -1,5 +1,5 @@
 // UV-K10 Pro Chinese 8.01.49, stock BL 8.01.10. Application updates only.
-import { COMMAND, FrameStreamParser, encodeFrame, encodeMessage } from './protocol/frame.mjs';
+import { COMMAND, FrameStreamParser, encodeFrame, encodeMessage } from './protocol/frame.mjs?v=2';
 import { release, xorKey } from './release.mjs';
 
 const fromHex = hex => Uint8Array.from(hex.match(/../g), x => parseInt(x,16));
@@ -41,17 +41,6 @@ async function verifyImage(kind,raw) {
       raw.length>479*BLOCK || view(raw).getUint32(0,true)!==0x20003f20 ||
       view(raw).getUint32(4,true)!==0x080020d5 || await sha256(raw)!==release[kind].sha)
     throw Error('镜像校验失败，已停止操作。');
-}
-
-export async function prepare(source,target) {
-  if (!source || !Object.hasOwn(release,target) || (source.kind!=='stock' && target!==source.kind))
-    throw Error('请选择与当前步骤匹配的程序包。');
-  const raw=new Uint8Array(release[target].size);
-  raw.set(source.raw);
-  if (source.kind!==target)
-    for (const [offset,hex] of release[target].changes) raw.set(fromHex(hex),offset);
-  await verifyImage(target,raw);
-  return {kind:target,raw};
 }
 
 function timed(promise,ms,message) {
