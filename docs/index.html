@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>K10 Pro 插件中心</title>
+<link rel="stylesheet" href="style.css"><link rel="icon" href="mark.svg"></head>
+<body><header><nav><img src="mark.svg" width="32" height="32" alt=""><strong>K10 PRO</strong><span class="tag">NOR</span><i></i><button id="guide">安装指南</button><a href="https://github.com/guanzi008/k10pro-nor-web">GitHub ↗</a></nav></header>
+<main>
+<section class="hero">
+<div class="info"><div class="eyebrow">UV-K10 PRO &nbsp; / &nbsp; 8.01.49 NOR</div>
+<h1>插件中心</h1><p>连接手台管理应用，或下载插件稍后安装。</p>
+<div class="controls"><button class="primary" id="connect">连接手台</button><button id="local">导入本地插件</button><input type="file" accept=".k10app" hidden id="file"></div></div>
+<aside><div class="device"><span id="led"></span><b id="device">未连接手台</b><i></i><button id="refresh" disabled>刷新</button></div>
+<div id="slots"></div><div class="capacity"><span id="used">16 个应用槽</span><i></i><span>8 KiB / 槽</span></div>
+<div id="status" role="status">请用桌面 Chrome 或 Edge，通过 USB-C 连接。</div></aside>
+</section>
+<div class="notice">仅适配支持 8 KiB 插件槽的 NOR 扩展固件。安装前回到原厂主屏，安装后长按 <kbd>8</kbd> 打开列表，按 <kbd>EXIT</kbd> 直接返回。</div>
+<div class="tools"><h2>应用目录 <small id="total"></small></h2><i></i><input type="search" id="search" placeholder="搜索应用或功能" aria-label="搜索应用"></div>
+<div id="filters" aria-label="应用类别"></div>
+<div id="cards"></div>
+<footer>实验版本 · 请先备份设备，只安装可信代码。无线接收功能尚待实机验证。 <a href="licenses/NOTICE.txt">项目来源</a> · <a href="licenses/LICENSE.txt">许可</a></footer>
+</main>
+<dialog id="modal"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><h2 id="heading"></h2><div id="details"></div><div id="buttons" class="controls"></div></dialog>
+<script type="module" src="app.mjs"></script></body></html>
