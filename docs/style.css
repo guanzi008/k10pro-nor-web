@@ -25,3 +25,13 @@ dialog{border:none;border-radius:18px;padding:28px;width:min(92%,490px);color:in
 @media(max-width:880px){#cards{grid-template-columns:1fr 1fr}.hero{padding:24px;gap:18px;grid-template-columns:1fr 1fr}}
 @media(max-width:680px){.hero,#cards{grid-template-columns:1fr}.hero{margin-top:16px;padding:22px}.controls button{padding:9px 13px}nav{gap:6px;font-size:13px}nav strong{font-size:15px}nav button{padding:5px}#search{width:48%}h1{font-size:33px}#filters button{padding:6px 9px}.notice{margin-bottom:22px}.title span{width:40px;height:40px}aside{padding:14px}#slots{gap:3px}.card{padding:18px}.tools h2{font-size:19px}}
 .fw-link{color:white;border:1px solid #69908b;font-weight:550;padding:9px 16px;border-radius:8px}.fw-link:hover{background:#27544f;text-decoration:none}
+#lcd-review{font:inherit;font-size:14px;padding:4px 8px;white-space:nowrap}
+#firmware .fw-title{flex-wrap:wrap}
+#firmware .fw-actions{flex-shrink:0}
+#modal{max-height:90vh;overflow:auto}
+.lcd{width:100%;margin:16px auto 0;text-align:center;min-width:0}
+.lcd img{display:block;width:min(100%,384px);height:auto;aspect-ratio:2;image-rendering:pixelated;border-radius:4px;margin:auto}
+.lcd figcaption{margin-top:4px;color:#526965;font-size:13px}
+.lcd-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#modal:has(.lcd-pair){width:min(96%,846px)}
+@media(max-width:600px){.lcd-pair{gap:6px}#modal:has(.lcd-pair){padding:14px}.lcd figcaption{font-size:12px}.fw-title{gap:7px}}

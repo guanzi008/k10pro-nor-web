@@ -1,6 +1,6 @@
 // UV-K10 Pro Chinese 8.01.49, stock BL 8.01.10. Application updates only.
 import { COMMAND, FrameStreamParser, encodeFrame, encodeMessage } from './protocol/frame.mjs?v=2';
-import { release, xorKey } from './release.mjs?v=4';
+import { release, xorKey } from './release.mjs?v=lcd1';
 
 const fromHex = hex => Uint8Array.from(hex.match(/../g), x => parseInt(x,16));
 const view = bytes => new DataView(bytes.buffer,bytes.byteOffset,bytes.length);

@@ -22,3 +22,5 @@
 在私有固件仓库完成构建和 BL 回放后，在本仓库使用 `python3 release.py /path/to/K10PRO_CHI_v8.01.49_publish.bin` 更新发布清单和在线安装包。提交 docs/release.mjs、docs/firmware 下的主固件包和 docs/resources 下的图标资源。原厂包、整机备份和校准数据不入库。
 
 用 `python3 -m http.server 18194 --bind 127.0.0.1 --directory docs` 启动预览。安装 Playwright 和 Chromium 后执行 `node test-flash.cjs /path/to/K10PRO_CHI_v8.01.49_publish.bin`。第二个参数可指定 Pages 根地址。此测试使用同级 firmware/build 的参考镜像，通过模拟 Web Serial 验证帧、CRC、顺序、数据、错误版本、拒写和断线。
+
+[查看屏幕对比](https://guanzi008.github.io/k10pro-nor-web/#lcd)。每个插件的“预览与用法”包含来自 128×64 模拟 LCD 的最近一次刷新。屏幕截图使用合成测试数据，未连接真实设备。同步前在固件目录运行 verify.sh，sync.py 会复制 build/after 中的图像。历史版本对照保留于 docs/lcd/old-*.png。

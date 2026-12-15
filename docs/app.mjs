@@ -1,5 +1,5 @@
-import {iconSha} from './release.mjs?v=4';
-import catalog from './catalog.mjs';
+import {iconSha} from './release.mjs?v=lcd1';
+import catalog from './catalog.mjs?v=lcd1';
 import { AppInstaller, readModule } from './client.mjs';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
@@ -103,10 +103,28 @@ async function disconnect(){
   await transport?.close();transport=installer=null;slots=[];status('已断开连接。');
 }
 function download(app){
-  const link=document.createElement('a');link.href='./examples/'+app.id+'.k10app';link.download=app.id+'.k10app';link.click();
+  const link=document.createElement('a');link.href='./examples/'+app.id+'.k10app?v='+app.sha;link.download=app.id+'.k10app';link.click();
 }
+function preview(key,label){
+  const figure=node('figure','','lcd');
+  const img=node('img','');
+  img.src='./lcd/'+key+'.png?v=lcd1';
+  img.alt=label;
+  figure.append(img,node('figcaption',label));
+  return figure;
+}
+function compare(){
+  modal('屏幕对比',['128 × 64 仿真画面，使用相同的应用和按键。列表跳过空槽，白底黑字与反白区分选中项。']);
+  for(const [key,title] of [['menu-full','应用列表'],['menu-sparse','分散安装'],['pocsagrx','传呼机'],['olafi_sms','短信'],['notepad','输入法']]){
+    const pair=node('div','','lcd-pair');
+    pair.append(preview('old-'+key,title+' · 旧版'),preview(key,title+' · 新版'));
+    $('details').append(pair);
+  }
+}
+$('lcd-review').onclick=compare;
 function info(app){
   modal(app.name,[app.desc,app.keys,app.title+' · '+app.bytes+' B','SHA-256 '+app.sha],'下载插件',()=>download(app));
+  $('details').prepend(preview(app.id,'128 × 64 · 手台屏幕仿真'));
 }
 function install(app,local){
   if(!ready()){
@@ -121,7 +139,7 @@ function install(app,local){
       status('校验文件…');
       let bytes=local;
       if(!bytes){
-        const res=await fetch('./examples/'+app.id+'.k10app',{cache:'no-store'});
+        const res=await fetch('./examples/'+app.id+'.k10app?v='+app.sha,{cache:'no-store'});
         if(!res.ok)throw Error('下载失败');
         bytes=new Uint8Array(await res.arrayBuffer());
         const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -143,6 +161,7 @@ function remove(index){
 function render(){
   const connected=ready(),used=slots.filter(Boolean).length;
   for (const id of ['nor-icons','fw-main','fw-file']) $(id).disabled=busy;
+  $('lcd-review').disabled=busy;
   $('connect').textContent=connected?'断开连接':'连接手台';
   $('device').textContent=connected?'K10 Pro 已连接':'未连接手台';
   $('led').className=connected?'on':'';
@@ -166,7 +185,7 @@ function render(){
     head.append(node('h3',a.name),node('small',a.title+(a.index!=null?' · 槽 '+(a.index+1):' · '+a.bytes+' B')));
     top.append(icon,head);
     const bottom=node('div','','bottom');
-    if(a.id)bottom.append(button('用法',()=>info(a),'more'),button('下载',()=>download(a),'more'));
+    if(a.id)bottom.append(button('预览与用法',()=>info(a),'more'),button('下载',()=>download(a),'more'));
     bottom.append(node('i',''));
     if(a.index!=null)bottom.append(button('删除',()=>remove(a.index),'danger'));
     else bottom.append(button(mine.some(m=>m.title===a.title)?'更新':'安装',()=>install(a)));
@@ -192,9 +211,11 @@ navigator.serial?.addEventListener('disconnect',e=>{
   if(transport?.port===e.target){$('nor-status').hidden=true;slots=[];transport=null;status('手台已断开。');render();}
 });
 
-import { setupFirmware } from './firmware.mjs?v=4';
+import { setupFirmware } from './firmware.mjs?v=lcd1';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   if (transport) await disconnect();
 });
 render();
+
+if(location.hash==='#lcd')compare();

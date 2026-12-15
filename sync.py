@@ -8,6 +8,11 @@ root=Path(__file__).resolve().parent
 src=root.parent/'plugins'
 dest=root/'docs'
 host=src/'host'
+lcd=dest/'lcd'
+lcd.mkdir(exist_ok=True)
+screens=root.parent/'firmware/build/after'
+for key in ['menu-full','menu-sparse','lists','tools','graphics','pause']:
+    shutil.copyfile(screens/(key+'.png'),lcd/(key+'.png'))
 items=[]
 for row in (root/'catalog.txt').read_text().splitlines():
     stem,category,name,description,keys=row.split('|')
@@ -17,6 +22,7 @@ for row in (root/'catalog.txt').read_text().splitlines():
     title=data[16:32].split(b'\0')[0].decode()
     items.append(dict(id=stem,category=category,name=name,title=title,desc=description,
                       keys=keys,bytes=len(data),sha=hashlib.sha256(data).hexdigest()))
+    shutil.copyfile(screens/(stem+'.png'),lcd/(stem+'.png'))
     shutil.copyfile(path,dest/'examples'/path.name)
 assert len({a['title'] for a in items})==len(items)
 for f in ['client.mjs','protocol/frame.mjs','protocol/transports.mjs']:

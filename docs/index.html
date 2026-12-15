@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>K10 Pro 插件中心</title>
-<link rel="stylesheet" href="style.css"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="firmware.css?v=2"></head>
+<link rel="stylesheet" href="style.css?v=lcd1"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="firmware.css?v=2"></head>
 <body><header><nav><img src="mark.svg" width="32" height="32" alt=""><strong>K10 PRO</strong><span class="tag">NOR</span><i></i><button id="guide">安装指南</button><a href="https://github.com/guanzi008/k10pro-nor-web">GitHub ↗</a></nav></header>
 <main>
 <section class="hero">
@@ -13,8 +13,8 @@
 <div id="status" role="status">请用桌面 Chrome 或 Edge，通过 USB-C 连接。</div></aside>
 </section>
 <section id="firmware" aria-label="固件与 NOR 资源">
-<div class="fw-row"><div><div class="fw-title"><h2>固件与 NOR 资源</h2><span class="tag">8.01.49 NOR</span></div>
-<p>只刷一次主固件。正常开机进入主屏后，再通过 USB 写入图标。</p></div>
+<div class="fw-row"><div><div class="fw-title"><h2>固件与 NOR 资源</h2><span class="tag">8.01.49 NOR</span><button id="lcd-review" class="tag">屏幕对比</button></div>
+<p>新版列表每页 6 项。已有图标无需重装，刷主固件后更新常用插件即可。首次刷写后正常开机，再通过 USB 写入图标。</p></div>
 <div class="fw-actions"><button id="fw-main" disabled>① 刷写主固件</button><button id="nor-icons" disabled>② 写入 NOR 图标</button></div></div>
 <p id="nor-status" role="status" hidden></p>
 <details><summary>本地刷写与恢复原厂</summary>
@@ -38,4 +38,4 @@
 <footer>实验版本 · 请先备份设备，只安装可信代码。无线接收功能尚待实机验证。 <a href="licenses/NOTICE.txt">项目来源</a> · <a href="licenses/LICENSE.txt">许可</a></footer>
 </main>
 <dialog id="modal"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><h2 id="heading"></h2><div id="details"></div><div id="buttons" class="controls"></div></dialog>
-<script type="module" src="app.mjs?v=4"></script></body></html>
+<script type="module" src="app.mjs?v=lcd1"></script></body></html>
