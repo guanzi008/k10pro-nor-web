@@ -17,7 +17,7 @@ export default [
     "desc": "POCSAG TX · 1200 波特。输入 RIC，发送数字、英文或中文短消息。",
     "keys": "仅在获准使用的信道向自己的设备测试。数字键输入 RIC，上下切换功能码，0 为数字，1–3 为文本。F 切换极性。MENU 编辑正文，文本模式 F 切换拼音。MENU 预览，核对发射频率后按 5，5 秒内再按 MENU 单发，星号取消。未实机验收。",
     "bytes": 7432,
-    "sha": "1dbdf0f64c9c2f31077832e9baa2b88303704bc11defa867f2776dc1f23116ea"
+    "sha": "ec7b2e239a902b2779f21609807141fa989cbbfe3d445fcde7b8b0c655586a9d"
   },
   {
     "id": "pocsagrx",

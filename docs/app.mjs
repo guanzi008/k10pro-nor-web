@@ -1,6 +1,6 @@
 import { exportForm } from "./pager.mjs";
 import {iconSha} from './release.mjs?v=lcd1';
-import catalog from './catalog.mjs?v=radio1';
+import catalog from './catalog.mjs?v=bb-zh1';
 import { AppInstaller, readModule } from './client.mjs';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
