@@ -12,10 +12,11 @@
 <div id="slots"></div><div class="capacity"><span id="used">16 个应用槽</span><i></i><span>8 KiB / 槽</span></div>
 <div id="status" role="status">请用桌面 Chrome 或 Edge，通过 USB-C 连接。</div></aside>
 </section>
-<section id="firmware" aria-label="在线安装固件">
-<div class="fw-row"><div><div class="fw-title"><h2>在线安装固件</h2><span class="tag">8.01.49 NOR</span></div>
-<p>首次安装按顺序完成两步。已安装相同图标的手台可直接更新主固件。</p></div>
-<div class="fw-actions"><button id="fw-install" disabled>① 安装图标工具</button><button id="fw-main" disabled>② 安装主固件</button></div></div>
+<section id="firmware" aria-label="固件与 NOR 资源">
+<div class="fw-row"><div><div class="fw-title"><h2>固件与 NOR 资源</h2><span class="tag">8.01.49 NOR</span></div>
+<p>只刷一次主固件。正常开机进入主屏后，再通过 USB 写入图标。</p></div>
+<div class="fw-actions"><button id="fw-main" disabled>① 刷写主固件</button><button id="nor-icons" disabled>② 写入 NOR 图标</button></div></div>
+<p id="nor-status" role="status" hidden></p>
 <details><summary>本地刷写与恢复原厂</summary>
 <p>选择本版 CPS 包直接刷写，或选择原厂中文 8.01.49 发布包恢复 APP。外置 NOR 数据会保留。</p>
 <input id="fw-file" type="file" accept=".bin" disabled aria-label="本地固件"><p id="fw-error" role="alert"></p></details>
@@ -37,4 +38,4 @@
 <footer>实验版本 · 请先备份设备，只安装可信代码。无线接收功能尚待实机验证。 <a href="licenses/NOTICE.txt">项目来源</a> · <a href="licenses/LICENSE.txt">许可</a></footer>
 </main>
 <dialog id="modal"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><h2 id="heading"></h2><div id="details"></div><div id="buttons" class="controls"></div></dialog>
-<script type="module" src="app.mjs?v=3"></script></body></html>
+<script type="module" src="app.mjs?v=4"></script></body></html>

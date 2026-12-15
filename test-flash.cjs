@@ -78,9 +78,9 @@ function reply(cmd,payload){
  });
  await p.goto(url);
  const home=p.url();
- await p.waitForSelector('#fw-install:enabled');
+ await p.waitForSelector('#fw-main:enabled');
  await p.route('**/firmware/*.bin',route=>route.fulfill({body:Buffer.alloc(120830,1)}),{times:1});
- await p.click('#fw-install');
+ await p.click('#fw-main');
  await p.waitForSelector('#fw-state.error');
  assert(await p.isDisabled('#fw-write'));
  await p.click('#fw-close');
@@ -88,14 +88,14 @@ function reply(cmd,payload){
  await p.setViewportSize({width:375,height:810});
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.setViewportSize({width:1280,height:930});
- for(const [scenario,target] of [['wrong','install'],['reject','install'],['disconnect','install'],['ok','install'],['ok','main'],['ok','stock']]){
+ for(const [scenario,target] of [['wrong','main'],['reject','main'],['disconnect','main'],['ok','main'],['ok','stock']]){
    mode=scenario;connects=blocks=0;
-   const stem={install:'01-install',main:'02-main',stock:'stock'}[target];
+   const stem={main:'main',stock:'stock'}[target];
    raw=readFileSync(resolve(build,stem+'.raw'));
    if(target==='stock'){
      await p.setInputFiles('#fw-file',stock);
    }else{
-     // Both install paths must work without a local firmware file.
+     // The main installation must work without a local firmware file.
      await p.click('#fw-'+target);
    }
    await p.waitForFunction(()=>document.querySelector('#fw-state').textContent.includes('校验通过'));
@@ -115,12 +115,12 @@ function reply(cmd,payload){
    else if(mode==='ok'){assert.match(status,/全部 .*已获确认/);assert.equal(blocks,Math.ceil(raw.length/256));}
    else {assert.match(status,mode==='reject'?/拒绝/:/断开/);assert.equal(blocks,1);}
    if(mode==='ok' && target==='main')assert.doesNotMatch(status,/ICONS OK/);
-   if(mode==='ok' && target==='install')assert.match(status,/ICONS OK/);
+   if(mode==='ok' && target==='main')assert.match(status,/写入 NOR 图标/);
    console.log(scenario,target,blocks,status);
    await p.click('#fw-close');
    assert.equal(p.url(),home);
  }
- for(const name of ['01-install','02-main']){
+ for(const name of ['main']){
    await p.setInputFiles('#fw-file',resolve(build,name+'-CPS.bin'));
    await p.waitForFunction(()=>document.querySelector('#fw-state').textContent.includes('校验通过'));
    await p.click('#fw-close');

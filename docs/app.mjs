@@ -1,3 +1,4 @@
+import {iconSha} from './release.mjs?v=4';
 import catalog from './catalog.mjs';
 import { AppInstaller, readModule } from './client.mjs';
 import { WebSerialTransport } from './protocol/transports.mjs';
@@ -37,7 +38,7 @@ function modal(title,lines,action,handler,cls='primary'){
 }
 function guide(){
   modal('安装指南',[
-    '1. 确认手台运行中文 8.01.49 NOR 扩展固件，并支持 8 KiB 应用槽。首次使用请先完成首页的在线固件安装。Olafi .app 不能直接安装。',
+    '1. 确认手台运行中文 8.01.49 NOR 扩展固件，并支持 8 KiB 应用槽。首次安装先刷主固件，正常开机进入主屏，点击“② 写入 NOR 图标”。Olafi .app 不能直接安装。',
     '2. 正常开机，退出应用，使用 USB-C 数据线连接电脑。在桌面 Chrome 或 Edge 中点击连接手台，选择对应的串口。',
     '3. 在目录中选择应用，点击安装。请保持连接直到写入和回读完成。设备上的相同标题会提示更新。',
     '4. 长按 8，方向键选择，MENU 启动，按一次 EXIT 返回主屏。',
@@ -69,7 +70,36 @@ async function connect(){
     await refresh();
   }catch(e){await transport.close();slots=[];throw Error('未识别到 8 KiB NOR 扩展固件。'+e.message);}
 }
+// Ordinary APP protocol only. Never open a BL session for assets.
+async function installIcons(){
+  const output=$('nor-status');
+  output.hidden=false;
+  output.textContent='请正常开机回到主屏，选择机身 USB-C 串口。';
+  try{
+    if(!ready()) await connect();
+    output.textContent='正在校验 514 字节图标资源…';
+    const response=await fetch('./resources/'+iconSha+'.bin',{signal:AbortSignal.timeout(20000)});
+    if(!response.ok) throw Error('图标资源下载失败');
+    const data=new Uint8Array(await response.arrayBuffer());
+    const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),
+      v=>v.toString(16).padStart(2,'0')).join('');
+    if(data.length!==514 || sha!==iconSha) throw Error('图标资源校验失败，未写入。');
+    for(let i=0;i<2;i++){
+      output.textContent='写入并回读 NOR 图标 '+(i+1)+' / 2…';
+      const chunk=new Uint8Array(261);
+      chunk.set(data.subarray(i*257,(i+1)*257),4);
+      await installer.command(32+i,0,chunk);
+    }
+    output.textContent='NOR 图标已核对完成。可以直接安装插件，无需重启。';
+    status('图标已就绪 · 手台保持连接');
+  }catch(e){
+    output.textContent='图标安装未完成，请确认已刷入新版主固件，正常开机后重试。';
+    if(e.message==='目标槽位有其他数据')throw Error('图标扇区已有其他数据，已停止写入。');
+    throw e;
+  }
+}
 async function disconnect(){
+  $('nor-status').hidden=true;
   await transport?.close();transport=installer=null;slots=[];status('已断开连接。');
 }
 function download(app){
@@ -112,7 +142,7 @@ function remove(index){
 }
 function render(){
   const connected=ready(),used=slots.filter(Boolean).length;
-  for (const id of ['fw-install','fw-main','fw-file']) $(id).disabled=busy;
+  for (const id of ['nor-icons','fw-main','fw-file']) $(id).disabled=busy;
   $('connect').textContent=connected?'断开连接':'连接手台';
   $('device').textContent=connected?'K10 Pro 已连接':'未连接手台';
   $('led').className=connected?'on':'';
@@ -143,6 +173,7 @@ function render(){
     card.append(top,node('p',a.desc),bottom);cards.append(card);
   }
 }
+$('nor-icons').onclick=()=>run(installIcons);
 $('guide').onclick=guide;
 $('connect').onclick=()=>run(ready()?disconnect:connect);
 $('refresh').onclick=()=>run(refresh);
@@ -158,10 +189,10 @@ $('file').onchange=async e=>{
   }catch(error){modal('文件无法安装',[error.message]);}
 };
 navigator.serial?.addEventListener('disconnect',e=>{
-  if(transport?.port===e.target){slots=[];transport=null;status('手台已断开。');render();}
+  if(transport?.port===e.target){$('nor-status').hidden=true;slots=[];transport=null;status('手台已断开。');render();}
 });
 
-import { setupFirmware } from './firmware.mjs?v=3';
+import { setupFirmware } from './firmware.mjs?v=4';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   if (transport) await disconnect();
