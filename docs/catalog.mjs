@@ -1,13 +1,33 @@
 export default [
   {
+    "id": "lbj-rx",
+    "category": "接收",
+    "name": "LBJ RX",
+    "title": "LBJ RX",
+    "desc": "821.2375 MHz 列车报文实验接收。显示车次、速度和公里标，保留本次最近 8 条。",
+    "keys": "MENU 单次接收，最长 30 秒。上下浏览，1 切换原文，0 清空，EXIT 返回。频率超出原厂标称范围，未验证实机接收。不能用于安全预警。",
+    "bytes": 2848,
+    "sha": "6b1de495cc330a4f32e44fc9d3c3a213ec6f591f8d6d3e2b433702793066169d"
+  },
+  {
+    "id": "pocsagtx",
+    "category": "发送",
+    "name": "传呼发送",
+    "title": "POCSAG TX",
+    "desc": "POCSAG TX · 1200 波特。输入 RIC，发送数字、英文或中文短消息。",
+    "keys": "仅在获准使用的信道向自己的设备测试。数字键输入 RIC，上下切换功能码，0 为数字，1–3 为文本。F 切换极性。MENU 编辑正文，文本模式 F 切换拼音。MENU 预览，核对发射频率后按 5，5 秒内再按 MENU 单发，星号取消。未实机验收。",
+    "bytes": 7432,
+    "sha": "1dbdf0f64c9c2f31077832e9baa2b88303704bc11defa867f2776dc1f23116ea"
+  },
+  {
     "id": "pocsagrx",
     "category": "接收",
-    "name": "传呼机",
+    "name": "传呼接收",
     "title": "POCSAG RX",
-    "desc": "接收 1200 波特 POCSAG，显示 RIC、功能码与数字或英文消息。",
-    "keys": "先在主屏选好接收频率。MENU 开始最长 30 秒单次接收，1 切换极性，2 清空。实验功能，未验证空中接收。",
-    "bytes": 2352,
-    "sha": "5dc81762a7abeb589e05cb1d5f530c2b17cb1dee6e015e3b72d3eaa784c8e2a6"
+    "desc": "POCSAG RX · 1200 波特。显示 RIC、功能码、数字、英文及 SO/SI 中文。",
+    "keys": "先在主屏选好接收频率。MENU 开始最长 30 秒单次接收，1 切换极性，2 清空，上下翻中文页。实验功能，未验证空中接收。",
+    "bytes": 2692,
+    "sha": "ae1e366c7cb61d8ea0cff7fef85eb30e759501faf3866d795d5f07f27bf1c392"
   },
   {
     "id": "olafi_sms",

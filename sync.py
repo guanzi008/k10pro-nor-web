@@ -11,7 +11,7 @@ host=src/'host'
 lcd=dest/'lcd'
 lcd.mkdir(exist_ok=True)
 screens=root.parent/'firmware/build/after'
-for key in ['menu-full','menu-sparse','lists','tools','graphics','pause']:
+for key in ['menu-full','menu-sparse','lists','tools','graphics','pause','lbj-report','pager-review']:
     shutil.copyfile(screens/(key+'.png'),lcd/(key+'.png'))
 items=[]
 for row in (root/'catalog.txt').read_text().splitlines():
