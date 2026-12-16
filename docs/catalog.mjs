@@ -4,10 +4,20 @@ export default [
     "category": "工具",
     "name": "奥维地图",
     "title": "Ovital",
-    "desc": "蓝牙连接或重连后自动运行。默认转发 APRS 台站位置，可切到本机 GPS。需 OVK1 主固件。",
+    "desc": "标题栏显示原厂 GPS 状态图标。蓝牙连接或重连后自动运行。默认转发 APRS 台站位置，可切到本机 GPS。需 OVK1 主固件。",
     "keys": "按 1 切换 KISS／GPS，按 2 只收测试，MENU 暂停或继续，EXIT 退出。重连自动恢复，GPS 模式会共享本机位置。奥维选通用 APRS 设备、KISS、FF12 服务和 FFF3 通知。查看台站请点“好友”选呼号，再点“定位好友”。RX 为手台收包数，OUT 为送往蓝牙模块的帧数。",
-    "bytes": 2636,
-    "sha": "9bece54e2b7217c3bab2a2ac1fcf5782be51c75831545ecfe9bbc4a015307105"
+    "bytes": 2696,
+    "sha": "e03109e36a66777cb776826cbe28a30aef1f725650dd20764b5d5a49794d36d5"
+  },
+  {
+    "id": "gpsinfo",
+    "category": "工具",
+    "name": "GPS 信息",
+    "title": "GPS Info",
+    "desc": "中文显示北京时间（UTC+8）、日期、经纬度、卫星数、海拔和速度。无需蓝牙。",
+    "keys": "先在手台原厂菜单开启 GPS，长按 8 选择 GPS Info。按 MENU 或上下键翻页，EXIT 返回。感叹号表示模块未响应，空心图标表示搜星，实心表示已定位。时间来自有效 GPS 报文，未收到时显示横线。",
+    "bytes": 2848,
+    "sha": "5dd388a5bd5577fd050ba3b2fd121cdd9368ae0450ecaaf3ebe212bf6e7ed968"
   },
   {
     "id": "lbj-rx",

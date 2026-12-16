@@ -1,11 +1,12 @@
 import { exportForm } from "./pager.mjs";
 import {iconSha} from './release.mjs?v=ovk1';
-import catalog from './catalog.mjs?v=ov-auto1';
+import catalog from './catalog.mjs?v=gpsinfo1';
 import { AppInstaller, readModule } from './client.mjs?v=rssi1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
 const $=id=>document.getElementById(id);
 const icons={
+  gpsinfo:'M12 1v4 M12 19v4 M1 12h4 M19 12h4 M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16 M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6',
   ovital:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   pocsagrx:'M3 7h18v13H3z M6 10h12v4H6z M7 17h2 M15 17h2 M5 7V3',
   olafi_sms:'M3 4h18v13H9l-5 4v-4H3z M7 9h10 M7 12h6',
@@ -111,7 +112,7 @@ function download(app){
 function preview(key,label){
   const figure=node('figure','','lcd');
   const img=node('img','');
-  img.src='./lcd/'+key+'.png?v=ov-auto1';
+  img.src='./lcd/'+key+'.png?v=gpsinfo1';
   img.alt=label;
   figure.append(img,node('figcaption',label));
   return figure;
@@ -126,6 +127,7 @@ function compare(){
 }
 $('lcd-review').onclick=compare;
 const screenSets = {
+  gpsinfo:[['gpsinfo','时间与坐标'],['gps-stats','卫星与速度'],['gps-search','搜星中'],['gps-off','未开启']],
   ovital:[['ovital','等待连接'],['ov-kiss','APRS 台站'],['ov-gps','本机定位'],['ov-test','只收测试'],['ov-disabled','接收未开']],
   pocsagtx:[['bp-start','传呼号'],['bp-tune','独立选频'],['bp-freq','频率输入'],['bp-address','号码输入'],['bp-digits','数字编辑'],
     ['bp-review','发送预览'],['bp-confirm','授权确认'],['bp-refused','发射受限'],
