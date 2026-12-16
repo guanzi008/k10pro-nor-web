@@ -1,11 +1,12 @@
 import { exportForm } from "./pager.mjs";
-import {iconSha} from './release.mjs?v=rssi1';
-import catalog from './catalog.mjs?v=bp-tune1';
+import {iconSha} from './release.mjs?v=ovk1';
+import catalog from './catalog.mjs?v=ovk1';
 import { AppInstaller, readModule } from './client.mjs?v=rssi1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
 const $=id=>document.getElementById(id);
 const icons={
+  ovital:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   pocsagrx:'M3 7h18v13H3z M6 10h12v4H6z M7 17h2 M15 17h2 M5 7V3',
   olafi_sms:'M3 4h18v13H9l-5 4v-4H3z M7 9h10 M7 12h6',
   olafi_mdc:'M2 12h3l2-8 3 16 3-12 3 8 2-4h4',
@@ -110,7 +111,7 @@ function download(app){
 function preview(key,label){
   const figure=node('figure','','lcd');
   const img=node('img','');
-  img.src='./lcd/'+key+'.png?v=bp-tune1';
+  img.src='./lcd/'+key+'.png?v=ovk1';
   img.alt=label;
   figure.append(img,node('figcaption',label));
   return figure;
@@ -124,16 +125,17 @@ function compare(){
   }
 }
 $('lcd-review').onclick=compare;
-const bpShots = {
+const screenSets = {
+  ovital:[['ovital','等待连接'],['ov-kiss','APRS 台站'],['ov-gps','本机定位']],
   pocsagtx:[['bp-start','传呼号'],['bp-tune','独立选频'],['bp-freq','频率输入'],['bp-address','号码输入'],['bp-digits','数字编辑'],
     ['bp-review','发送预览'],['bp-confirm','授权确认'],['bp-refused','发射受限'],
     ['bp-timeout','发射超时'],['bp-complete','发射完成']],
   pocsagrx:[['bp-ready','待接收'],['bp-num','数字传呼'],['bp-cn','中文传呼'],['bp-en','英文传呼']]
 };
-function bpPreview(app){
+function screenPreview(app){
   const box=node('div','','bp-preview');
   const tabs=node('div','','bp-tabs');
-  const shots=bpShots[app.id];
+  const shots=screenSets[app.id];
   let frame=preview(shots[0][0],shots[0][1]+' · 128 × 64 仿真');
   for(const [key,title] of shots){
     const tab=button(title,()=>{
@@ -150,7 +152,7 @@ function bpPreview(app){
 }
 function info(app){
   modal(app.name,[app.desc,app.keys,app.title+' · '+app.bytes+' B','SHA-256 '+app.sha],'下载插件',()=>download(app));
-  $('details').prepend(bpShots[app.id]?bpPreview(app):preview(app.id,'128 × 64 · 手台屏幕仿真'));
+  $('details').prepend(screenSets[app.id]?screenPreview(app):preview(app.id,'128 × 64 · 手台屏幕仿真'));
   if(app.id==='pocsagtx')$('details').append(exportForm());
   if(app.id==='lbj-rx')$('details').append(preview('lbj-report','归档录波码字解码仿真 · 非实机接收'));
 }
@@ -346,7 +348,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   if(transport?.port===e.target){$('nor-status').hidden=true;slots=[];transport=null;status('手台已断开。');render();}
 });
 
-import { setupFirmware } from './firmware.mjs?v=rssi1';
+import { setupFirmware } from './firmware.mjs?v=ovk1';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   if (transport) await disconnect();

@@ -34,3 +34,7 @@
 传呼发送与接收的“预览与用法”可切换查看地址、正文、确认及结果画面。[BP 屏幕总览](https://guanzi008.github.io/k10pro-nor-web/lcd/bp.png) 由仿真 LCD 抓取，号码和频率为模拟数据。
 
 [BP 授权页信号遮挡修复对比](https://guanzi008.github.io/k10pro-nor-web/lcd/rssi-compare.png) 使用同一组模拟信号和 LCD 局部刷新记录。左侧为旧版，右侧为修复版。此前已经写过 NOR 图标的用户只需更新主固件。
+
+## 奥维地图实验支持
+
+[Ovital 插件](https://guanzi008.github.io/k10pro-nor-web/#ovital) 需要先更新 OVK1 主固件。正常开机安装插件，打开蓝牙，在奥维外围设备中选择 APRS 终端或标准 GPS。插件暂停时按 1 选 APRS/KISS 或 GPS/NMEA，MENU 开始或暂停，EXIT 返回。GPS 模式会向已连接设备输出本机定位，仅连接可信设备。仅经过串口级模拟验证，手机端 BLE 服务兼容性待确认。

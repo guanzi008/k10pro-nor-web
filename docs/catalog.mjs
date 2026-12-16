@@ -1,5 +1,15 @@
 export default [
   {
+    "id": "ovital",
+    "category": "工具",
+    "name": "奥维地图",
+    "title": "Ovital",
+    "desc": "通过蓝牙输出新收到的 APRS 台站位置，或输出本机 GPS 定位。需 OVK1 主固件，手机直连待验证。",
+    "keys": "先更新主固件并安装插件。打开手台蓝牙，在奥维外围设备中尝试添加蓝牙 BLE 设备。长按 8 打开 Ovital，暂停时按 1 切换。APRS 终端对应 KISS，需信道已开 APRS 接收。标准 GPS 对应 NMEA，需开启机内定位。BLE OK 后按 MENU 开始或暂停，EXIT 返回。只向已连接的设备输出，GPS 模式会提供本机位置。",
+    "bytes": 1912,
+    "sha": "6069c280bdb90637218a995540d329ae9e8d45717cc6c46cc77bc2df8f56dac6"
+  },
+  {
     "id": "lbj-rx",
     "category": "接收",
     "name": "LBJ RX",
