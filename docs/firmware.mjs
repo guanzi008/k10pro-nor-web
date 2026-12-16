@@ -1,12 +1,12 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=rssi1';
-import {release} from './release.mjs?v=rssi1';
+import {identify,flash,BLOCK} from './boot.mjs?v=ovk1';
+import {release} from './release.mjs?v=ovk1';
 import {WebSerialTransport} from './protocol/transports.mjs';
 
 const $=key=>document.getElementById('fw-'+key);
 const dialog=document.getElementById('flasher');
 const names={stock:'恢复原厂中文 8.01.49',main:'安装 NOR 主固件'};
 const notes={
-  main:'本版修复插件界面的信号条遮挡。已有图标无需重写，首次安装请在正常开机后写入图标。',
+  main:'OVK1 版支持奥维地图插件，保留信号条遮挡修复。已有图标无需重写，首次安装请在正常开机后写入图标。',
   stock:'将使用本地原厂发布包恢复 APP，外置 NOR 不变。'
 };
 let image=null,writing=false,request=0;
