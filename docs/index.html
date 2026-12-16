@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>K10 Pro 插件中心</title>
-<link rel="stylesheet" href="style.css?v=multi53"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="firmware.css?v=wizard1"></head>
+<link rel="stylesheet" href="style.css?v=switch2"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="firmware.css?v=wizard1"></head>
 <body><header><nav><img src="mark.svg" width="32" height="32" alt=""><strong>K10 PRO</strong><span class="tag">NOR</span><i></i><button id="guide">安装指南</button><a href="https://github.com/guanzi008/k10pro-nor-web">GitHub ↗</a>
 <button id="support" type="button" aria-haspopup="dialog" aria-controls="support-dialog" aria-label="赞赏支持">
 <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21S2 15 2 8.5A5.5 5.5 0 0 1 12 5.3 5.5 5.5 0 0 1 22 8.5C22 15 12 21 12 21Z"/></svg><span>赞赏</span></button>
@@ -23,14 +23,14 @@
 <div class="wizard-body">
 <div class="info" id="first">
 <div class="eyebrow">UV-K10 PRO &nbsp; / &nbsp; 中文 NOR 扩展版</div>
-<h1>先安装扩展固件</h1>
-<div class="versions"><label for="fw-version">固件版本</label>
+<h1>安装或切换固件</h1>
+<div id="flash-options" class="versions"><label for="fw-version">目标固件</label>
 <select id="fw-version" disabled>
 <option value="main">8.01.53 · 最新版 OVK2</option>
 <option value="main49">8.01.49 · 历史版 OVK1</option>
 </select><button id="scroll-preview" type="button">滚动预览</button></div>
 <p id="version-help"></p>
-<div class="controls"><button class="primary" id="fw-main" disabled>在线刷写主固件</button><button id="skip" disabled>已刷过，去连接 →</button></div>
+<div class="controls" id="first-actions"><button class="primary" id="fw-main" disabled>在线刷写主固件</button><button id="skip" disabled>已刷过，去连接 →</button></div>
 <details><summary>本地刷写与恢复原厂</summary>
 <p>支持上述两版 NOR 固件及对应原厂中文发布包。按文件校验结果确认目标版本。外置 NOR 数据会保留。</p>
 <input id="fw-file" type="file" accept=".bin" disabled aria-label="本地固件"><p id="fw-error" role="alert"></p></details>
@@ -55,9 +55,14 @@
 <div id="status" role="status">请选择正常开机后的串口，不要使用升级模式。</div>
 </aside>
 </div>
+<div id="switch-panel" hidden>
+<div id="switch-actions"></div>
+<p id="switch-hint"></p>
+</div>
 </section>
 <dialog id="flasher">
 <h2 id="fw-name"></h2>
+<p id="fw-source" hidden></p>
 <p id="fw-note"></p>
 <p>仅适配中文 UV-K10 Pro，BL 8.01.10。实验版本尚未实机验证。请先备份，保证供电稳定。</p>
 <p>关机后按住 PTT 开机进入升级模式，松开 PTT，连接 USB-C。使用桌面 Chrome 或 Edge 选择升级串口。</p>
@@ -82,4 +87,4 @@
 <button id="transfer-close" class="primary" hidden>完成</button>
 </dialog>
 <dialog id="modal"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><h2 id="heading"></h2><div id="details"></div><div id="buttons" class="controls"></div></dialog>
-<script type="module" src="app.mjs?v=multi53"></script></body></html>
+<script type="module" src="app.mjs?v=switch2"></script></body></html>

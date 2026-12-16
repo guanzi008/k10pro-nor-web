@@ -35,6 +35,7 @@ export function setupFirmware(releaseSerial,onComplete){
     $('write').hidden=false;
     $('write').textContent='选择串口并写入';
     $('error').textContent='';
+    $('source').hidden=true;
     if(kind)target(kind);
     else{
       $('name').textContent='校验本地固件';$('note').textContent=file.name;
@@ -44,7 +45,12 @@ export function setupFirmware(releaseSerial,onComplete){
     render();
     dialog.showModal();
     try{
-      await releaseSerial();
+      const source=await releaseSerial();
+      if(id!==request||!dialog.open)return;
+      if(source){
+        $('source').hidden=false;
+        $('source').textContent='原连接为 '+source+'，应用串口已释放。请关机并按住 PTT 重新开机，再选升级串口。';
+      }
       let data;
       if(file){
         if(file.size>479*BLOCK+18)throw Error('文件过大，不能使用整片备份。');
@@ -106,7 +112,7 @@ export function setupFirmware(releaseSerial,onComplete){
       const detail=e.name==='NotFoundError'?'已取消选择串口。':e.message;
       message(detail+(started?' 升级未确认完成，请检查供电和连接，重新进入升级模式后从头写入。':' 尚未写入程序块。'),true);
     }finally{
-      await port?.close();
+      try {await port?.close();} catch { /* device may have already rebooted */ }
       window.removeEventListener('beforeunload',guard);
       $('confirm').checked=false;
       $('write').textContent='选择串口并写入';

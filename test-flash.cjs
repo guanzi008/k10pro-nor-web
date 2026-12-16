@@ -26,7 +26,7 @@ function reply(cmd,payload){
  p.setDefaultTimeout(15000);
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
- let mode,seq,blocks,raw,connects,version;
+ let mode,seq,blocks,raw,connects,version,appProtocol=0;
  await p.exposeFunction('readyFrame',()=>{
    const version=Buffer.alloc(32);
    version.write(mode==='wrong'?'8.02.10':'8.01.10',16);
@@ -39,6 +39,14 @@ function reply(cmd,payload){
    assert.equal(packet.readUInt16LE(packet.length-2),0xbadc);
    assert.equal(body.readUInt16LE(body.length-2),crc(body.subarray(0,-2)));
    const cmd=body.readUInt16LE();
+   if(appProtocol){
+     assert.equal(cmd,0x4b80);
+     const result=Buffer.alloc(8);
+     body.copy(result,0,4,8);
+     result[5]=appProtocol;
+     result.writeUInt16LE(16,6);
+     return reply(0x4b81,result);
+   }
    if(cmd===0x2d8){
      assert.equal(body.length,22);
      assert.equal(body.readUInt16LE(2),24);
@@ -65,12 +73,13 @@ function reply(cmd,payload){
  await p.addInitScript(()=>{
    const serial=new EventTarget();
    serial.requestPort=async()=>{
+     if(window.serialOpen)throw Error('串口未释放');
      let input;
      function push(bytes){
        if(!bytes)return input.close();
        if(bytes.length){input.enqueue(Uint8Array.from(bytes.slice(0,3)));input.enqueue(Uint8Array.from(bytes.slice(3)));}
      }
-     return {open:async()=>push(await window.readyFrame()),setSignals:async()=>{},close:async()=>{},
+     return {open:async()=>{window.serialOpen=true;if(!window.normalMode)push(await window.readyFrame());},setSignals:async()=>{},close:async()=>{window.serialOpen=false;},
        readable:new ReadableStream({start(c){input=c;}}),
        writable:new WritableStream({write:async bytes=>push(await window.writeFrame(Array.from(bytes)))})};
    };
@@ -101,13 +110,29 @@ function reply(cmd,payload){
      const body=data.subarray(0,-2).map((b,i)=>b^table[i%128]);
      raw=Buffer.concat([body.subarray(0,8192),body.subarray(8208)]);
    }else raw=readFileSync(resolve(build,stem+'.raw'));
+   const switching=mode==='ok' && extended;
+   if(switching){
+     appProtocol=old?6:4;
+     await p.evaluate(()=>window.normalMode=true);
+     await p.click('#skip');
+     await p.click('#connect');
+     await p.waitForSelector('#led.on');
+     assert((await p.textContent('#catalog-version')).includes(old?'8.01.53':'8.01.49'));
+   }
    if(!extended)await p.setInputFiles('#fw-file',file);
    else{
      await p.selectOption('#fw-version',target);
+     if(switching)assert.equal(await p.textContent('#fw-main'),'切换到 '+version);
      await p.click('#fw-main');
    }
    await p.waitForFunction(()=>document.querySelector('#fw-state').textContent.includes('校验通过'));
    assert((await p.textContent('#fw-name')).includes(version));
+   if(switching){
+     await p.waitForFunction(()=>window.serialOpen===false);
+     assert((await p.textContent('#fw-source')).includes(old?'8.01.53':'8.01.49'));
+     appProtocol=0;
+     await p.evaluate(()=>window.normalMode=false);
+   }
    assert.equal(p.url(),home);
    assert(await p.isDisabled('#fw-write'));
    if(extended){
@@ -130,6 +155,8 @@ function reply(cmd,payload){
    assert.equal(p.url(),home);
    if(mode==='ok' && extended){
      assert(await p.isVisible('#connect'));
+     assert((await p.textContent('#catalog-version')).includes(version));
+     assert.equal(await p.inputValue('#fw-version'),target);
      await p.click('#back');
    }
    assert(await p.isVisible('#fw-main'));

@@ -25,15 +25,18 @@ const styles={发送:['#a24a18','#ffebdf','radio'],接收:['#006850','#def4e9','
 let transport,installer,slots=[],filter='全部',busy=false;
 const catalogs={main:latest53,main49:history49};
 let profile=profiles.main,catalog=latest53;
-function selectVersion(kind){
+function selectCatalog(kind){
   if(!Object.hasOwn(catalogs,kind))throw Error('不支持此固件的插件版本');
   profile=profiles[kind];
   catalog=catalogs[kind];
-  $('fw-version').value=kind;
-  $('scroll-preview').hidden=profile.abi!==2;
-  $('version-help').textContent=kind==='main'?'中文信道名滚动 · APRS 信道 A/B。首次使用本版需写入 NOR 图标和运行库，并重新安装插件。':'保留原有应用槽和图标。历史版不支持新增的 APRS 信道 A/B。';
   $('selected-version').textContent=profile.version+' NOR';
   filter='全部';
+}
+function selectTarget(kind){
+  $('fw-version').value=kind;
+  if(!ready())selectCatalog(kind);
+  $('scroll-preview').hidden=kind!=='main';
+  $('version-help').textContent=kind==='main'?'中文信道名滚动 · APRS 信道 A/B。首次使用本版需写入 NOR 图标和运行库，并重新安装插件。':'保留原有应用槽和图标。历史版不支持新增的 APRS 信道 A/B。';
 }
 function moduleUrl(app){
   if(!catalog.includes(app) && !catalog.some(a=>a.id===app.id && a.sha===app.sha))throw Error('目录已切换，请重新选择插件');
@@ -58,7 +61,7 @@ function modal(title,lines,action,handler,cls='primary'){
 }
 function guide(){
   modal('安装指南',[
-    '1. 选择中文 NOR 版本。8.01.53 和历史版 8.01.49 使用独立的资源与应用槽。首次安装先刷主固件，正常开机进入主屏，点击“连接并写入 NOR 资源”。Olafi .app 不能直接安装。',
+    '1. 选择中文 NOR 版本。8.01.53 和历史版 8.01.49 使用独立的资源与应用槽。已连接时可直接选择目标固件切换。首次安装先刷主固件，正常开机进入主屏，点击“连接并写入 NOR 资源”。Olafi .app 不能直接安装。',
     '2. 正常开机，退出应用，使用 USB-C 数据线连接电脑。已有扩展固件可点“已刷过，去连接”。请按当前固件版本安装资源。',
     '3. 在目录中选择应用，点击安装。请保持连接直到写入和回读完成。设备上的相同标题会提示更新。',
     '4. 长按 8，方向键选择，MENU 启动，按一次 EXIT 返回主屏。',
@@ -89,8 +92,9 @@ async function connect(){
   try{
     await installer.command(255);
     const detected=Object.keys(profiles).find(k=>profiles[k].protocol===installer.version);
-    selectVersion(detected);
     await refresh();
+    // Never overwrite an explicit flash target with the device's current ABI.
+    selectCatalog(detected);
   }catch(e){await transport.close();slots=[];throw Error('未识别到 8 KiB NOR 扩展固件。'+e.message);}
 }
 // Ordinary APP protocol only. Never open a BL session for assets.
@@ -125,7 +129,11 @@ async function installIcons(){
 }
 async function disconnect(){
   $('nor-status').hidden=true;
-  await transport?.close();transport=installer=null;slots=[];status('已断开连接。');
+  const old=transport;
+  transport=installer=null;slots=[];
+  selectCatalog($('fw-version').value);
+  status('已断开连接。');
+  await old?.close();
 }
 function download(app){
   const link=document.createElement('a');link.href=moduleUrl(app);link.download=app.id+'-'+profile.version+'.k10app';link.click();
@@ -218,6 +226,20 @@ function wizard(){
   });
   $('first').hidden=$('prep').hidden=step!==1;
   $('manage').hidden=$('connection').hidden=step===1;
+  const switching=step!==1;
+  $('switch-panel').hidden=!switching;
+  const options=$('flash-options'), flash=$('fw-main');
+  if(switching && options.parentElement!==$('switch-actions')){
+    $('switch-actions').append(options,flash);
+  }else if(!switching && options.parentElement!==$('first')){
+    $('version-help').before(options);
+    $('first-actions').prepend(flash);
+  }
+  const target=profiles[$('fw-version').value].version;
+  flash.textContent=connected?(target===profile.version?'重装 ':'切换到 ')+target:'在线刷写主固件';
+  $('switch-hint').textContent=connected
+    ? '当前手台 '+profile.version+'。可直接选择其他版本刷写，插件目录仍匹配当前手台。'
+    : '切换版本无需先恢复原厂。请按住 PTT 开机进入升级模式。';
   $('skip').disabled=$('back').disabled=busy;
   $('browse').hidden=!connected;
   $('step-title').textContent=connected?'选择要安装的应用':'正常开机，连接手台';
@@ -349,7 +371,7 @@ function render(){
   const connected=ready(),used=slots.filter(Boolean).length;
   for (const id of ['nor-icons','fw-main','fw-file']) $(id).disabled=busy;
   $('lcd-review').disabled=busy;
-  $('fw-version').disabled=busy||!!connected;
+  $('fw-version').disabled=busy;
   $('catalog-version').textContent=(connected?'已识别手台 · ':'当前目录 · ')+profile.version+' NOR  ·  '+(connected?'已匹配本机插件':'连接后按手台版本自动切换');
 
   wizard();
@@ -417,19 +439,27 @@ $('file').onchange=async e=>{
   }catch(error){modal('文件无法安装',[error.message]);}
 };
 navigator.serial?.addEventListener('disconnect',e=>{
-  if(transport?.port===e.target){$('nor-status').hidden=true;slots=[];transport=null;status('手台已断开。');render();}
+  if(transport?.port===e.target){
+    $('nor-status').hidden=true;
+    slots=[];transport=installer=null;
+    selectCatalog($('fw-version').value);
+    status('手台已断开。');render();
+  }
 });
 
-import { setupFirmware } from './firmware.mjs?v=multi53';
+import { setupFirmware } from './firmware.mjs?v=switch2';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
+  const current=ready()?profile.version:null;
   if (transport) await disconnect();
+  render();
+  return current;
 },kind=>{
-  selectVersion(kind.endsWith('49')?'main49':'main');
+  selectTarget(kind.endsWith('49')?'main49':'main');
   toStep(kind.startsWith('main'));
 });
-$('fw-version').onchange=()=>{selectVersion($('fw-version').value);render();};
-selectVersion('main');
+$('fw-version').onchange=()=>{selectTarget($('fw-version').value);render();};
+selectTarget('main');
 render();
 
 if(location.hash==='#lcd')compare();

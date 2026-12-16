@@ -120,3 +120,10 @@ dialog{border:none;border-radius:18px;padding:28px;width:min(92%,490px);color:in
 
 #scroll-preview{color:#99f3ca;font-size:14px;padding:6px 2px;text-decoration:underline;text-underline-offset:4px}
 .channel-preview{display:block;width:100%;height:auto;margin:14px auto;border-radius:8px;image-rendering:pixelated}
+
+#switch-panel{border-top:1px solid #ffffff35;padding-top:16px}
+#switch-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#switch-actions .versions{margin:0}
+#switch-hint{font-size:14px;color:#c5d9d6;margin:10px 0 0}
+#switch-actions .primary{min-height:42px}
+@media(max-width:480px){#switch-actions .primary{width:100%}}
