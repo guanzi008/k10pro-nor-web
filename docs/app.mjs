@@ -1,6 +1,6 @@
 import { exportForm } from "./pager.mjs";
 import {iconSha} from './release.mjs?v=ovk1';
-import catalog from './catalog.mjs?v=ov-ble3';
+import catalog from './catalog.mjs?v=ov-auto1';
 import { AppInstaller, readModule } from './client.mjs?v=rssi1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
@@ -111,7 +111,7 @@ function download(app){
 function preview(key,label){
   const figure=node('figure','','lcd');
   const img=node('img','');
-  img.src='./lcd/'+key+'.png?v=ov-ble3';
+  img.src='./lcd/'+key+'.png?v=ov-auto1';
   img.alt=label;
   figure.append(img,node('figcaption',label));
   return figure;

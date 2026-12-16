@@ -4,10 +4,10 @@ export default [
     "category": "工具",
     "name": "奥维地图",
     "title": "Ovital",
-    "desc": "将原厂收到的 APRS 位置帧转为 KISS，或通过 NMEA 输出本机 GPS。KISS 分段间隔已调至 100 ms，需 OVK1 主固件。",
-    "keys": "正常开机并连接蓝牙，长按 8 进入 Ovital。暂停时按 1 切换 KISS／GPS，按 2 选只收测试，MENU 开始或暂停。RX 为插件取得的原厂报文数，OUT 为送往蓝牙模块的完整位置帧数。请用另一台设备发位置包测试。若断连，先用只收测试排查。GPS 模式会共享本机位置。奥维手机直连待验证。",
-    "bytes": 2452,
-    "sha": "f9fc3e791f8fa35fc95cb886efdb2a63c6a2a0dd0ec52704292e7a2829d254f5"
+    "desc": "蓝牙连接或重连后自动运行。默认转发 APRS 台站位置，可切到本机 GPS。需 OVK1 主固件。",
+    "keys": "按 1 切换 KISS／GPS，按 2 只收测试，MENU 暂停或继续，EXIT 退出。重连自动恢复，GPS 模式会共享本机位置。奥维选通用 APRS 设备、KISS、FF12 服务和 FFF3 通知。查看台站请点“好友”选呼号，再点“定位好友”。RX 为手台收包数，OUT 为送往蓝牙模块的帧数。",
+    "bytes": 2636,
+    "sha": "9bece54e2b7217c3bab2a2ac1fcf5782be51c75831545ecfe9bbc4a015307105"
   },
   {
     "id": "lbj-rx",
