@@ -13,7 +13,7 @@ lcd.mkdir(exist_ok=True)
 screens=root.parent/'firmware/build/after'
 for shot in screens.glob('bp*.png'):
     shutil.copyfile(shot,lcd/shot.name)
-for key in ['menu-full','menu-sparse','lists','tools','graphics','pause','lbj-report','pager-review','ov-kiss','ov-gps']:
+for key in ['menu-full','menu-sparse','lists','tools','graphics','pause','lbj-report','pager-review','ov-kiss','ov-gps','ov-test','ov-disabled']:
     shutil.copyfile(screens/(key+'.png'),lcd/(key+'.png'))
 items=[]
 for row in (root/'catalog.txt').read_text().splitlines():

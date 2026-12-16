@@ -1,6 +1,6 @@
 import { exportForm } from "./pager.mjs";
 import {iconSha} from './release.mjs?v=ovk1';
-import catalog from './catalog.mjs?v=ovk1';
+import catalog from './catalog.mjs?v=ov-ble2';
 import { AppInstaller, readModule } from './client.mjs?v=rssi1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
@@ -111,7 +111,7 @@ function download(app){
 function preview(key,label){
   const figure=node('figure','','lcd');
   const img=node('img','');
-  img.src='./lcd/'+key+'.png?v=ovk1';
+  img.src='./lcd/'+key+'.png?v=ov-ble2';
   img.alt=label;
   figure.append(img,node('figcaption',label));
   return figure;
@@ -126,7 +126,7 @@ function compare(){
 }
 $('lcd-review').onclick=compare;
 const screenSets = {
-  ovital:[['ovital','等待连接'],['ov-kiss','APRS 台站'],['ov-gps','本机定位']],
+  ovital:[['ovital','等待连接'],['ov-kiss','APRS 台站'],['ov-gps','本机定位'],['ov-test','只收测试'],['ov-disabled','接收未开']],
   pocsagtx:[['bp-start','传呼号'],['bp-tune','独立选频'],['bp-freq','频率输入'],['bp-address','号码输入'],['bp-digits','数字编辑'],
     ['bp-review','发送预览'],['bp-confirm','授权确认'],['bp-refused','发射受限'],
     ['bp-timeout','发射超时'],['bp-complete','发射完成']],
