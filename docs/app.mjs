@@ -152,7 +152,7 @@ function screenPreview(app){
   box.append(frame,tabs);
   return box;
 }
-const helperFile='./downloads/K10-Ovital-1.0.0.apk';
+const helperFile='./downloads/K10-Ovital-1.1.0.apk';
 function helperDownload(){
   const link=node('a','下载奥维助手 APK','helper-download');
   link.href=helperFile;
@@ -161,13 +161,13 @@ function helperDownload(){
 }
 function helperInfo(){
   modal('K10 奥维助手',[
-    'Android 8.0 及以上 · v1.0.0 · 20.5 KiB',
-    '奥维已连接，但手台 OUT 增加、手机调试页仍为空时，可用助手重新开启蓝牙数据通知。APK 安装在手机上，不占手台插件槽。',
-    '1. 在手台打开奥维插件，选择 APRS / KISS。在奥维互动地图连接手台，选择通用 APRS 设备、KISS、FF12 服务和 FFF3 通知。',
+    'Android 8.0 及以上 · v1.1.0 · 20.5 KiB',
+    '奥维已连接但没有数据，或 GPS 只收到残缺报文时，在安卓手机上运行助手。它会协商蓝牙单包长度（MTU），再重新开启数据通知。',
+    '1. 在奥维连接手台，选择 FF12 服务和 FFF3 通知。看本机位置时选标准 GPS 定位设备，手台切到 GPS / NMEA。看台站时选通用 APRS 设备、KISS，手台切到 APRS / KISS。',
     '2. 打开助手，允许访问附近的设备。选中与奥维蓝牙地址相同的手台，或手动输入地址，点“开启蓝牙通知”。',
-    '3. 看到“已开启通知”后返回奥维，在“好友”中选择呼号并点“定位好友”。如果蓝牙重连后再次收不到数据，可重复第 2 步。',
+    '3. 看到“已开启通知”后返回奥维，点“定位”看本机位置，或在“好友”里选择台站。蓝牙重连后如收不到数据请重复第 2 步。若助手仍显示 MTU 23，GPS 长报文可能不完整。',
     '助手不联网，不保存坐标。监测两分钟后自动释放助手的连接。',
-    'SHA-256 bba48980c6ceabffe225df2aba7134bdbdd7461ef8315dc9f243378612424b61'
+    'SHA-256 a9c9d78b6b9da2056e499f0be140ccfaeacbcd3a693cd044dcca6648c6979cb5'
   ]);
   $('buttons').append(helperDownload());
 }
