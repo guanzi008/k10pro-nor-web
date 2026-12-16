@@ -2,9 +2,10 @@ package io.github.guanzi008.k10ovital;
 
 /** Exactly one GATT operation in flight. All events run on the main thread. */
 final class Session {
-    enum Phase { CONNECT, DISCOVER, READ, WRITE, VERIFY, READY, STOPPED }
+    enum Phase { CONNECT, DISCOVER, MTU, READ, WRITE, VERIFY, READY, STOPPED }
     interface Port {
         boolean discover();
+        boolean requestMtu();
         boolean subscribeAndRead();
         boolean enable();
         boolean verify();
@@ -13,7 +14,7 @@ final class Session {
     }
     final Port port;
     Phase phase = Phase.CONNECT;
-    int bytes, packets;
+    int bytes, packets, mtu;
     Session(Port port) { this.port = port; }
 
     void fail(String reason) {
@@ -29,9 +30,17 @@ final class Session {
     }
     void discovered(int result) {
         if (phase != Phase.DISCOVER) return;
+        if (result != 0) { fail("服务发现失败，请重试"); return; }
+        phase = Phase.MTU;
+        port.status("正在协商蓝牙数据长度…");
+        if (!port.requestMtu()) mtuReady(0);
+    }
+    void mtuReady(int size) {
+        if (phase != Phase.MTU) return;
+        mtu = size;
         phase = Phase.READ;
         port.status("正在读取 FFF3 通知状态…");
-        if (result != 0 || !port.subscribeAndRead())
+        if (!port.subscribeAndRead())
             fail("无法订阅 FF12 / FFF3，请核对手台和蓝牙地址");
     }
     void read(int result, byte[] value) {

@@ -108,8 +108,8 @@ public final class MainActivity extends Activity {
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         note = label(card,"只访问 FF12 服务的 FFF3 通知开关，不保存坐标。",13,MUTED,6);
         label(root,"使用提示",17,INK,22);
-        label(root,"手台打开奥维插件，选择 APRS / KISS。奥维选择通用 APRS 设备、KISS 和 FF12 服务。",14,MUTED,6);
-        label(root,"确认开启后返回奥维，点“好友”并选择呼号查看台站。蓝牙重连后如又收不到，请再次运行助手。",14,MUTED,8);
+        label(root,"查看手台位置选 GPS / NMEA，奥维选标准 GPS 定位设备。接收台站选 APRS / KISS，奥维选通用 APRS 设备和 KISS。两种模式均选 FF12 服务。",14,MUTED,6);
+        label(root,"返回奥维后，点“定位”看手台位置，或在“好友”中选择台站。蓝牙重连后如又收不到，请再次运行助手。",14,MUTED,8);
         setContentView(scroll);
         if (bundle!=null) address.setText(bundle.getString("selected",""));
         if (allowed()) load();
@@ -193,6 +193,7 @@ public final class MainActivity extends Activity {
         link=null;
         if(old==null)return;
         main.removeCallbacks(old.timeout);
+        main.removeCallbacks(old.mtuTimeout);
         old.session.phase=Session.Phase.STOPPED;
         // Release only this client. Do not disable notifications used by Ovital.
         try { if(old.gatt!=null)old.gatt.close(); } catch (SecurityException ignored) {}
@@ -215,7 +216,9 @@ public final class MainActivity extends Activity {
             message(s);
             if(session.phase==Session.Phase.READY) {
                 action.setText("结束监测");
-                note.setText("现在可返回奥维。助手监测两分钟后自动释放连接。");
+                note.setText((session.mtu>0?"MTU "+session.mtu:"MTU 未确认")
+                        +(session.mtu<=23?" · GPS 长报文可能不完整。":" · 可返回奥维。")
+                        +"两分钟后结束监测。");
                 if(!watching) {
                     watching=true;
                     main.removeCallbacks(timeout);
@@ -230,6 +233,20 @@ public final class MainActivity extends Activity {
             note.setText("请确认奥维仍连接同一台手台。");
         }
         public boolean discover() { return gatt.discoverServices(); }
+        final Runnable mtuTimeout=()->post(gatt,()->session.mtuReady(0));
+        public boolean requestMtu() {
+            BluetoothGattService service=gatt.getService(SERVICE);
+            if(service==null || service.getCharacteristic(RX)==null)return false;
+            if(!gatt.requestMtu(253))return false;
+            main.postDelayed(mtuTimeout,2000);
+            return true;
+        }
+        @Override public void onMtuChanged(BluetoothGatt g,int mtu,int result) {
+            post(g,()->{
+                main.removeCallbacks(mtuTimeout);
+                session.mtuReady(result==BluetoothGatt.GATT_SUCCESS?mtu:0);
+            });
+        }
         public boolean subscribeAndRead() {
             BluetoothGattService service=gatt.getService(SERVICE);
             BluetoothGattCharacteristic c=service==null?null:service.getCharacteristic(RX);
