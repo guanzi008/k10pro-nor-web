@@ -333,6 +333,12 @@ function render(){
 }
 $('nor-icons').onclick=()=>run(installIcons);
 $('guide').onclick=guide;
+$('support').onclick=()=>$('support-dialog').showModal();
+$('support-dialog').onclick=e=>{
+  const box=e.currentTarget.getBoundingClientRect();
+  if(e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom)
+    e.currentTarget.close();
+};
 $('connect').onclick=()=>run(ready()?disconnect:connect);
 $('refresh').onclick=()=>run(refresh);
 $('search').oninput=render;
