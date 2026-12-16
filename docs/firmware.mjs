@@ -1,11 +1,11 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=cold53';
-import {release} from './release.mjs?v=cold53';
+import {identify,flash,BLOCK} from './boot.mjs?v=apps53';
+import {release} from './release.mjs?v=apps53';
 import {WebSerialTransport} from './protocol/transports.mjs';
 
 const $=key=>document.getElementById('fw-'+key);
 const dialog=document.getElementById('flasher');
 const notes={
-  main:'OVK2 开机修复版。已有 53 资源和插件可继续使用。首次升级请正常开机后安装本版资源，再检查迁移 49 的应用。',
+  main:'已有 8.01.53 资源和插件可继续使用。首次升级后，正常开机连接手台即可在“已安装”中覆盖安装旧应用。',
   main49:'OVK1 历史版使用原有图标与应用槽，仅支持 8.01.49 插件。回退前请检查 APRS 信道，旧版不识别新增的信道 A/B。',
   stock:'将使用本地原厂发布包恢复 APP，外置 NOR 不变。原厂固件不支持插件。'
 };

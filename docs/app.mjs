@@ -1,9 +1,9 @@
-import {migrationPlan} from './migration.mjs?v=cold53';
+import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=cold53';
+import {profiles} from './release.mjs?v=apps53';
 import history49 from './catalog.mjs?v=gpsinfo1';
 import latest53 from './8.01.53/catalog.mjs?v=multi53';
-import { AppInstaller, readModule } from './client.mjs?v=cold53';
+import { AppInstaller, readModule } from './client.mjs?v=apps53';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
 const $=id=>document.getElementById(id);
@@ -37,7 +37,7 @@ function selectTarget(kind){
   $('fw-version').value=kind;
   if(!ready())selectCatalog(kind);
   $('scroll-preview').hidden=kind!=='main';
-  $('version-help').textContent=kind==='main'?'修复开机花屏，支持从 49 迁移插件。已装 53 资源只需重刷主固件；首次升级请写入图标和运行库。':'保留原有应用槽和图标。历史版不支持新增的 APRS 信道 A/B。';
+  $('version-help').textContent=kind==='main'?'中文信道名滚动 · APRS 信道 A/B。首次使用请写入图标和运行库。':'保留原有应用槽和图标。历史版不支持新增的 APRS 信道 A/B。';
 }
 function moduleUrl(app){
   if(!catalog.includes(app) && !catalog.some(a=>a.id===app.id && a.sha===app.sha))throw Error('目录已切换，请重新选择插件');
@@ -47,8 +47,8 @@ const ready=()=>transport?.opened && slots.length===16;
 function node(tag,text,cls=''){
   const el=document.createElement(tag); el.className=cls; el.textContent=text; return el;
 }
-function button(label,action,cls=''){
-  const el=node('button',label,cls);el.onclick=action;el.disabled=busy;return el;
+function button(label,action,cls='',disabled=false){
+  const el=node('button',label,cls);el.onclick=action;el.disabled=busy||disabled;return el;
 }
 function status(text,error=false){
   $('status').textContent=text;$('status').classList.toggle('error',error);
@@ -132,6 +132,7 @@ async function installIcons(){
       chunk.set(data.subarray(i*257,(i+1)*257),4);
       await installer.command(32+i,0,chunk);
     }
+    installer.resourcesReady=true;
     output.textContent='本版 NOR 资源已核对完成。可以直接安装插件，无需重启。';
     status('本版资源已就绪 · 手台保持连接');
   }catch(e){
@@ -325,49 +326,7 @@ async function checkedModule(app,local){
     if(mod.abi!==profile.abi)throw Error('插件版本不匹配');
     return mod;
 }
-function reviewMigration(){
-  const source=migration();
-  if(!source)return;
-  const rows=planned(),jobs=rows.filter(r=>r.index>=0);
-  const lines=[
-    '从 '+source.version+' 匹配到 '+profile.version+'。下载对应版本，保留原应用，不覆盖其他应用或未知数据。',
-    '请确认当前手台和应用清单正确。首次使用此版本需先安装对应的 NOR 资源。',
-    ...rows.map(r=>'原槽 '+(r.source+1)+' · '+(r.app?.name??r.title)+' → '+(r.reason||'槽 '+(r.index+1)))
-  ];
-  const client=installer;
-  modal('迁移旧版应用',lines,jobs.length?'确认迁移 '+jobs.length+' 个应用':null,
-    ()=>run(()=>migrate(client,jobs)));
-}
-async function migrate(client,jobs){
-  const job=$('transfer');
-  job.classList.remove('failed');
-  $('transfer-close').hidden=true;
-  $('transfer-title').textContent='迁移应用至 '+profile.version;
-  $('transfer-note').textContent='只安装当前版本的应用，请保持连接。';
-  job.showModal();
-  window.addEventListener('beforeunload',guardTransfer);
-  let done=0;
-  try{
-    if(!ready()||client!==installer)throw Error('请重新连接手台');
-    await installIcons();
-    for(const {app,index} of jobs){
-      $('transfer-slot').textContent=(done+1)+' / '+jobs.length+' · '+app.name+' · 槽 '+(index+1);
-      transferStage('下载并核对版本');
-      const mod=await checkedModule(app);
-      if(!ready()||client!==installer)throw Error('连接已变动');
-      await client.install(index,mod,null,(phase,n,total)=>transferStage(phase==='write'?'写入并确认':'回读校验',n,total));
-      done++;
-    }
-    await refresh();
-    transferStage('迁移成功',done,jobs.length);
-    finishTransfer(true,'已安装 '+done+' 个匹配版本的应用。原版本的槽位保持不变。');
-  }catch(e){
-    if(ready()&&client===installer)await refresh().catch(()=>{slots=[];});
-    transferStage('迁移中断');
-    finishTransfer(false,'已完成 '+done+' 个。'+e.message+'。请刷新检查已安装项。');
-  }finally{window.removeEventListener('beforeunload',guardTransfer);}
-}
-async function transfer(app,local,index,op){
+async function transfer(app,local,index,op,ensureResources=false){
   const previous=slots[index];
   const client=installer;
   const job=$('transfer');
@@ -382,6 +341,11 @@ async function transfer(app,local,index,op){
   try{
     const mod=await checkedModule(app,local);
     if(!ready()||client!==installer)throw Error('设备已断开，请重新连接。');
+    if(ensureResources && !client.resourcesReady){
+      transferStage('核对 NOR 资源');
+      await installIcons();
+      if(!ready()||client!==installer)throw Error('设备已断开，请重新连接。');
+    }
     transferStage('核对目标槽位');
     await client.install(index,mod,previous,(phase,done,total)=>{
       transferStage(phase==='write'?'写入并确认数据块':'回读校验应用头',done,total);
@@ -392,7 +356,7 @@ async function transfer(app,local,index,op){
     $('transfer-stage').textContent=op+'成功';
     $('transfer-count').textContent='100%';
     status(app.title+' '+op+'成功。');
-    finishTransfer(true,'手台已确认写入。长按 8 打开应用列表，选择 '+app.title+'，按 MENU 运行。');
+    finishTransfer(true,app.name+' · '+profile.version+' · 槽 '+(index+1));
   }catch(e){
     if(!transport?.opened)slots=[];
     $('transfer-stage').textContent=op+'未完成';
@@ -403,6 +367,14 @@ async function transfer(app,local,index,op){
   }finally{
     window.removeEventListener('beforeunload',guardTransfer);
   }
+}
+// Existing cards install the connected firmware's package in one click.
+// Never pass a legacy slot as the current record to overwrite.
+function overwrite(app,index,legacy){
+  if(busy || !ready() || index<0)return;
+  if(legacy ? slots[index]!=null : slots[index]?.name!==app.title)return;
+  const y=window.scrollY;
+  run(()=>transfer(app,null,index,'覆盖安装',legacy)).finally(()=>window.scrollTo({top:y,behavior:'instant'}));
 }
 function install(app,local){
   if(!app)return modal('此版本暂无该插件',['请重新选择应用。']);
@@ -455,19 +427,20 @@ function render(){
   }));
   $('occupied').hidden=!blocked.length;
   $('occupied').textContent='槽 '+blocked.join('、')+' 有其他数据，安装时会避开冲突。';
-  const source=migration(), rows=planned();
-  const old53=connected && profile.abi===2 && !installer.inventory;
-  $('migration').hidden=!rows.length && !old53;
-  $('migrate').hidden=!rows.length;
-  $('migrate').disabled=busy;
-  $('migration-count').textContent=rows.length?
-    source.version+' 有 '+rows.length+' 个应用，可迁移 '+rows.filter(r=>r.index>=0).length+' 个':
-    '请重刷 8.01.53 开机修复版，识别 49 应用及占用槽。';
+  const source=migration();
+  const legacy=new Map();
+  for(const row of planned()){
+    if(!legacy.has(row.title) && !slots.some(s=>s?.name===row.title))legacy.set(row.title,row);
+  }
   $('refresh').disabled=busy||!connected;
   $('connect').disabled=$('local').disabled=$('guide').disabled=busy;
   const mine=slots.flatMap((s,i)=>s?[{...(catalog.find(a=>a.title===s.name)??{category:'系统',title:s.name,name:s.name,desc:'本地应用'}),index:i}]:[]);
+  for(const row of legacy.values()){
+    mine.push(row.app??{category:'系统',title:row.title,name:row.title,desc:'本地应用'});
+  }
+  mine.sort((a,b)=>(a.index??legacy.get(a.title).source)-(b.index??legacy.get(b.title).source));
   const groups=['全部',...Object.keys(styles),'已安装'];
-  $('filters').replaceChildren(...groups.map(g=>button(g+(g==='已安装'?' '+used:''),()=>{filter=g;render();},filter===g?'active':'')));
+  $('filters').replaceChildren(...groups.map(g=>button(g+(g==='已安装'?' '+mine.length:''),()=>{filter=g;render();},filter===g?'active':'')));
   const term=$('search').value.toLowerCase().trim();
   const apps=(filter==='已安装'?mine:catalog).filter(a=>(filter==='全部'||filter==='已安装'||a.category===filter)&&[a.name,a.title,a.desc,a.id,a.id==='ovital'?'奥维助手 奥维蓝牙助手 Android APK':'' ].join(' ').toLowerCase().includes(term));
   $('total').textContent=apps.length;
@@ -478,13 +451,21 @@ function render(){
     const [ink,tint,fallback]=styles[a.category];
     icon.style.cssText='--ink:'+ink+';--tint:'+tint;
     icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(icons[a.id]??icons[fallback])+'"/></svg>';
-    head.append(node('h3',a.name),node('small',a.title+(a.index!=null?' · 槽 '+(a.index+1):' · '+a.bytes+' B')));
+    const prior=legacy.get(a.title);
+    const detail=prior ? source.version+' · 槽 '+(prior.source+1)
+      : a.index!=null ? profile.version+' · 槽 '+(a.index+1) : a.bytes+' B';
+    head.append(node('h3',a.name),node('small',a.title+' · '+detail));
     top.append(icon,head);
     const bottom=node('div','','bottom');
     if(a.id)bottom.append(button('预览与用法',()=>info(a),'more'),button('下载',()=>download(a),'more'));
     bottom.append(node('i',''));
-    if(a.index!=null)bottom.append(button('删除',()=>remove(a.index),'danger'));
-    else bottom.append(button(mine.some(m=>m.title===a.title)?'更新':'安装',()=>install(a)));
+    if(prior){
+      if(prior.app)bottom.append(button(prior.index<0?'无可用槽':'覆盖安装',
+        ()=>overwrite(prior.app,prior.index,true),'overwrite',prior.index<0));
+    }else if(a.index!=null){
+      if(a.id)bottom.append(button('覆盖安装',()=>overwrite(a,a.index,false),'overwrite'));
+      bottom.append(button('删除',()=>remove(a.index),'danger'));
+    }else bottom.append(button(slots.some(s=>s?.name===a.title)?'更新':'安装',()=>install(a)));
     card.append(top,node('p',a.desc));
     if(a.id==='ovital')card.append(helperRow());
     card.append(bottom);cards.append(card);
@@ -494,12 +475,12 @@ function render(){
 function confirmClear(){
   const client=installer;
   if(!ready() || client.version!==6 || !client.inventory){
-    return modal('请先更新主固件',['此操作需要 8.01.53 开机修复版。刷写后请正常开机连接，无需先写入图标。']);
+    return modal('请先更新主固件',['请更新到最新的 8.01.53 OVK2 后重新连接。']);
   }
   modal('清空 NOR 上半区？',[
     '将永久清空 0x200000–0x3FFFFF，共 512 个扇区。两版插件、图标、运行库及此范围内的第三方数据都会丢失。',
     '不会擦写下半区的原厂信道、设置和校准，也不刷主固件。请先备份，并保持供电与 USB 连接。',
-    '完成后要重新写入对应版本的 NOR 资源，再安装插件。仅需迁移旧应用时，请取消并选择“检查迁移”。'
+    '完成后要重新写入对应版本的 NOR 资源，再安装插件。'
   ]);
   const label=node('label','确认已备份，请输入“清空”');
   const input=node('input','');
@@ -530,6 +511,7 @@ async function eraseUpper(client){
   window.addEventListener('beforeunload',guardTransfer);
   $('nor-status').hidden=true;
   previousInstall=beforeFlash=null;
+  client.resourcesReady=false;
   let done=0;
   try{
     await client.clearUpper((n,total)=>{
@@ -551,7 +533,6 @@ async function eraseUpper(client){
   }
 }
 $('clear-upper').onclick=confirmClear;
-$('migrate').onclick=reviewMigration;
 $('nor-icons').onclick=()=>run(installIcons);
 $('guide').onclick=guide;
 $('scroll-preview').onclick=()=>{
@@ -592,7 +573,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=cold53';
+import { setupFirmware } from './firmware.mjs?v=apps53';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=ready()?profile.version:null;
