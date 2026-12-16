@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>K10 Pro 插件中心</title>
-<link rel="stylesheet" href="style.css?v=switch2"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="firmware.css?v=wizard1"></head>
+<link rel="stylesheet" href="style.css?v=cold53"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="firmware.css?v=wizard1"></head>
 <body><header><nav><img src="mark.svg" width="32" height="32" alt=""><strong>K10 PRO</strong><span class="tag">NOR</span><i></i><button id="guide">安装指南</button><a href="https://github.com/guanzi008/k10pro-nor-web">GitHub ↗</a>
 <button id="support" type="button" aria-haspopup="dialog" aria-controls="support-dialog" aria-label="赞赏支持">
 <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21S2 15 2 8.5A5.5 5.5 0 0 1 12 5.3 5.5 5.5 0 0 1 22 8.5C22 15 12 21 12 21Z"/></svg><span>赞赏</span></button>
@@ -26,7 +26,7 @@
 <h1>安装或切换固件</h1>
 <div id="flash-options" class="versions"><label for="fw-version">目标固件</label>
 <select id="fw-version" disabled>
-<option value="main">8.01.53 · 最新版 OVK2</option>
+<option value="main">8.01.53 · OVK2 开机修复版</option>
 <option value="main49">8.01.49 · 历史版 OVK1</option>
 </select><button id="scroll-preview" type="button">滚动预览</button></div>
 <p id="version-help"></p>
@@ -51,8 +51,14 @@
 </div>
 <aside id="connection" hidden>
 <div class="device"><span id="led"></span><b id="device">未连接手台</b><i></i><button id="refresh" disabled>刷新</button></div>
-<div id="slots"></div><div class="capacity"><span id="used">16 个应用槽</span><i></i><span>8 KiB / 槽</span></div>
+<div id="slots"></div>
+<p id="occupied" hidden></p>
+<div id="migration" hidden><span id="migration-count"></span> <button id="migrate">检查迁移</button></div><div class="capacity"><span id="used">16 个应用槽</span><i></i><span>8 KiB / 槽</span></div>
 <div id="status" role="status">请选择正常开机后的串口，不要使用升级模式。</div>
+<details id="maintenance"><summary>存储维护</summary>
+<p>清空会删除两版插件、系统资源和上半区的第三方数据。仅在确实需要时操作。</p>
+<button id="clear-upper" disabled>清空 NOR 上半区（2 MiB）</button>
+</details>
 </aside>
 </div>
 <div id="switch-panel" hidden>
@@ -84,7 +90,8 @@
 <div class="meter"><span id="transfer-stage" role="status"></span><b id="transfer-count"></b></div>
 <progress id="transfer-bar" aria-label="应用写入进度"></progress>
 <p id="transfer-note"></p>
+<button id="erase-stop" hidden>停止清空</button>
 <button id="transfer-close" class="primary" hidden>完成</button>
 </dialog>
 <dialog id="modal"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><h2 id="heading"></h2><div id="details"></div><div id="buttons" class="controls"></div></dialog>
-<script type="module" src="app.mjs?v=switch2"></script></body></html>
+<script type="module" src="app.mjs?v=cold53"></script></body></html>

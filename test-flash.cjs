@@ -43,6 +43,7 @@ function reply(cmd,payload){
      assert.equal(cmd,0x4b80);
      const result=Buffer.alloc(8);
      body.copy(result,0,4,8);
+     if(result[0]===254)result[4]=1; // prior OVK2 lacks slot inspection
      result[5]=appProtocol;
      result.writeUInt16LE(16,6);
      return reply(0x4b81,result);

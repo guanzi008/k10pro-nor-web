@@ -69,6 +69,8 @@ export class AppInstaller {
   constructor(transport) {
     this.transport = transport;
     this.sequence = 0;
+    this.inventory = null;
+    this.conflicts = new Set();
     this.parser = new FrameStreamParser({...options, direction: 'response'});
   }
 
@@ -114,7 +116,14 @@ export class AppInstaller {
     }
     if (reply[4] === 2 && this.version < 3)
       throw new Error('请先升级到支持 USB 直接安装的新版入口固件');
-    if (reply[4]) throw new Error(errors[reply[4]] ?? `操作失败 (${reply[4]})`);
+    if (reply[4]) {
+      const err=new Error(errors[reply[4]] ?? `操作失败 (${reply[4]})`);
+      err.status=reply[4];
+      err.operation=operation;
+      err.slot=slot;
+      if(err.status===3 && operation>=1 && operation<=31)this.conflicts.add(slot);
+      throw err;
+    }
     return reply.slice(8);
   }
 
@@ -127,9 +136,45 @@ export class AppInstaller {
     return record;
   }
 
+  // Protocol 6 before the boot fix rejects this optional read-only operation.
+  async inspect(slot) {
+    const data=await this.command(254,slot);
+    if(data.length!==8 && data.length!==40)throw Error('应用槽检查回复长度不符');
+    const dv=view(data),blank=0x34e76dc5;
+    const info={empty:dv.getUint32(0,true)===blank,
+      extra:[blank,0].includes(dv.getUint32(4,true)),legacy:null};
+    if(data.length===40){
+      try{
+        const old=readHeader(data.slice(8));
+        if(old.abi===1)info.legacy=old;
+      }catch{ /* Unknown legacy metadata is never used as a write target. */ }
+    }
+    return info;
+  }
+
+  async inspectAll(){
+    if(this.version!==6)return null;
+    const info=[];
+    for(let i=0;i<16;i++){
+      try{info.push(await this.inspect(i));}
+      catch(e){
+        if(i===0 && e.status===1)return null;
+        throw e;
+      }
+    }
+    this.conflicts.clear();
+    return info;
+  }
+
+  available(slot,needsExtra=true){
+    const state=this.inventory?.[slot];
+    return !this.conflicts.has(slot) && (!state || (state.empty && (!needsExtra || state.extra)));
+  }
+
   async list() {
     const slots = [];
     for (let index = 0; index < 16; ++index) slots.push(await this.read(index));
+    this.inventory=await this.inspectAll();
     return slots;
   }
 
@@ -140,7 +185,7 @@ export class AppInstaller {
   async installAutomatic(module, slots) {
     let index = slots.findIndex(record => record?.name === module.name);
     const updating = index >= 0;
-    if (!updating) index = slots.indexOf(null);
+    if (!updating) index = slots.findIndex((s,i)=>!s && this.available(i,module.image?.length>3072));
     if (index < 0) throw new Error('应用容量已满，请先删除一个应用');
     return {...await this.install(index, module, slots[index]), updating};
   }
@@ -151,6 +196,13 @@ export class AppInstaller {
     const target = await this.read(slot);
     this.checkVersion(checked);
     if ((target?.checksum ?? 0) !== (previous?.checksum ?? 0)) throw new Error(errors[4]);
+    if(this.inventory){
+      const info=await this.inspect(slot);
+      if((!target && !info.empty) || (checked.image?.length>3072 && !info.extra)){
+        this.inventory[slot]=info;
+        throw Error('第 '+(slot+1)+' 槽有其他数据，已停止写入，请刷新后重试');
+      }
+    }
     return this.writeRecord(slot, checked, target, progress);
   }
 
@@ -181,6 +233,21 @@ export class AppInstaller {
     if (!result || !checked.header.every((value, index) => value === result.header[index]))
       throw new Error('写入后槽位校验不符');
     return {...result, slot};
+  }
+
+  // The device validates the fixed tag and 9-bit index, checks its JEDEC
+  // geometry, then reads back the complete sector. No raw addresses on wire.
+  async clearUpper(progress,signal) {
+    if(this.version!==6 || !this.inventory)throw Error('当前固件不支持清空');
+    const last=0x104; // 0x304000: keep the active UI until the last step
+    for(let step=0;step<512;step++){
+      if(signal?.aborted)throw Error('已停止');
+      const i=step===511?last:step>=last?step+1:step;
+      const payload=new Uint8Array(4);
+      view(payload).setUint32(0,0x4e500200+i,true);
+      await this.command(40,0,payload);
+      progress(step+1,512);
+    }
   }
 
   async remove(slot, previous) {

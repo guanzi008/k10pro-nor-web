@@ -127,3 +127,15 @@ dialog{border:none;border-radius:18px;padding:28px;width:min(92%,490px);color:in
 #switch-hint{font-size:14px;color:#c5d9d6;margin:10px 0 0}
 #switch-actions .primary{min-height:42px}
 @media(max-width:480px){#switch-actions .primary{width:100%}}
+#slots .reserved{background:repeating-linear-gradient(135deg,#d6a04d 0 3px,#6a5534 3px 6px)}
+#occupied,#migration{color:#ffe2a4;font-size:14px;margin-top:10px}
+#migration{color:#c8ece0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#migrate{background:#93f2bb;color:#103735;padding:6px 10px}
+.hero #migrate:hover{background:#b4ffcd}
+
+#maintenance{border-top:1px solid #ffffff30;padding-top:10px}
+#maintenance p{margin:8px 0}
+#clear-upper,#buttons .danger,#erase-stop{background:#ffe7df;color:#8b2917}
+#erase-stop{margin-top:12px}
+#details label{display:block;margin-top:18px;font-weight:600}
+#erase-confirm{display:block;margin-top:6px;width:100%}
