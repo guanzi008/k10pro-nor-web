@@ -26,12 +26,26 @@ assert replay['installed_images_match'] and all(
     for row in replay['transports'])
 assert digest(cps)+'  '+stem+'-CPS.bin' in (OUT/'SHA256SUMS').read_text()
 release[key] = dict(cps=digest(cps),sha=digest(raw),size=len(raw))
+for item in release.values(): item['version']='8.01.53'
+legacy=json.loads((root/'legacy49.json').read_text())
+for name,info in legacy.items(): release[name+'49']=info
 folder = root/"docs"/"firmware"
 folder.mkdir(exist_ok=True)
+old=legacy['main']['cps']
+assert digest((folder/(old+'.bin')).read_bytes())==old
 (folder/(digest(cps)+".bin")).write_bytes(cps)
 icons = (OUT/'icons-300000.bin').read_bytes()
-assert len(icons)==514 and icons==base[0x1f0d4-0x2000:0x1f2d6-0x2000]
+assert len(icons)==514 and icons==base[0x1f284-0x2000:0x1f486-0x2000]
 resources=root/'docs/resources'
 resources.mkdir(exist_ok=True)
 (resources/(digest(icons)+'.bin')).write_bytes(icons)
-(root/'docs/release.mjs').write_text('export const iconSha = "'+digest(icons)+'";\nexport const xorKey = "'+XOR_TABLE.hex()+'";\nexport const release = '+json.dumps(release,indent=2)+';\n')
+system=(OUT/'system.bin').read_bytes()
+assert system.startswith(icons) and len(system)%257==0 and len(system)<=4096
+(resources/(digest(system)+'.bin')).write_bytes(system)
+profiles={
+ 'main':dict(version='8.01.53',protocol=6,abi=2,asset=digest(system),bytes=len(system),prefix='./8.01.53/'),
+ 'main49':dict(version='8.01.49',protocol=4,abi=1,asset=digest(icons),bytes=len(icons),prefix='./')
+}
+with (root/'docs'/'release.mjs').open('w') as f:
+    for var,obj in [('profiles',profiles),('xorKey',XOR_TABLE.hex()),('release',release)]:
+        f.write('export const '+var+' = '+json.dumps(obj,indent=2)+';\n')

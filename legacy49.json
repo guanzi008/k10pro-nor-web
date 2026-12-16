@@ -1,0 +1,14 @@
+{
+  "stock": {
+    "cps": "e9f1779cb1017aeba22dd5d5299c351399bb0ee409ed72e45b7bc203e30f50fd",
+    "sha": "5f548e8be22ae5547e542a571dc3acfb164f77772abc9222db34072bcdec42d3",
+    "size": 120812,
+    "version": "8.01.49"
+  },
+  "main": {
+    "cps": "19f2220a8f74124045cc9e56b6d49985e8c609bbfe5ce0afb3aec25ecdc1557e",
+    "sha": "a50e7aa2f677f109185e612566116a1932f3e93926bca2be42d6e10ee62038fd",
+    "size": 122624,
+    "version": "8.01.49"
+  }
+}
