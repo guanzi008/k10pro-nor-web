@@ -3,7 +3,7 @@ import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=apps53';
 import history49 from './catalog.mjs?v=gpsinfo1';
 import latest53 from './8.01.53/catalog.mjs?v=multi53';
-import { AppInstaller, readModule } from './client.mjs?v=apps53';
+import { AppInstaller, readModule } from './client.mjs?v=ack1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
 const $=id=>document.getElementById(id);
@@ -347,11 +347,14 @@ async function transfer(app,local,index,op,ensureResources=false){
       if(!ready()||client!==installer)throw Error('设备已断开，请重新连接。');
     }
     transferStage('核对目标槽位');
-    await client.install(index,mod,previous,(phase,done,total)=>{
-      transferStage(phase==='write'?'写入并确认数据块':'回读校验应用头',done,total);
+    const result=await client.install(index,mod,previous,(phase,done,total,retry)=>{
+      const label=phase==='retry'?'重试第 '+(done+1)+' 块（'+retry+'/2）'
+        :phase==='write'?'写入并确认数据块':'回读校验应用头';
+      transferStage(label,done,total);
     });
-    transferStage('刷新应用列表');
-    await refresh();
+    // install() already verified this slot. Do not turn a later unrelated
+    // slot scan failure into an unsuccessful update.
+    if(client===installer && ready())slots[index]=result;
     $('transfer-bar').max=1;$('transfer-bar').value=1;
     $('transfer-stage').textContent=op+'成功';
     $('transfer-count').textContent='100%';
@@ -359,9 +362,12 @@ async function transfer(app,local,index,op,ensureResources=false){
     finishTransfer(true,app.name+' · '+profile.version+' · 槽 '+(index+1));
   }catch(e){
     if(!transport?.opened)slots=[];
+    const phase=$('transfer-stage').textContent;
+    const count=$('transfer-count').textContent;
     $('transfer-stage').textContent=op+'未完成';
-    $('transfer-count').textContent='';
-    const reason=e.status===3?'槽 '+(index+1)+' 有其他数据，已保留。重新安装时会跳过此槽。':transport?.opened?e.message:'连接已断开，请重新连接手台并检查槽位。';
+    const detail=e.status===3?'有其他数据，已保留。重新安装时会跳过此槽。':e.message;
+    const reason='槽 '+(index+1)+' · '+phase+(count?' · 已确认 '+count:'')+'。'+detail+
+      (e.code==='ACK_TIMEOUT'?'，请重连后核对该槽。':!client.transport.opened?'。连接已断开，请重新连接手台。':'');
     status(reason,true);
     finishTransfer(false,reason);
   }finally{

@@ -65,6 +65,16 @@ export function readModule(data) {
   return {...info, data};
 }
 
+const wait = ms => new Promise(resolve=>setTimeout(resolve,ms));
+async function timed(promise,ms,message,code){
+  let timer;
+  try{
+    return await Promise.race([promise,new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(Object.assign(new Error(message),{code})),ms);
+    })]);
+  }finally{clearTimeout(timer);}
+}
+
 export class AppInstaller {
   constructor(transport) {
     this.transport = transport;
@@ -74,57 +84,87 @@ export class AppInstaller {
     this.parser = new FrameStreamParser({...options, direction: 'response'});
   }
 
-  async command(operation, slot = 0, data = new Uint8Array()) {
-    if (this.pending) throw new Error('请等待当前操作完成');
-    if (!Number.isInteger(slot) || slot < 0 || slot >= 16)
-      throw new Error('应用槽位无效');
-    this.pending = true;
-    this.sequence = this.sequence % 65535 + 1;
-    const payload = new Uint8Array(4 + data.length);
-    payload.set([operation, slot]);
-    view(payload).setUint16(2, this.sequence, true);
-    payload.set(data, 4);
-    const run = async () => {
-      await this.transport.write(encodeFrame(encodeMessage(request, payload), options));
-      for (;;) {
-        const received = await this.transport.read();
-        if (received === null) throw new Error('串口已断开');
-        for (const packet of this.parser.push(received)) {
-          const reply = packet.payload;
-          if (packet.command !== response || reply.length < 8 || reply[0] !== operation || reply[1] !== slot ||
-              view(reply).getUint16(2, true) !== this.sequence) continue;
-          if (![4, 6].includes(reply[5]) || view(reply).getUint16(6, true) !== 16)
-            throw new Error('手台应用协议版本不匹配');
-          if(this.version != null && this.version!==reply[5]) throw Error("固件版本变动，请重新连接");
-          this.version = reply[5];
-          return reply;
+  async exchange(operation,slot,data){
+    const sequence=this.sequence=this.sequence%65535+1;
+    const payload=new Uint8Array(4+data.length);
+    payload.set([operation,slot]);
+    view(payload).setUint16(2,sequence,true);
+    payload.set(data,4);
+    const frame=encodeFrame(encodeMessage(request,payload),options);
+    // Only the normal application protocol uses this pacing. Leave BL alone.
+    const size=this.transport.kind==='serial'?64:frame.length;
+    for(let offset=0;offset<frame.length;offset+=size){
+      if(offset)await wait(5);
+      await timed(this.transport.write(frame.subarray(offset,offset+size)),4500,
+        '串口写入超时','WRITE_TIMEOUT');
+    }
+    const deadline=Date.now()+(this.ackTimeout??4500);
+    for(;;){
+      // Never start a second reader after an ACK timeout. A late response
+      // can satisfy this read, but only the active sequence is accepted.
+      if(!this.reading)this.reading=this.transport.read();
+      const received=await timed(this.reading,Math.max(1,deadline-Date.now()),
+        '等待手台回执超时','ACK_TIMEOUT');
+      this.reading=null;
+      if(received===null)throw Error('串口已断开');
+      for(const packet of this.parser.push(received)){
+        const reply=packet.payload;
+        if(packet.command!==response || reply.length<8 || reply[0]!==operation ||
+           reply[1]!==slot || view(reply).getUint16(2,true)!==sequence)continue;
+        if(![4,6].includes(reply[5]) || view(reply).getUint16(6,true)!==16)
+          throw Error('手台应用协议版本不匹配');
+        if(this.version!=null && this.version!==reply[5])throw Error('固件版本变动，请重新连接');
+        this.version=reply[5];
+        if(reply[4]){
+          const err=new Error(errors[reply[4]]??`操作失败 (${reply[4]})`);
+          Object.assign(err,{status:reply[4],operation,slot});
+          if(err.status===3 && operation>=1 && operation<=31)this.conflicts.add(slot);
+          throw err;
+        }
+        if(this.transport.kind==='serial' && operation>=1 && operation<=39)await wait(20);
+        return reply.slice(8);
+      }
+      if(Date.now()>=deadline)throw Object.assign(Error('等待手台回执超时'),{code:'ACK_TIMEOUT'});
+    }
+  }
+
+  async command(operation,slot=0,data=new Uint8Array(),onRetry){
+    if(this.pending)throw Error('请等待当前操作完成');
+    if(!Number.isInteger(slot)||slot<0||slot>=16)throw Error('应用槽位无效');
+    this.pending=true;
+    let checking=false;
+    try{
+      // The ARM handler checks the expected slot hash before every page.
+      // Never replay delete or erase, and never repeat a pending port write.
+      const canRetry=operation===0 || operation===254 || operation===255 ||
+        (operation>=1 && operation<=39 && operation!==3);
+      for(let attempt=0;;){
+        try{
+          if(checking){
+            const actual=await this.exchange(0,slot,new Uint8Array());
+            const desired=data.subarray(4,36);
+            if(actual.length===32 && desired.length===32 && actual.every((v,i)=>v===desired[i]))
+              return new Uint8Array();
+            if((actual.length?readHeader(actual).checksum:0)!==view(data).getUint32(0,true))
+              throw Object.assign(Error(errors[4]),{status:4});
+            checking=false;
+          }
+          return await this.exchange(operation,slot,data);
+        }catch(e){
+          if(e.code!=='ACK_TIMEOUT' || !canRetry || attempt>=2)throw e;
+          if(operation===1||operation===2)checking=true;
+          this.parser.reset();
+          attempt++;
+          onRetry?.(attempt);
+          await wait(100*attempt);
         }
       }
-    };
-    let timer;
-    let reply;
-    try {
-      reply = await Promise.race([run(), new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error('手台未确认操作。请重新连接，再读取该槽状态。')), 4500);
-      })]);
-    } catch (error) {
-      await this.transport.close();
+    }catch(error){
+      if(!error.status){
+        try{await this.transport.close();}catch{}
+      }
       throw error;
-    } finally {
-      clearTimeout(timer);
-      this.pending = false;
-    }
-    if (reply[4] === 2 && this.version < 3)
-      throw new Error('请先升级到支持 USB 直接安装的新版入口固件');
-    if (reply[4]) {
-      const err=new Error(errors[reply[4]] ?? `操作失败 (${reply[4]})`);
-      err.status=reply[4];
-      err.operation=operation;
-      err.slot=slot;
-      if(err.status===3 && operation>=1 && operation<=31)this.conflicts.add(slot);
-      throw err;
-    }
-    return reply.slice(8);
+    }finally{this.pending=false;}
   }
 
   async read(slot) {
@@ -216,7 +256,8 @@ export class AppInstaller {
     const data = new Uint8Array(4 + (checked.base ?? checked.data).length);
     view(data).setUint32(0, previous?.checksum ?? 0, true);
     data.set(checked.base ?? checked.data, 4);
-    await this.command(this.version >= 3 ? 2 : 1, slot, data);
+    const retry=n=>progress?.('retry',confirmed,total,n);
+    await this.command(this.version >= 3 ? 2 : 1, slot, data,retry);
     progress?.('write',++confirmed,total);
     if (checked.image) {
       for (let i=0;i<checked.image.length;i+=256) {
@@ -224,7 +265,7 @@ export class AppInstaller {
         const part = new Uint8Array(4+bytes.length);
         view(part).setUint32(0,checked.checksum,true);
         part.set(bytes,4);
-        await this.command(4+i/256,slot,part);
+        await this.command(4+i/256,slot,part,retry);
         progress?.('write',++confirmed,total);
       }
     }
@@ -232,6 +273,7 @@ export class AppInstaller {
     const result = await this.read(slot);
     if (!result || !checked.header.every((value, index) => value === result.header[index]))
       throw new Error('写入后槽位校验不符');
+    if(this.inventory)this.inventory[slot].empty=false;
     return {...result, slot};
   }
 
