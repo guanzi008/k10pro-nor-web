@@ -109,3 +109,14 @@ dialog{border:none;border-radius:18px;padding:28px;width:min(92%,490px);color:in
 .helper-download::before{content:"↓";font-size:18px;line-height:1}
 #details .helper-row{margin:16px 0 0}
 #buttons .helper-download{padding:9px 15px;border-radius:8px;background:#154e91;color:white}
+
+.versions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
+.versions label{font-weight:600;color:#d6eee7}
+.versions select{background:#204e49;color:white;border:1px solid #65958c;border-radius:9px;font:inherit;padding:8px 10px;max-width:100%}
+.versions option{background:white;color:#123d31}
+#catalog-version{font-size:14px;color:#12614e;margin-top:12px}
+#version-help{line-height:1.55;font-size:14px}
+@media(max-width:460px){.versions{font-size:13px;gap:6px}.versions select{padding:8px 4px}}
+
+#scroll-preview{color:#99f3ca;font-size:14px;padding:6px 2px;text-decoration:underline;text-underline-offset:4px}
+.channel-preview{display:block;width:100%;height:auto;margin:14px auto;border-radius:8px;image-rendering:pixelated}

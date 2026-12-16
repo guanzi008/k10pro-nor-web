@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>K10 Pro 插件中心</title>
-<link rel="stylesheet" href="style.css?v=ovhelper1"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="firmware.css?v=wizard1"></head>
+<link rel="stylesheet" href="style.css?v=multi53"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="firmware.css?v=wizard1"></head>
 <body><header><nav><img src="mark.svg" width="32" height="32" alt=""><strong>K10 PRO</strong><span class="tag">NOR</span><i></i><button id="guide">安装指南</button><a href="https://github.com/guanzi008/k10pro-nor-web">GitHub ↗</a>
 <button id="support" type="button" aria-haspopup="dialog" aria-controls="support-dialog" aria-label="赞赏支持">
 <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21S2 15 2 8.5A5.5 5.5 0 0 1 12 5.3 5.5 5.5 0 0 1 22 8.5C22 15 12 21 12 21Z"/></svg><span>赞赏</span></button>
@@ -22,24 +22,29 @@
 </ol>
 <div class="wizard-body">
 <div class="info" id="first">
-<div class="eyebrow">UV-K10 PRO &nbsp; / &nbsp; 中文 8.01.49 NOR · OVK1</div>
+<div class="eyebrow">UV-K10 PRO &nbsp; / &nbsp; 中文 NOR 扩展版</div>
 <h1>先安装扩展固件</h1>
-<p>原厂固件无法安装插件。首次刷写前请先备份数据。</p>
+<div class="versions"><label for="fw-version">固件版本</label>
+<select id="fw-version" disabled>
+<option value="main">8.01.53 · 最新版 OVK2</option>
+<option value="main49">8.01.49 · 历史版 OVK1</option>
+</select><button id="scroll-preview" type="button">滚动预览</button></div>
+<p id="version-help"></p>
 <div class="controls"><button class="primary" id="fw-main" disabled>在线刷写主固件</button><button id="skip" disabled>已刷过，去连接 →</button></div>
 <details><summary>本地刷写与恢复原厂</summary>
-<p>选择本版 CPS 包直接刷写，或选择原厂中文 8.01.49 发布包恢复 APP。外置 NOR 数据会保留。</p>
+<p>支持上述两版 NOR 固件及对应原厂中文发布包。按文件校验结果确认目标版本。外置 NOR 数据会保留。</p>
 <input id="fw-file" type="file" accept=".bin" disabled aria-label="本地固件"><p id="fw-error" role="alert"></p></details>
 </div>
 <aside id="prep">
 <b>刷机前准备</b>
-<ol><li>确认中文 UV-K10 Pro，BL 8.01.10，电量充足。</li>
+<ol><li>先备份。确认中文 UV-K10 Pro，BL 8.01.10，4 MiB NOR，电量充足。</li>
 <li>关机，按住 <kbd>PTT</kbd> 开机，进入升级模式后松开。</li>
 <li>用 USB-C 数据线连接电脑，打开桌面版 Chrome 或 Edge。</li></ol>
 </aside>
 <div class="info" id="manage" hidden>
-<div class="eyebrow">UV-K10 PRO &nbsp; / &nbsp; 8.01.49 NOR</div>
+<div class="eyebrow">UV-K10 PRO &nbsp; / &nbsp; <span id="selected-version"></span></div>
 <h1 id="step-title">正常开机，连接手台</h1>
-<p id="step-help">松开 PTT，正常开机回到主屏，再选择 USB-C 串口。首次使用请连接并写入图标。</p>
+<p id="step-help">松开 PTT，正常开机回到主屏，再选择 USB-C 串口。首次使用本版请连接并写入资源。</p>
 <div class="controls"><button class="primary" id="nor-icons" disabled>连接并写入 NOR 图标</button><button id="connect" disabled>已装图标，直接连接</button><a class="primary" href="#catalog" id="browse" hidden>选择应用 ↓</a></div>
 <p id="nor-status" role="status" hidden></p>
 <button id="back" disabled>← 返回固件安装</button>
@@ -63,6 +68,7 @@
 </dialog>
 <div class="notice">无需连接即可预览和下载。安装应用后长按 <kbd>8</kbd> 打开列表，按 <kbd>EXIT</kbd> 直接返回。</div>
 <div class="tools" id="catalog"><h2>应用目录 <small id="total"></small></h2><button id="lcd-review" class="tag">屏幕对比</button><button id="local" disabled>导入本地插件</button><input type="file" accept=".k10app" hidden id="file"><i></i><input type="search" id="search" placeholder="搜索应用或功能" aria-label="搜索应用"></div>
+<div id="catalog-version" role="status"></div>
 <div id="filters" aria-label="应用类别"></div>
 <div id="cards"></div>
 <footer>实验版本 · 请先备份设备，只安装可信代码。无线接收功能尚待实机验证。 <a href="licenses/NOTICE.txt">项目来源</a> · <a href="licenses/LICENSE.txt">许可</a></footer>
@@ -76,4 +82,4 @@
 <button id="transfer-close" class="primary" hidden>完成</button>
 </dialog>
 <dialog id="modal"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><h2 id="heading"></h2><div id="details"></div><div id="buttons" class="controls"></div></dialog>
-<script type="module" src="app.mjs?v=ovhelper2"></script></body></html>
+<script type="module" src="app.mjs?v=multi53"></script></body></html>

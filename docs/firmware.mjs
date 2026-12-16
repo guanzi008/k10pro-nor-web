@@ -1,13 +1,13 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=ovk1';
-import {release} from './release.mjs?v=ovk1';
+import {identify,flash,BLOCK} from './boot.mjs?v=multi53';
+import {release} from './release.mjs?v=multi53';
 import {WebSerialTransport} from './protocol/transports.mjs';
 
 const $=key=>document.getElementById('fw-'+key);
 const dialog=document.getElementById('flasher');
-const names={stock:'恢复原厂中文 8.01.49',main:'安装 NOR 主固件'};
 const notes={
-  main:'OVK1 版支持奥维地图插件，保留信号条遮挡修复。已有图标无需重写，首次安装请在正常开机后写入图标。',
-  stock:'将使用本地原厂发布包恢复 APP，外置 NOR 不变。'
+  main:'OVK2 支持长中文信道名滚动及原厂 APRS 信道 A/B。正常开机后需写入本版 NOR 图标和运行库，再安装对应插件。保留历史版的独立应用槽。',
+  main49:'OVK1 历史版使用原有图标与应用槽，仅支持 8.01.49 插件。回退前请检查 APRS 信道，旧版不识别新增的信道 A/B。',
+  stock:'将使用本地原厂发布包恢复 APP，外置 NOR 不变。原厂固件不支持插件。'
 };
 let image=null,writing=false,request=0;
 function message(text,error=false){
@@ -20,8 +20,8 @@ function render(){
 }
 function guard(e){e.preventDefault();e.returnValue='';}
 function target(kind){
-  $('name').textContent=names[kind];
-  $('note').textContent=notes[kind];
+  $('name').textContent=(kind.startsWith('main')?'安装 NOR 主固件 ':'恢复原厂中文 ')+release[kind].version;
+  $('note').textContent=notes[kind]??notes.stock;
   $('hash').textContent=release[kind].sha;
 }
 export function setupFirmware(releaseSerial,onComplete){
@@ -66,7 +66,7 @@ export function setupFirmware(releaseSerial,onComplete){
       if(id===request)message(e.message,true);
     }
   }
-  $('main').onclick=()=>open('main');
+  $('main').onclick=()=>open($('version').value);
   $('file').onchange=e=>{
     const file=e.target.files[0];
     e.target.value='';
@@ -95,13 +95,11 @@ export function setupFirmware(releaseSerial,onComplete){
         $('progress').value=current;
         message(current?'引导程序已确认 '+current+' / '+total+' 块':'已识别 BL 8.01.10，开始写入，请勿断开。');
       });
-      const after={
-        main:'正常开机回到主屏，首次安装请连接并写入 NOR 图标，已有图标可直接连接。',
-        stock:'等待原厂程序启动。'
-      };
-      message('全部 '+$('progress').max+' 块已获确认。'+after[image.kind]);
+      const extended=image.kind.startsWith('main');
+      const after=extended?'正常开机回到主屏，请连接并写入 NOR 图标'+(image.kind==='main'?'和运行库。':'。'):'等待原厂程序启动。';
+      message('全部 '+$('progress').max+' 块已获确认。'+after);
       onComplete(image.kind);
-      $('close').textContent=image.kind==='main'?'下一步 · 连接手台':'完成';
+      $('close').textContent=extended?'下一步 · 连接手台':'完成';
       $('write').hidden=true;
       image=null;
     }catch(e){

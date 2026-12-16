@@ -26,7 +26,7 @@ function reply(cmd,payload){
  p.setDefaultTimeout(15000);
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
- let mode,seq,blocks,raw,connects;
+ let mode,seq,blocks,raw,connects,version;
  await p.exposeFunction('readyFrame',()=>{
    const version=Buffer.alloc(32);
    version.write(mode==='wrong'?'8.02.10':'8.01.10',16);
@@ -42,7 +42,7 @@ function reply(cmd,payload){
    if(cmd===0x2d8){
      assert.equal(body.length,22);
      assert.equal(body.readUInt16LE(2),24);
-     assert.equal(body.toString('ascii',4,11),'8.01.49');
+     assert.equal(body.toString('ascii',4,11),version);
      connects++;return [];
    }
    assert.equal(connects,1);
@@ -88,20 +88,29 @@ function reply(cmd,payload){
  await p.setViewportSize({width:375,height:810});
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.setViewportSize({width:1280,height:930});
- for(const [scenario,target] of [['wrong','main'],['reject','main'],['disconnect','main'],['ok','main'],['ok','stock']]){
+ for(const [scenario,target] of [['wrong','main'],['reject','main'],['disconnect','main'],['ok','main'],['ok','stock'],['ok','main49'],['ok','stock49']]){
    mode=scenario;connects=blocks=0;
-   const stem={main:'main',stock:'stock'}[target];
-   raw=readFileSync(resolve(build,stem+'.raw'));
-   if(target==='stock'){
-     await p.setInputFiles('#fw-file',stock);
-   }else{
-     // The main installation must work without a local firmware file.
-     await p.click('#fw-'+target);
+   const old=target.endsWith('49'), extended=target.startsWith('main');
+   version=old?'8.01.49':'8.01.53';
+   const stem=extended?'main':'stock';
+   const file=old?resolve(process.argv[4]):stock;
+   if(old){
+     const data=readFileSync(extended?resolve(__dirname,'docs/firmware/19f2220a8f74124045cc9e56b6d49985e8c609bbfe5ce0afb3aec25ecdc1557e.bin'):file);
+     const {xorKey}=await import('./docs/release.mjs');
+     const table=Buffer.from(xorKey,'hex');
+     const body=data.subarray(0,-2).map((b,i)=>b^table[i%128]);
+     raw=Buffer.concat([body.subarray(0,8192),body.subarray(8208)]);
+   }else raw=readFileSync(resolve(build,stem+'.raw'));
+   if(!extended)await p.setInputFiles('#fw-file',file);
+   else{
+     await p.selectOption('#fw-version',target);
+     await p.click('#fw-main');
    }
    await p.waitForFunction(()=>document.querySelector('#fw-state').textContent.includes('校验通过'));
+   assert((await p.textContent('#fw-name')).includes(version));
    assert.equal(p.url(),home);
    assert(await p.isDisabled('#fw-write'));
-   if(target==='main'){
+   if(extended){
      assert.equal(await p.locator('#flasher input[type=checkbox]').count(),1);
      assert.doesNotMatch(await p.innerText('#flasher'),/ICONS OK/);
    }
@@ -114,12 +123,12 @@ function reply(cmd,payload){
    if(mode==='wrong'){assert.match(status,/版本不匹配/);assert.equal(connects,0);}
    else if(mode==='ok'){assert.match(status,/全部 .*已获确认/);assert.equal(blocks,Math.ceil(raw.length/256));}
    else {assert.match(status,mode==='reject'?/拒绝/:/断开/);assert.equal(blocks,1);}
-   if(mode==='ok' && target==='main')assert.doesNotMatch(status,/ICONS OK/);
-   if(mode==='ok' && target==='main')assert.match(status,/写入 NOR 图标/);
+   if(mode==='ok' && extended)assert.doesNotMatch(status,/ICONS OK/);
+   if(mode==='ok' && extended)assert.match(status,/写入 NOR 图标/);
    console.log(scenario,target,blocks,status);
    await p.click('#fw-close');
    assert.equal(p.url(),home);
-   if(mode==='ok' && target==='main'){
+   if(mode==='ok' && extended){
      assert(await p.isVisible('#connect'));
      await p.click('#back');
    }

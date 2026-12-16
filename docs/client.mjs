@@ -23,12 +23,12 @@ function readHeader(data) {
   const name = data.subarray(16, 32);
   const end = name.indexOf(0);
   const length = 32 + code + 2 * fixups;
-  if (dv.getUint32(0, true) !== 0x4130314b || dv.getUint16(4, true) !== 1 || length > 352 ||
+  if (dv.getUint32(0, true) !== 0x4130314b || ![1,2].includes(dv.getUint16(4, true)) || length > 352 ||
       code % 2 || code < 2 || !(entry & 1) || entry >= code ||
       end < 1 || name[15] || name.subarray(0, end).some(byte => byte < 32 || byte > 126))
     throw new Error('应用格式不符');
   const title = new TextDecoder().decode(name.subarray(0, end));
-  return {name: title, header: data.slice(0, 32), code, entry, fixups, length, checksum: dv.getUint32(12, true)};
+  return {abi: dv.getUint16(4,true), name: title, header: data.slice(0, 32), code, entry, fixups, length, checksum: dv.getUint32(12, true)};
 }
 
 export function readModule(data) {
@@ -91,8 +91,9 @@ export class AppInstaller {
           const reply = packet.payload;
           if (packet.command !== response || reply.length < 8 || reply[0] !== operation || reply[1] !== slot ||
               view(reply).getUint16(2, true) !== this.sequence) continue;
-          if (![1, 2, 3, 4, 5].includes(reply[5]) || view(reply).getUint16(6, true) !== 16)
+          if (![4, 6].includes(reply[5]) || view(reply).getUint16(6, true) !== 16)
             throw new Error('手台应用协议版本不匹配');
+          if(this.version != null && this.version!==reply[5]) throw Error("固件版本变动，请重新连接");
           this.version = reply[5];
           return reply;
         }
@@ -121,13 +122,19 @@ export class AppInstaller {
     const data = await this.command(0, slot);
     if (!data.length) return null;
     if (data.length !== 32) throw new Error('槽位回复长度不符');
-    return readHeader(data);
+    const record=readHeader(data);
+    this.checkVersion(record);
+    return record;
   }
 
   async list() {
     const slots = [];
     for (let index = 0; index < 16; ++index) slots.push(await this.read(index));
     return slots;
+  }
+
+  checkVersion(module){
+    if(module.abi!==({4:1,6:2})[this.version]) throw Error("插件与已连接的固件版本不匹配，请从对应目录重新下载");
   }
 
   async installAutomatic(module, slots) {
@@ -142,11 +149,13 @@ export class AppInstaller {
     const checked = readModule(module.data);
     if (!Number.isInteger(slot) || slot < 0 || slot >= 16) throw new Error('应用槽位无效');
     const target = await this.read(slot);
+    this.checkVersion(checked);
     if ((target?.checksum ?? 0) !== (previous?.checksum ?? 0)) throw new Error(errors[4]);
     return this.writeRecord(slot, checked, target, progress);
   }
 
   async writeRecord(slot, checked, previous, progress) {
+    this.checkVersion(checked);
     // One record plus the extended pages. Count only acknowledged writes.
     const total = 1 + Math.ceil((checked.image?.length ?? 0) / 256);
     let confirmed = 0;

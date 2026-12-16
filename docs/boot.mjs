@@ -1,6 +1,6 @@
-// UV-K10 Pro Chinese 8.01.49, stock BL 8.01.10. Application updates only.
+// UV-K10 Pro Chinese 8.01.53 and 8.01.49, stock BL 8.01.10. Application updates only.
 import { COMMAND, FrameStreamParser, encodeFrame, encodeMessage } from './protocol/frame.mjs?v=2';
-import { release, xorKey } from './release.mjs?v=ovk1';
+import { release, xorKey } from './release.mjs?v=multi53';
 
 const fromHex = hex => Uint8Array.from(hex.match(/../g), x => parseInt(x,16));
 const view = bytes => new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
@@ -26,9 +26,9 @@ export async function identify(bytes) {
     throw Error('CPS 校验失败。请检查文件完整性，不能使用裸镜像。');
   const hash=await sha256(bytes);
   const kind=Object.keys(release).find(k=>release[k].cps===hash);
-  if (!kind) throw Error('文件与已验证版本不匹配，请使用原厂中文 8.01.49 发布包或本版 CPS 包。');
+  if (!kind) throw Error('文件与已验证版本不匹配，请使用支持的中文 8.01.53 或 8.01.49 原厂包或 NOR 包。');
   const decoded=body.map((b,i)=>b^key[i%key.length]);
-  if (ascii(decoded.slice(8192,8208))!=='8.01.49') throw Error('错误的 APP 版本');
+  if (ascii(decoded.slice(8192,8208))!==release[kind].version) throw Error('错误的 APP 版本');
   const raw=new Uint8Array(decoded.length-16);
   raw.set(decoded.subarray(0,8192));
   raw.set(decoded.subarray(8208),8192);
@@ -38,7 +38,7 @@ export async function identify(bytes) {
 
 async function verifyImage(kind,raw) {
   if (!Object.hasOwn(release,kind) || raw.length!==release[kind].size ||
-      raw.length>479*BLOCK || view(raw).getUint32(0,true)!==0x20003f20 ||
+      raw.length>479*BLOCK || view(raw).getUint32(0,true)!==(kind==='stock'?0x20003f40:0x20003f20) ||
       view(raw).getUint32(4,true)!==0x080020d5 || await sha256(raw)!==release[kind].sha)
     throw Error('镜像校验失败，已停止操作。');
 }
@@ -72,7 +72,7 @@ export async function flash(transport,image,progress) {
     return true;
   },12000,'没有收到升级就绪帧。请按住 PTT 开机进入升级模式，再选择正确串口。');
   const version=new Uint8Array(16);
-  version.set(new TextEncoder().encode('8.01.49'));
+  version.set(new TextEncoder().encode(release[image.kind].version));
   await send(COMMAND.BOOT_CONNECT,version,24);
   await new Promise(resolve=>setTimeout(resolve,150));
   const total=Math.ceil(raw.length/BLOCK);
