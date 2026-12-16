@@ -95,11 +95,16 @@ function planned(){
   return source?migrationPlan(source.records,slots,catalog,(i,extra)=>installer.available(i,extra)):[];
 }
 async function refresh(){
-  status('读取 16 个应用槽…');slots=await installer.list();status('已连接，可以安装或更新应用。');
+  const client=installer;
+  status('读取 16 个应用槽…');
+  const records=await client.list();
+  if(client!==installer || !client.transport.opened)throw Error('手台已断开，请重新连接。');
+  slots=records;
+  status('已连接，可以安装或更新应用。');
 }
 async function connect(){
   if(!navigator.serial)throw Error('当前浏览器不支持 Web Serial，请使用桌面 Chrome 或 Edge。');
-  transport=await WebSerialTransport.request();
+  const link=transport=await WebSerialTransport.request();
   installer=new AppInstaller(transport);
   status('检查扩展固件并读取应用槽…');
   try{
@@ -108,7 +113,13 @@ async function connect(){
     await refresh();
     // Never overwrite an explicit flash target with the device's current ABI.
     selectCatalog(detected);
-  }catch(e){await transport.close();slots=[];throw Error('未识别到 8 KiB NOR 扩展固件。'+e.message);}
+  }catch(e){
+    await link.close();
+    if(transport!==link || e.code==='DISCONNECTED' || e.name==='NetworkError')
+      throw Error('读取手台时 USB 连接已断开，请重新连接。');
+    slots=[];
+    throw Error('未识别到 8 KiB NOR 扩展固件。'+e.message);
+  }
 }
 // Ordinary APP protocol only. Never open a BL session for assets.
 async function installIcons(){
@@ -572,8 +583,12 @@ $('file').onchange=async e=>{
 };
 navigator.serial?.addEventListener('disconnect',e=>{
   if(transport?.port===e.target){
+    const link=transport;
     $('nor-status').hidden=true;
     slots=[];transport=installer=null;
+    // Cancel pending reads and release the browser's port locks even when idle.
+    void link.close();
+    if($('modal').open)$('modal').close();
     selectCatalog($('fw-version').value);
     status('手台已断开。');render();
   }
