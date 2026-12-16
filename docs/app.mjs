@@ -152,9 +152,34 @@ function screenPreview(app){
   box.append(frame,tabs);
   return box;
 }
+const helperFile='./downloads/K10-Ovital-1.0.0.apk';
+function helperDownload(){
+  const link=node('a','下载奥维助手 APK','helper-download');
+  link.href=helperFile;
+  link.download=helperFile.split('/').pop();
+  return link;
+}
+function helperInfo(){
+  modal('K10 奥维助手',[
+    'Android 8.0 及以上 · v1.0.0 · 20.5 KiB',
+    '奥维已连接，但手台 OUT 增加、手机调试页仍为空时，可用助手重新开启蓝牙数据通知。APK 安装在手机上，不占手台插件槽。',
+    '1. 在手台打开奥维插件，选择 APRS / KISS。在奥维互动地图连接手台，选择通用 APRS 设备、KISS、FF12 服务和 FFF3 通知。',
+    '2. 打开助手，允许访问附近的设备。选中与奥维蓝牙地址相同的手台，或手动输入地址，点“开启蓝牙通知”。',
+    '3. 看到“已开启通知”后返回奥维，在“好友”中选择呼号并点“定位好友”。如果蓝牙重连后再次收不到数据，可重复第 2 步。',
+    '助手不联网，不保存坐标。监测两分钟后自动释放助手的连接。',
+    'SHA-256 bba48980c6ceabffe225df2aba7134bdbdd7461ef8315dc9f243378612424b61'
+  ]);
+  $('buttons').append(helperDownload());
+}
+function helperRow(){
+  const row=node('div','','helper-row');
+  row.append(helperDownload(),button('使用说明',helperInfo));
+  return row;
+}
 function info(app){
   modal(app.name,[app.desc,app.keys,app.title+' · '+app.bytes+' B','SHA-256 '+app.sha],'下载插件',()=>download(app));
   $('details').prepend(screenSets[app.id]?screenPreview(app):preview(app.id,'128 × 64 · 手台屏幕仿真'));
+  if(app.id==='ovital')$('details').append(helperRow());
   if(app.id==='pocsagtx')$('details').append(exportForm());
   if(app.id==='lbj-rx')$('details').append(preview('lbj-report','归档录波码字解码仿真 · 非实机接收'));
 }
@@ -311,7 +336,7 @@ function render(){
   const groups=['全部',...Object.keys(styles),'已安装'];
   $('filters').replaceChildren(...groups.map(g=>button(g+(g==='已安装'?' '+used:''),()=>{filter=g;render();},filter===g?'active':'')));
   const term=$('search').value.toLowerCase().trim();
-  const apps=(filter==='已安装'?mine:catalog).filter(a=>(filter==='全部'||filter==='已安装'||a.category===filter)&&[a.name,a.title,a.desc,a.id].join(' ').toLowerCase().includes(term));
+  const apps=(filter==='已安装'?mine:catalog).filter(a=>(filter==='全部'||filter==='已安装'||a.category===filter)&&[a.name,a.title,a.desc,a.id,a.id==='ovital'?'奥维助手 奥维蓝牙助手 Android APK':'' ].join(' ').toLowerCase().includes(term));
   $('total').textContent=apps.length;
   const cards=document.createDocumentFragment();
   if(!apps.length)cards.append(node('p',filter==='已安装'&&!connected?'连接后可查看已安装的应用。':'没有符合条件的应用。'));
@@ -327,7 +352,9 @@ function render(){
     bottom.append(node('i',''));
     if(a.index!=null)bottom.append(button('删除',()=>remove(a.index),'danger'));
     else bottom.append(button(mine.some(m=>m.title===a.title)?'更新':'安装',()=>install(a)));
-    card.append(top,node('p',a.desc),bottom);cards.append(card);
+    card.append(top,node('p',a.desc));
+    if(a.id==='ovital')card.append(helperRow());
+    card.append(bottom);cards.append(card);
   }
   $('cards').replaceChildren(cards);
 }
@@ -364,6 +391,7 @@ setupFirmware(async () => {
 render();
 
 if(location.hash==='#lcd')compare();
+else if(location.hash==='#ovital-android')helperInfo();
 else {
   const selected=catalog.find(app=>app.id===location.hash.slice(1));
   if(selected)info(selected);

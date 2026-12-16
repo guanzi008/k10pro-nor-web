@@ -102,3 +102,10 @@ dialog{border:none;border-radius:18px;padding:28px;width:min(92%,490px);color:in
 .support-code{width:min(100%,264px,56vh);height:auto;display:block;margin:12px auto}
 @media(max-width:470px){nav .tag{display:none}#support{padding:6px 9px;font-size:13px;gap:4px}}
 @media(max-width:370px){#support span{display:none}#support{padding:8px}nav strong{letter-spacing:0}nav{gap:4px}}
+
+.helper-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:5px 10px;background:#edf5ff;border-radius:9px;margin-bottom:14px}
+.helper-row button{font-size:13px;color:#395679;padding:6px 0}
+.helper-download{display:inline-flex;align-items:center;gap:6px;padding:6px 0;color:#154e91;font-weight:650;font-size:14px}
+.helper-download::before{content:"↓";font-size:18px;line-height:1}
+#details .helper-row{margin:16px 0 0}
+#buttons .helper-download{padding:9px 15px;border-radius:8px;background:#154e91;color:white}
