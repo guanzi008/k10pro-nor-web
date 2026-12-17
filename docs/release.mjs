@@ -30,6 +30,12 @@ export const release = {
     "size": 122624,
     "version": "8.01.53"
   },
+  "mainDirect": {
+    "cps": "8cacffe2b67f6677a896148bc3be62508d9eb1763fff2aef272d44fff156bbf3",
+    "sha": "101cfe4f86f78db42b78fc2a32e27f2a8e1efcbfea45796a0a952d4c0370f76b",
+    "size": 122624,
+    "version": "8.01.53"
+  },
   "stock49": {
     "cps": "e9f1779cb1017aeba22dd5d5299c351399bb0ee409ed72e45b7bc203e30f50fd",
     "sha": "5f548e8be22ae5547e542a571dc3acfb164f77772abc9222db34072bcdec42d3",

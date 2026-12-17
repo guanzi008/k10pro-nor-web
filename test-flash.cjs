@@ -98,11 +98,11 @@ function reply(cmd,payload){
  await p.setViewportSize({width:375,height:810});
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.setViewportSize({width:1280,height:930});
- for(const [scenario,target] of [['wrong','main'],['reject','main'],['disconnect','main'],['ok','main'],['ok','stock'],['ok','main49'],['ok','stock49']]){
+ for(const [scenario,target] of [['wrong','main'],['reject','main'],['disconnect','main'],['ok','main'],['ok','mainDirect'],['ok','stock'],['ok','main49'],['ok','stock49']]){
    mode=scenario;connects=blocks=0;
    const old=target.endsWith('49'), extended=target.startsWith('main');
    version=old?'8.01.49':'8.01.53';
-   const stem=extended?'main':'stock';
+   const stem=extended?target:'stock';
    const file=old?resolve(process.argv[4]):stock;
    if(old){
      const data=readFileSync(extended?resolve(__dirname,'docs/firmware/19f2220a8f74124045cc9e56b6d49985e8c609bbfe5ce0afb3aec25ecdc1557e.bin'):file);
@@ -113,24 +113,28 @@ function reply(cmd,payload){
    }else raw=readFileSync(resolve(build,stem+'.raw'));
    const switching=mode==='ok' && extended;
    if(switching){
-     appProtocol=old?6:4;
+     appProtocol=old||target==='mainDirect'?6:4;
      await p.evaluate(()=>window.normalMode=true);
      await p.click('#skip');
      await p.click('#connect');
      await p.waitForSelector('#led.on');
-     assert((await p.textContent('#catalog-version')).includes(old?'8.01.53':'8.01.49'));
+     assert((await p.textContent('#catalog-version')).includes(appProtocol===6?'8.01.53':'8.01.49'));
    }
    if(!extended)await p.setInputFiles('#fw-file',file);
    else{
      await p.selectOption('#fw-version',target);
-     if(switching)assert.equal(await p.textContent('#fw-main'),'切换到 '+version);
+     if(switching)assert.equal(await p.textContent('#fw-main'),target==='mainDirect'?'刷写 8.01.53 数字直输版':'切换到 '+version);
      await p.click('#fw-main');
    }
    await p.waitForFunction(()=>document.querySelector('#fw-state').textContent.includes('校验通过'));
    assert((await p.textContent('#fw-name')).includes(version));
+   if(target==='mainDirect'){
+     assert.match(await p.textContent('#fw-name'),/数字直输版/);
+     assert.match(await p.textContent('#fw-note'),/#/);
+   }
    if(switching){
      await p.waitForFunction(()=>window.serialOpen===false);
-     assert((await p.textContent('#fw-source')).includes(old?'8.01.53':'8.01.49'));
+     assert((await p.textContent('#fw-source')).includes(appProtocol===6?'8.01.53':'8.01.49'));
      appProtocol=0;
      await p.evaluate(()=>window.normalMode=false);
    }
@@ -162,7 +166,7 @@ function reply(cmd,payload){
    }
    assert(await p.isVisible('#fw-main'));
  }
- for(const name of ['main']){
+ for(const name of ['main','mainDirect']){
    await p.setInputFiles('#fw-file',resolve(build,name+'-CPS.bin'));
    await p.waitForFunction(()=>document.querySelector('#fw-state').textContent.includes('校验通过'));
    await p.click('#fw-close');

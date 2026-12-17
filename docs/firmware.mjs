@@ -1,11 +1,12 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=aprsicon1';
-import {release} from './release.mjs?v=aprsicon1';
+import {identify,flash,BLOCK} from './boot.mjs?v=direct1';
+import {release} from './release.mjs?v=direct1';
 import {WebSerialTransport} from './protocol/transports.mjs';
 
 const $=key=>document.getElementById('fw-'+key);
 const dialog=document.getElementById('flasher');
 const notes={
-  main:'已有 8.01.53 资源和插件可继续使用。首次升级后，正常开机连接手台即可在“已安装”中覆盖安装旧应用。',
+  mainDirect:'主屏短按数字直接输入，按 # 再按数字调用快捷键。长按 8 进入应用。可直接复用 8.01.53 的图标、运行库和插件。',
+  main:'标准版按 # 再按数字输入。已有 8.01.53 资源和插件可继续使用。首次升级后，正常开机连接手台即可在“已安装”中覆盖安装旧应用。',
   main49:'OVK1 历史版使用原有图标与应用槽，仅支持 8.01.49 插件。回退前请检查 APRS 信道，旧版不识别新增的信道 A/B。',
   stock:'将使用本地原厂发布包恢复 APP，外置 NOR 不变。原厂固件不支持插件。'
 };
@@ -20,7 +21,7 @@ function render(){
 }
 function guard(e){e.preventDefault();e.returnValue='';}
 function target(kind){
-  $('name').textContent=(kind.startsWith('main')?'安装 NOR 主固件 ':'恢复原厂中文 ')+release[kind].version;
+  $('name').textContent=(kind.startsWith('main')?'安装 NOR 主固件 ':'恢复原厂中文 ')+release[kind].version+(kind==='mainDirect'?' · 数字直输版':kind==='main'?' · 标准版':'');
   $('note').textContent=notes[kind]??notes.stock;
   $('hash').textContent=release[kind].sha;
 }
@@ -102,7 +103,7 @@ export function setupFirmware(releaseSerial,onComplete){
         message(current?'引导程序已确认 '+current+' / '+total+' 块':'已识别 BL 8.01.10，开始写入，请勿断开。');
       });
       const extended=image.kind.startsWith('main');
-      const after=extended?'正常开机回到主屏，请连接并写入 NOR 图标'+(image.kind==='main'?'和运行库。':'。'):'等待原厂程序启动。';
+      const after=extended?'正常开机回到主屏，请连接并写入 NOR 图标'+(image.kind==='main49'?'。':'和运行库。已有 8.01.53 资源可直接连接。'):'等待原厂程序启动。';
       message('全部 '+$('progress').max+' 块已获确认。'+after);
       onComplete(image.kind);
       $('close').textContent=extended?'下一步 · 连接手台':'完成';

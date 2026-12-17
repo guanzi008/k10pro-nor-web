@@ -26,13 +26,14 @@
 <h1>安装或切换固件</h1>
 <div id="flash-options" class="versions"><label for="fw-version">目标固件</label>
 <select id="fw-version" disabled>
-<option value="main">8.01.53 · 最新版 OVK2</option>
+<option value="main">8.01.53 · 标准版 OVK2</option>
+<option value="mainDirect">8.01.53 · 数字直输版 OVK2</option>
 <option value="main49">8.01.49 · 历史版 OVK1</option>
 </select><button id="scroll-preview" type="button">滚动预览</button></div>
 <p id="version-help"></p>
 <div class="controls" id="first-actions"><button class="primary" id="fw-main" disabled>在线刷写主固件</button><button id="skip" disabled>已刷过，去连接 →</button></div>
 <details><summary>本地刷写与恢复原厂</summary>
-<p>支持上述两版 NOR 固件及对应原厂中文发布包。按文件校验结果确认目标版本。外置 NOR 数据会保留。</p>
+<p>支持上述三版 NOR 固件及对应原厂中文发布包。按文件校验结果确认目标版本。外置 NOR 数据会保留。</p>
 <input id="fw-file" type="file" accept=".bin" disabled aria-label="本地固件"><p id="fw-error" role="alert"></p></details>
 </div>
 <aside id="prep">
@@ -94,4 +95,4 @@
 <button id="transfer-close" class="primary" hidden>完成</button>
 </dialog>
 <dialog id="modal"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><h2 id="heading"></h2><div id="details"></div><div id="buttons" class="controls"></div></dialog>
-<script type="module" src="app.mjs?v=aprsicon1"></script></body></html>
+<script type="module" src="app.mjs?v=direct1"></script></body></html>

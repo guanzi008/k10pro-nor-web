@@ -1,6 +1,6 @@
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=aprsicon1';
+import {profiles} from './release.mjs?v=direct1';
 import history49 from './catalog.mjs?v=ais1';
 import latest53 from './8.01.53/catalog.mjs?v=aprsicon1';
 import { AppInstaller, readModule } from './client.mjs?v=ack1';
@@ -27,7 +27,9 @@ const styles={发送:['#a24a18','#ffebdf','radio'],接收:['#006850','#def4e9','
 let transport,installer,slots=[],filter='全部',busy=false;
 const catalogs={main:latest53,main49:history49};
 let profile=profiles.main,catalog=latest53;
+const profileKey=kind=>kind==='mainDirect'?'main':kind;
 function selectCatalog(kind){
+  kind=profileKey(kind);
   if(!Object.hasOwn(catalogs,kind))throw Error('不支持此固件的插件版本');
   profile=profiles[kind];
   catalog=catalogs[kind];
@@ -37,8 +39,8 @@ function selectCatalog(kind){
 function selectTarget(kind){
   $('fw-version').value=kind;
   if(!ready())selectCatalog(kind);
-  $('scroll-preview').hidden=kind!=='main';
-  $('version-help').textContent=kind==='main'?'中文信道名滚动 · APRS 信道 A/B。首次使用请写入图标和运行库。':'保留原有应用槽和图标。历史版不支持新增的 APRS 信道 A/B。';
+  $('scroll-preview').hidden=profileKey(kind)!=='main';
+  $('version-help').textContent=kind==='mainDirect'?'直接按数字输入频率或信道号，按 # 再按数字使用快捷键。长按 8 进入应用。与标准版共用插件和图标。':kind==='main'?'按 # 再按数字输入频率或信道号。中文信道名滚动 · APRS 信道 A/B。首次使用请写入图标和运行库。':'保留原有应用槽和图标。历史版不支持新增的 APRS 信道 A/B。';
 }
 function moduleUrl(app){
   if(!catalog.includes(app) && !catalog.some(a=>a.id===app.id && a.sha===app.sha))throw Error('目录已切换，请重新选择插件');
@@ -262,8 +264,10 @@ function wizard(){
     $('version-help').before(options);
     $('first-actions').prepend(flash);
   }
-  const target=profiles[$('fw-version').value].version;
-  flash.textContent=connected?(target===profile.version?'重装 ':'切换到 ')+target:'在线刷写主固件';
+  const kind=$('fw-version').value;
+  const target=profiles[profileKey(kind)].version;
+  flash.textContent=!connected?'在线刷写主固件':kind==='mainDirect'?'刷写 8.01.53 数字直输版':
+    (target===profile.version?'重装 ':'切换到 ')+target;
   $('switch-hint').textContent=connected
     ? '当前手台 '+profile.version+'。可直接选择其他版本刷写，插件目录仍匹配当前手台。'
     : '切换版本无需先恢复原厂。请按住 PTT 开机进入升级模式。';
@@ -596,7 +600,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=aprsicon1';
+import { setupFirmware } from './firmware.mjs?v=direct1';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=ready()?profile.version:null;
@@ -606,11 +610,11 @@ setupFirmware(async () => {
   return current;
 },kind=>{
   previousInstall=kind.startsWith('main')?beforeFlash:null;
-  selectTarget(kind.endsWith('49')?'main49':'main');
+  selectTarget(kind.startsWith('main')?kind:kind.endsWith('49')?'main49':'main');
   toStep(kind.startsWith('main'));
 });
 $('fw-version').onchange=()=>{selectTarget($('fw-version').value);render();};
-selectTarget('main');
+selectTarget(new URLSearchParams(location.search).get('layout')==='direct'?'mainDirect':'main');
 render();
 
 if(location.hash==='#lcd')compare();

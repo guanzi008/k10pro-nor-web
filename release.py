@@ -16,24 +16,24 @@ base = (OUT/'stock.raw').read_bytes()
 stock = Path(sys.argv[1]).read_bytes()
 assert digest(stock) == SHA and unpack_firmware(stock).raw == base
 release = {'stock':dict(cps=SHA,sha=digest(base),size=len(base))}
-key,stem = 'main','main'
-cps = (OUT/(stem+'-CPS.bin')).read_bytes()
-raw = unpack_firmware(cps).raw
-assert raw == (OUT/(stem+'.raw')).read_bytes()
-replay = json.loads((OUT/(stem+'-bl.json')).read_text())
-assert replay['installed_images_match'] and all(
-    row['application_readback_matches'] and row['resident_bootloader_and_identity_unchanged']
-    for row in replay['transports'])
-assert digest(cps)+'  '+stem+'-CPS.bin' in (OUT/'SHA256SUMS').read_text()
-release[key] = dict(cps=digest(cps),sha=digest(raw),size=len(raw))
+folder = root/"docs"/"firmware"
+folder.mkdir(exist_ok=True)
+for stem in ('main','mainDirect'):
+    cps = (OUT/(stem+'-CPS.bin')).read_bytes()
+    raw = unpack_firmware(cps).raw
+    assert raw == (OUT/(stem+'.raw')).read_bytes()
+    replay = json.loads((OUT/(stem+'-bl.json')).read_text())
+    assert replay['installed_images_match'] and all(
+        row['application_readback_matches'] and row['resident_bootloader_and_identity_unchanged']
+        for row in replay['transports'])
+    assert digest(cps)+'  '+stem+'-CPS.bin' in (OUT/'SHA256SUMS').read_text()
+    release[stem] = dict(cps=digest(cps),sha=digest(raw),size=len(raw))
+    (folder/(digest(cps)+".bin")).write_bytes(cps)
 for item in release.values(): item['version']='8.01.53'
 legacy=json.loads((root/'legacy49.json').read_text())
 for name,info in legacy.items(): release[name+'49']=info
-folder = root/"docs"/"firmware"
-folder.mkdir(exist_ok=True)
 old=legacy['main']['cps']
 assert digest((folder/(old+'.bin')).read_bytes())==old
-(folder/(digest(cps)+".bin")).write_bytes(cps)
 icons = (OUT/'icons-300000.bin').read_bytes()
 assert len(icons)==514 and icons==base[0x1f284-0x2000:0x1f486-0x2000]
 resources=root/'docs/resources'
