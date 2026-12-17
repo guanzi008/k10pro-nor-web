@@ -1,8 +1,8 @@
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=direct1';
-import history49 from './catalog.mjs?v=lbj4';
-import latest53 from './8.01.53/catalog.mjs?v=lbj4';
+import history49 from './catalog.mjs?v=lbj5';
+import latest53 from './8.01.53/catalog.mjs?v=lbj5';
 import { AppInstaller, readModule } from './client.mjs?v=ack1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
