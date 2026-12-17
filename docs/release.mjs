@@ -25,8 +25,8 @@ export const release = {
     "version": "8.01.53"
   },
   "main": {
-    "cps": "3e8ab52c8a7ced379441922b2b3d1b8b5643f8de12d295153b83e19992e801c0",
-    "sha": "626d753e85c03a33baf935e2aa9d60bd12d114d7841104135151a9829e51e00f",
+    "cps": "3f8c2beba0adda5f43921e35857243046970a91642c537c6b2791567a8cd344d",
+    "sha": "776193ce664780174691e2d836520792b8b1ccce8268c5b839f60f1d9b3dce1d",
     "size": 122624,
     "version": "8.01.53"
   },

@@ -1,8 +1,8 @@
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=apps53';
+import {profiles} from './release.mjs?v=aprsicon1';
 import history49 from './catalog.mjs?v=ais1';
-import latest53 from './8.01.53/catalog.mjs?v=ais1';
+import latest53 from './8.01.53/catalog.mjs?v=aprsicon1';
 import { AppInstaller, readModule } from './client.mjs?v=ack1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
@@ -596,7 +596,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=apps53';
+import { setupFirmware } from './firmware.mjs?v=aprsicon1';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=ready()?profile.version:null;
