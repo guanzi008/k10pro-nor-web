@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parent
 plugins=root.parent/'plugins'
 apps={
     'aisrx': ('AIS RX',['aisrx','ais-report']),
-    'lbj-rx': ('LBJ RX',['lbj-rx','lbj-live','lbj-report','lbj-raw','lbj-old','lbj-pause']),
+    'lbj-rx': ('LBJ RX',['lbj-rx','lbj-live','lbj-report','lbj-weak','lbj-raw','lbj-old','lbj-pause']),
 }
 key=sys.argv[1] if len(sys.argv)>1 else 'aisrx'
 title,shots=apps[key]
