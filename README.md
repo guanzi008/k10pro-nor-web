@@ -37,7 +37,7 @@
 
 ## 新增接收与发送应用
 
-[LBJ RX](https://guanzi008.github.io/k10pro-nor-web/#lbj-rx) 提供录波码字回放的屏幕示例，未验证实际空中接收。不能用于安全预警。[传呼发送](https://guanzi008.github.io/k10pro-nor-web/#pocsagtx) 与 [传呼接收](https://guanzi008.github.io/k10pro-nor-web/#pocsagrx) 是两个独立插件。手台使用 1200 波特。中文为 SO/SI 切换的去高位 GB2312，需对端支持。
+[LBJ RX](https://guanzi008.github.io/k10pro-nor-web/#lbj-rx) 支持中文连续监听。按 MENU 开始或暂停，EXIT 返回原信道。30 秒无更新只标记旧报。使用插件仓库的 `build.py`、`build_ais49.py` 构建两个安装包，在固件仓库用 `test_lbj.py` 分别回放 main 和 main49 后，运行 `python3 sync_ais.py lbj-rx` 同步预览和目录。未验证实际空中接收。不能用于安全预警。[传呼发送](https://guanzi008.github.io/k10pro-nor-web/#pocsagtx) 与 [传呼接收](https://guanzi008.github.io/k10pro-nor-web/#pocsagrx) 是两个独立插件。手台使用 1200 波特。中文为 SO/SI 切换的去高位 GB2312，需对端支持。
 
 在“传呼发送 → 预览与用法”内可离线导出 512、1200、2400 波特的单声道基带 WAV。文件仅供解码测试，网页不会控制无线发射。执行 node test-pager.mjs 可与同级插件仓库的独立 Python 参考编码器对照码字和波形。
 
