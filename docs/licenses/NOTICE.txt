@@ -126,3 +126,6 @@ Project Nayuki's MIT license. This build uses a fixed mask.
 Doppler math: Copyright 2026 MarcBoettinger, see DOPPLER-LICENSE.txt.
 Sat FM: laurentneg, Apache 2.0. SMS and MDC codecs: Olafi / losehu, Apache 2.0.
 The new minigames have independent graphics and layouts. They are not Olafi .app files.
+AIS RX: Copyright 2026 Armel F4HWN, Apache 2.0. Adapted from Olafi
+App/apps/aisrx for stock 8.01.49 and 8.01.53, with a new ADC capture loop,
+bounded dynamic report decoder, history and display.

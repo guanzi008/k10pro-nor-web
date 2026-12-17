@@ -20,6 +20,16 @@ export default [
     "sha": "a17bd4d82885aecac9907ae782bbce38df9f2727ee1f1b28a7748837a1699091"
   },
   {
+    "id": "aisrx",
+    "category": "接收",
+    "name": "AIS 船舶接收",
+    "title": "AIS RX",
+    "desc": "实验接收 AIS 1（161.975 MHz）或 AIS 2（162.025 MHz）。显示 MMSI、经纬度、对地航速、航迹向及报文距今秒数，保留最近 8 艘。",
+    "keys": "1、2 选信道，MENU 开始或暂停接收。暂停后上下翻阅，0 清空记录，切换信道清空列表。EXIT 返回原信道。支持报文 1、2、3、18、19，仅做仿真验证，不能用于导航或避碰。",
+    "bytes": 3196,
+    "sha": "a3298d67a7ea84c48576f0ad2932a6ace35587e29fed944580b8e2016c7950ea"
+  },
+  {
     "id": "lbj-rx",
     "category": "接收",
     "name": "LBJ RX",

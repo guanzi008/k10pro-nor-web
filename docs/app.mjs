@@ -1,13 +1,14 @@
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=apps53';
-import history49 from './catalog.mjs?v=gpsinfo1';
-import latest53 from './8.01.53/catalog.mjs?v=multi53';
+import history49 from './catalog.mjs?v=ais1';
+import latest53 from './8.01.53/catalog.mjs?v=ais1';
 import { AppInstaller, readModule } from './client.mjs?v=ack1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
 const $=id=>document.getElementById(id);
 const icons={
+  aisrx:'M3 15l9-4 9 4-3 5H6z M6 13V7h12v6 M12 7V2 M8 4h8 M2 22h20',
   gpsinfo:'M12 1v4 M12 19v4 M1 12h4 M19 12h4 M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16 M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6',
   ovital:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   pocsagrx:'M3 7h18v13H3z M6 10h12v4H6z M7 17h2 M15 17h2 M5 7V3',
@@ -166,7 +167,7 @@ function download(app){
 function preview(key,label){
   const figure=node('figure','','lcd');
   const img=node('img','');
-  img.src=(key.startsWith('old-')?'./':profile.prefix)+'lcd/'+key+'.png?v=multi53';
+  img.src=(key.startsWith('old-')?'./':profile.prefix)+'lcd/'+key+'.png?v=ais1';
   img.alt=label;
   figure.append(img,node('figcaption',label));
   return figure;
@@ -181,6 +182,7 @@ function compare(){
 }
 $('lcd-review').onclick=compare;
 const screenSets = {
+  aisrx:[['aisrx','选择信道'],['ais-report','船舶位置示例']],
   gpsinfo:[['gpsinfo','时间与坐标'],['gps-stats','卫星与速度'],['gps-search','搜星中'],['gps-off','未开启']],
   ovital:[['ovital','等待连接'],['ov-kiss','APRS 台站'],['ov-gps','本机定位'],['ov-test','只收测试'],['ov-disabled','接收未开']],
   pocsagtx:[['bp-start','传呼号'],['bp-tune','独立选频'],['bp-freq','频率输入'],['bp-address','号码输入'],['bp-digits','数字编辑'],
