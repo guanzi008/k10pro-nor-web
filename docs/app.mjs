@@ -188,7 +188,7 @@ const screenSets = {
   'lbj-rx':[['lbj-rx','待机'],['lbj-live','监听中'],['lbj-report','基础报文'],['lbj-paired','完整车次'],['lbj-detail','机车线路'],['lbj-position','列车位置'],['lbj-time','广播时间'],['lbj-range','距离方位'],['lbj-codes','原始编号'],['lbj-alone','未配对'],['lbj-weak','双位纠错'],['lbj-raw','数字原文'],['lbj-old','旧报'],['lbj-pause','已暂停']],
   aisrx:[['aisrx','选择信道'],['ais-report','船舶位置示例']],
   gpsinfo:[['gpsinfo','时间与坐标'],['gps-stats','卫星与速度'],['gps-search','搜星中'],['gps-off','未开启']],
-  ovital:[['ovital','等待连接'],['ov-kiss','APRS 台站'],['ov-gps','本机定位'],['ov-test','只收测试'],['ov-disabled','接收未开']],
+  ovital:[['ovital','模式选择'],['ble-stock','原厂 APRS'],['ble-kiss','APRS KISS'],['ble-gps','GPS 直通'],['ble-stats','运行状态']],
   pocsagtx:[['bp-start','传呼号'],['bp-tune','独立选频'],['bp-freq','频率输入'],['bp-address','号码输入'],['bp-digits','数字编辑'],
     ['bp-review','发送预览'],['bp-confirm','授权确认'],['bp-refused','发射受限'],
     ['bp-timeout','发射超时'],['bp-complete','发射完成']],
