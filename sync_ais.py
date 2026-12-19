@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parent
 plugins=root.parent/'plugins'
 apps={
     'aisrx': ('AIS RX',['aisrx','ais-report']),
-    'lbj-rx': ('LBJ RX',['lbj-rx','lbj-live','lbj-report','lbj-weak','lbj-raw','lbj-old','lbj-pause']),
+    'lbj-rx': ('LBJ RX',['lbj-rx','lbj-live','lbj-report','lbj-weak','lbj-raw','lbj-old','lbj-pause','lbj-paired','lbj-detail','lbj-position','lbj-time','lbj-range','lbj-codes','lbj-alone']),
 }
 key=sys.argv[1] if len(sys.argv)>1 else 'aisrx'
 title,shots=apps[key]
@@ -26,3 +26,15 @@ for prefix,src,abi in [('8.01.53',plugins/f'host/examples/{key}.k10app',2),('',p
     for stem in shots:
         shot=root.parent/'firmware/build'/('main' if abi==2 else 'main49')/(stem+'.png')
         if shot.exists():shutil.copyfile(shot,folder/'lcd'/shot.name)
+
+if key=='lbj-rx':
+    import csv
+    data_root=plugins/'data/lbj'
+    def csvrows(name):
+        with (data_root/name).open(encoding='utf8') as f:
+            return list(csv.reader(f))
+    types=dict(csvrows('loco_type_info.csv'))
+    rows=[[r[0],int(r[1]),int(r[2]),r[3]] for r in csvrows('loco_info.csv')]
+    assert len(types)==143 and len(rows)==430
+    (root/'docs/lbj-data.json').write_text(json.dumps(dict(types=types,rows=rows),ensure_ascii=False,indent=1)+'\n')
+    shutil.copytree(data_root,root/'docs/licenses/lbj',dirs_exist_ok=True)

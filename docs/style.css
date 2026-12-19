@@ -141,3 +141,13 @@ dialog{border:none;border-radius:18px;padding:28px;width:min(92%,490px);color:in
 .bottom:has(.overwrite) .more{padding-left:0}
 .bottom .overwrite{background:#006b54;color:white}
 .bottom .overwrite:hover:not(:disabled){background:#01513f}
+
+.lbj-tools{padding:14px;background:#eef5f2;border-radius:12px;margin-top:14px}
+.lbj-tools h3{font-size:15px;margin:0 0 8px}
+.lbj-tools h3:not(:first-child){margin-top:18px}
+.lbj-tools div{display:flex;gap:6px;flex-wrap:wrap}
+.lbj-tools input{min-width:0;flex:1 1 125px;width:100%;padding:7px;border:1px solid #cfdfd9;border-radius:7px;background:white}
+.lbj-tools button{background:#006850;color:white;white-space:nowrap;font-size:14px}
+.lbj-tools output,.lbj-tools small{display:block;overflow-wrap:anywhere}
+.lbj-tools output{font-weight:600;padding:5px 0;color:#125646}
+.lbj-tools small{color:#49665f}

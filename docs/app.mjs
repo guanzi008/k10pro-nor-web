@@ -1,8 +1,9 @@
+import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=direct1';
-import history49 from './catalog.mjs?v=lbj5';
-import latest53 from './8.01.53/catalog.mjs?v=lbj5';
+import history49 from './catalog.mjs?v=lbjext1';
+import latest53 from './8.01.53/catalog.mjs?v=lbjext1';
 import { AppInstaller, readModule } from './client.mjs?v=ack1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
@@ -169,7 +170,7 @@ function download(app){
 function preview(key,label){
   const figure=node('figure','','lcd');
   const img=node('img','');
-  img.src=(key.startsWith('old-')?'./':profile.prefix)+'lcd/'+key+'.png?v=lbj4';
+  img.src=(key.startsWith('old-')?'./':profile.prefix)+'lcd/'+key+'.png?v=lbjext1';
   img.alt=label;
   figure.append(img,node('figcaption',label));
   return figure;
@@ -184,7 +185,7 @@ function compare(){
 }
 $('lcd-review').onclick=compare;
 const screenSets = {
-  'lbj-rx':[['lbj-rx','待机'],['lbj-live','监听中'],['lbj-report','收到报文'],['lbj-weak','双位纠错'],['lbj-raw','数字原文'],['lbj-old','旧报'],['lbj-pause','已暂停']],
+  'lbj-rx':[['lbj-rx','待机'],['lbj-live','监听中'],['lbj-report','基础报文'],['lbj-paired','完整车次'],['lbj-detail','机车线路'],['lbj-position','列车位置'],['lbj-time','广播时间'],['lbj-range','距离方位'],['lbj-codes','原始编号'],['lbj-alone','未配对'],['lbj-weak','双位纠错'],['lbj-raw','数字原文'],['lbj-old','旧报'],['lbj-pause','已暂停']],
   aisrx:[['aisrx','选择信道'],['ais-report','船舶位置示例']],
   gpsinfo:[['gpsinfo','时间与坐标'],['gps-stats','卫星与速度'],['gps-search','搜星中'],['gps-off','未开启']],
   ovital:[['ovital','等待连接'],['ov-kiss','APRS 台站'],['ov-gps','本机定位'],['ov-test','只收测试'],['ov-disabled','接收未开']],
@@ -239,6 +240,7 @@ function info(app){
   modal(app.name+' · '+profile.version,[app.desc,app.keys,app.title+' · '+app.bytes+' B','SHA-256 '+app.sha],'下载插件',()=>download(app));
   $('details').prepend(screenSets[app.id]?screenPreview(app):preview(app.id,'128 × 64 · 手台屏幕仿真'));
   if(app.id==='ovital')$('details').append(helperRow());
+  if(app.id==='lbj-rx')$('details').append(lbjTools());
   if(app.id==='pocsagtx')$('details').append(exportForm());
 }
 // Step 1 is the default on every page load. An already-flashed radio can
