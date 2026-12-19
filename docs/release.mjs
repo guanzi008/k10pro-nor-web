@@ -3,7 +3,7 @@ export const profiles = {
     "version": "8.01.53",
     "protocol": 6,
     "abi": 2,
-    "asset": "821c628523bba7005cd4f3b0746f83ad9c51b29d8cbd3d7d87e132e94a2f1cf2",
+    "asset": "c06c4caec90de4f115e8c945df7f6699383f69b0e56d285d09250e351def11a2",
     "bytes": 2056,
     "prefix": "./8.01.53/"
   },
@@ -25,14 +25,14 @@ export const release = {
     "version": "8.01.53"
   },
   "main": {
-    "cps": "07c4f43645cb0fb18a28b37abfab5d08c7f3eae88fa4c664a36d2205e778ecce",
-    "sha": "40120373244995b91fa706a303bf46d987d86ea2d3548976d0815955082ddb12",
+    "cps": "3f8c2beba0adda5f43921e35857243046970a91642c537c6b2791567a8cd344d",
+    "sha": "776193ce664780174691e2d836520792b8b1ccce8268c5b839f60f1d9b3dce1d",
     "size": 122624,
     "version": "8.01.53"
   },
   "mainDirect": {
-    "cps": "672cb5bc29d43405ed3e1b9a23d7ccdda0c240f77c8435c68b9e0bb41d02793a",
-    "sha": "72ac44e7fae01351418a92f1f6b9bb3d0b39b24dcf51ecc7724180bfcc9e7721",
+    "cps": "8cacffe2b67f6677a896148bc3be62508d9eb1763fff2aef272d44fff156bbf3",
+    "sha": "101cfe4f86f78db42b78fc2a32e27f2a8e1efcbfea45796a0a952d4c0370f76b",
     "size": 122624,
     "version": "8.01.53"
   },

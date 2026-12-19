@@ -2,8 +2,8 @@ import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=direct1';
-import history49 from './catalog.mjs?v=ble1';
-import latest53 from './8.01.53/catalog.mjs?v=ble1';
+import history49 from './catalog.mjs?v=lbjext1';
+import latest53 from './8.01.53/catalog.mjs?v=lbjext1';
 import { AppInstaller, readModule } from './client.mjs?v=ack1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
@@ -12,7 +12,6 @@ const icons={
   aisrx:'M3 15l9-4 9 4-3 5H6z M6 13V7h12v6 M12 7V2 M8 4h8 M2 22h20',
   gpsinfo:'M12 1v4 M12 19v4 M1 12h4 M19 12h4 M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16 M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6',
   ovital:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
-  'ble-report':'M12 2l5 4-10 8 10 8 5-4 M7 14l10-8 M12 2v20',
   pocsagrx:'M3 7h18v13H3z M6 10h12v4H6z M7 17h2 M15 17h2 M5 7V3',
   olafi_sms:'M3 4h18v13H9l-5 4v-4H3z M7 9h10 M7 12h6',
   olafi_mdc:'M2 12h3l2-8 3 16 3-12 3 8 2-4h4',
@@ -171,7 +170,7 @@ function download(app){
 function preview(key,label){
   const figure=node('figure','','lcd');
   const img=node('img','');
-  img.src=(key.startsWith('old-')?'./':profile.prefix)+'lcd/'+key+'.png?v=ble1';
+  img.src=(key.startsWith('old-')?'./':profile.prefix)+'lcd/'+key+'.png?v=lbjext1';
   img.alt=label;
   figure.append(img,node('figcaption',label));
   return figure;
@@ -190,7 +189,6 @@ const screenSets = {
   aisrx:[['aisrx','选择信道'],['ais-report','船舶位置示例']],
   gpsinfo:[['gpsinfo','时间与坐标'],['gps-stats','卫星与速度'],['gps-search','搜星中'],['gps-off','未开启']],
   ovital:[['ovital','等待连接'],['ov-kiss','APRS 台站'],['ov-gps','本机定位'],['ov-test','只收测试'],['ov-disabled','接收未开']],
-  'ble-report':[['ble-report','模式选择'],['ble-stock','原厂 APRS'],['ble-kiss','APRS KISS'],['ble-gps','GPS 直通'],['ble-stats','运行状态']],
   pocsagtx:[['bp-start','传呼号'],['bp-tune','独立选频'],['bp-freq','频率输入'],['bp-address','号码输入'],['bp-digits','数字编辑'],
     ['bp-review','发送预览'],['bp-confirm','授权确认'],['bp-refused','发射受限'],
     ['bp-timeout','发射超时'],['bp-complete','发射完成']],
