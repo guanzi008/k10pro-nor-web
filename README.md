@@ -72,3 +72,9 @@
 [查看按键和屏幕](https://guanzi008.github.io/k10pro-nor-web/?v=ais1#aisrx)。从“接收”分类安装与当前固件匹配的 AIS RX。仅支持单信道位置报告，不能用于导航或避碰。
 
 发布时在插件仓库运行 `python3 build.py` 和 `python3 build_ais49.py`，然后在网页仓库运行 `python3 sync_ais.py` 导出两个版本。固件仓库的 `test_ais.py` 将仿真截图保存到 build/main 和 build/main49，测试后再执行一次同步即可更新预览。
+
+### LBJ 资料查询
+
+在 [LBJ 预览](https://guanzi008.github.io/k10pro-nor-web/?v=lbjext1#lbj-rx) 手动输入机车型号原码与编号，或完整客运车次与日期。网页在本地匹配，不读取手台历史，不上传查询内容。机务段为历史资料，存在调拨和重复编号。型号、配属数据来自 [LBJ Console](https://github.com/undef-i/LBJ_Console/tree/2686d50ef33a1ffc35a465666d65a7f4c025bf22/app/src/main/assets)，对应 CSV 和 GPL-3.0 许可保存在 docs/licenses/lbj。用 `python3 sync_ais.py lbj-rx` 更新两版包、预览和历史配属索引。
+
+车次索引来自 [Jeremy Gao 的中国铁路 GTFS 数据，2026-12-18 版](https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261218-083251)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授权。用 `python3 lbj_routes.py output_gtfs.zip` 提取服务日期与首末站，省略站点坐标和中间停站。换版时同步修改 lbj.mjs 的来源、日期和缓存参数。数据快照不反映实时调整，未收录的车次请以铁路部门为准。测试使用 `node test-lbj.cjs 站点根地址`。
