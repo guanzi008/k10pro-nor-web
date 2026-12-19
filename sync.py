@@ -15,7 +15,7 @@ lcd.mkdir(exist_ok=True)
 screens=root.parent/'firmware/build/after'
 for shot in screens.glob('bp*.png'):
     shutil.copyfile(shot,lcd/shot.name)
-for key in ['menu-full','menu-sparse','lists','tools','graphics','pause','lbj-report','pager-review','ble-stock','ble-kiss','ble-gps','ble-stats','gps-stats','gps-search','gps-off']:
+for key in ['menu-full','menu-sparse','lists','tools','graphics','pause','lbj-report','pager-review','ov-kiss','ov-gps','ov-test','ov-disabled','ble-stock','ble-kiss','ble-gps','ble-stats','gps-stats','gps-search','gps-off']:
     shutil.copyfile(screens/(key+'.png'),lcd/(key+'.png'))
 shutil.copyfile(screens.parent/'scroll53.gif',lcd/'scroll53.gif')
 items=[]
