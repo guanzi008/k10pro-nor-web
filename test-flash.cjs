@@ -3,6 +3,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {resolve}=require('node:path');
+const {createHash}=require('node:crypto');
 const build=resolve(process.env.K10_FIRMWARE_BUILD||resolve(__dirname,'../firmware/build'));
 const stock=resolve(process.argv[2]);
 const url=process.argv[3]||'http://127.0.0.1:18194/';
@@ -28,6 +29,7 @@ function reply(cmd,payload){
  p.on('pageerror',e=>errors.push(e.message));
  let mode,seq,blocks,raw,connects,version,appProtocol=0;
  let partialApp=Buffer.alloc(0),resource,oldSector,resourcesWritten=0,eraseCount=0;
+ let updating=null;
  await p.exposeFunction('readyFrame',()=>{
    const version=Buffer.alloc(32);
    version.write(mode==='wrong'?'8.02.10':'8.01.10',16);
@@ -37,7 +39,10 @@ function reply(cmd,payload){
    let packet=Buffer.from(arr);
    if(appProtocol){
      partialApp=Buffer.concat([partialApp,packet]);
+     if(updating)updating.fragments.push(packet.length);
      if(partialApp.length<4 || partialApp.length<partialApp.readUInt16LE(2)+8)return [];
+     // A full last USB packet leaves the radio waiting for a short packet.
+     assert(packet.length<64,'Application request did not end with a short USB packet');
      packet=partialApp;
      partialApp=Buffer.alloc(0);
    }
@@ -51,6 +56,7 @@ function reply(cmd,payload){
      assert.equal(cmd,0x4b80);
      const result=Buffer.alloc(8);
      body.copy(result,0,4,8);
+     let attachment=Buffer.alloc(0);
      if(result[0]===254)result[4]=1; // prior OVK2 lacks slot inspection
      if(result[0]===40){
        assert([7,8].includes(appProtocol));
@@ -68,9 +74,33 @@ function reply(cmd,payload){
          assert.deepEqual(body.subarray(12,-2),resource.subarray(index*257,(index+1)*257));
        }
      }
+     if(updating){
+       const op=result[0],slot=result[1];
+       if(op===0 && slot===12)attachment=Buffer.from(updating.header);
+       if(op===2){
+         assert.equal(slot,12);
+         assert.equal(body.readUInt32LE(8),updating.oldChecksum);
+         assert.deepEqual(body.subarray(12,-2),Buffer.from(updating.plugin.base));
+        updating.header=Buffer.from(updating.plugin.header);
+       }
+       if(op>=4 && op<=15){
+         assert.equal(slot,12);
+         assert.equal(body.readUInt32LE(8),updating.plugin.checksum);
+         const offset=(op-4)*256;
+         const page=body.subarray(12,-2);
+         assert.deepEqual(page,Buffer.from(updating.plugin.image.subarray(offset,offset+256)));
+         page.copy(updating.sector,512+offset);
+         updating.written.push(op);
+       }
+       if(op===15){
+         assert.equal(packet.length,192);
+         assert.deepEqual(updating.fragments,[64,64,63,1]);
+       }
+       updating.fragments=[];
+     }
      result[5]=appProtocol;
      result.writeUInt16LE(16,6);
-     return reply(0x4b81,result);
+     return reply(0x4b81,Buffer.concat([result,attachment]));
    }
    if(cmd===0x2d8){
      assert.equal(body.length,22);
@@ -227,6 +257,51 @@ function reply(cmd,payload){
    await p.click('#connect'); // Disconnect the application port between profiles.
    await p.click('#back');
    console.log('resource profile',protocol,initialSector.toString(16),resourcesWritten,eraseCount);
+ }
+ const {readModule}=await import('./docs/client.mjs');
+ // Replay the released package that exposed the 192-byte request.
+ const packagePath='docs/8.01.53/examples/ble-report.k10app';
+ const fixture=require('node:child_process').execFileSync('git',['show','1627262:'+packagePath],{cwd:__dirname});
+ const plugin=readModule(fixture);
+ const fixtureSha=createHash('sha256').update(fixture).digest('hex');
+ assert.equal(plugin.image.length,2988);
+ const catalogRoute='**/8.01.53/catalog.mjs?*';
+ const pluginRoute='**/8.01.53/examples/ble-report.k10app?*';
+ await p.route(catalogRoute,async route=>{
+   const response=await route.fetch();
+   const manifest=await response.text();
+   const items=JSON.parse(manifest.trim().slice(15,-1));
+   const item=items.find(row=>row.id==='ble-report');
+   Object.assign(item,{bytes:fixture.length,sha:fixtureSha});
+   await route.fulfill({response,body:'export default '+JSON.stringify(items)+';'});
+ });
+ await p.route(pluginRoute,route=>route.fulfill({body:fixture}));
+ await p.reload();
+ for(const protocol of [7,8]){
+   appProtocol=protocol;
+   const header=Buffer.from(plugin.header);
+   const oldChecksum=(plugin.checksum^1)>>>0;
+   header.writeUInt32LE(oldChecksum,12);
+   const sector=Buffer.alloc(4096,255);
+   const settings=Buffer.from('5aa5','hex');
+   settings.copy(sector,3584);
+   updating={header,oldChecksum,plugin,sector,fragments:[],written:[]};
+   await p.evaluate(()=>window.normalMode=true);
+   await p.click('#skip');
+   await p.click('#connect');
+   await p.waitForSelector('#led.on');
+   await p.getByRole('button',{name:'已安装 1',exact:true}).click();
+   const card=p.locator('#cards .card').filter({has:p.getByRole('heading',{name:'蓝牙上报',exact:true})});
+   await card.getByRole('button',{name:'覆盖安装',exact:true}).click();
+   await p.waitForSelector('#transfer-close:visible');
+   assert.equal(await p.textContent('#transfer-stage'),'覆盖安装成功',await p.textContent('#transfer-note'));
+   assert.deepEqual(updating.written,Array.from({length:12},(_,i)=>4+i));
+   assert.deepEqual(sector.subarray(512,512+plugin.image.length),Buffer.from(plugin.image));
+   assert.deepEqual(sector.subarray(3584,3586),settings);
+   await p.click('#transfer-close');
+   await p.click('#connect');
+   await p.click('#back');
+   console.log('BLE Report overwrite on protocol',protocol,'slot 13, 13/13 blocks');
  }
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
