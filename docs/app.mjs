@@ -1,7 +1,7 @@
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=kiss-frame-boundary1';
+import {profiles} from './release.mjs?v=ble-update-resume1';
 import history49 from './catalog.mjs?v=install-copy1';
 import latest53 from './8.01.53/catalog.mjs?v=kiss-uart-pacing1';
 import { AppInstaller, readModule } from './client.mjs?v=usb-cdc-tail1';
@@ -611,7 +611,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=install-copy1';
+import { setupFirmware } from './firmware.mjs?v=ble-update-resume1';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=ready()?profile.version:null;

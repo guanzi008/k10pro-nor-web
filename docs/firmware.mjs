@@ -1,5 +1,5 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=install-copy1';
-import {release} from './release.mjs?v=kiss-frame-boundary1';
+import {identify,flash,BLOCK} from './boot.mjs?v=ble-update-resume1';
+import {release} from './release.mjs?v=ble-update-resume1';
 import {WebSerialTransport} from './protocol/transports.mjs';
 
 const $=key=>document.getElementById('fw-'+key);
@@ -22,7 +22,10 @@ function render(){
 function guard(e){e.preventDefault();e.returnValue='';}
 function target(kind){
   $('name').textContent=(kind.startsWith('main')?'安装 NOR 主固件 ':'恢复原厂中文 ')+release[kind].version+(kind==='mainDirect'?' · 数字直输版':kind==='main'?' · 标准版':'');
-  $('note').textContent=notes[kind]??notes.stock;
+  const note=notes[kind]??notes.stock;
+  $('note').textContent=kind==='main'||kind==='mainDirect'
+    ? note+' 本版修复蓝牙上报插件更新后未恢复 KISS 的问题。'
+    : note;
   $('hash').textContent=release[kind].sha;
 }
 export function setupFirmware(releaseSerial,onComplete){
