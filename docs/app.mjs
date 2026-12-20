@@ -3,7 +3,7 @@ import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=ble-nor7';
 import history49 from './catalog.mjs?v=ble1';
-import latest53 from './8.01.53/catalog.mjs?v=ble-nor7';
+import latest53 from './8.01.53/catalog.mjs?v=kiss-delivery1';
 import { AppInstaller, readModule } from './client.mjs?v=ble-nor7';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
@@ -178,7 +178,7 @@ function download(app){
 function preview(key,label){
   const figure=node('figure','','lcd');
   const img=node('img','');
-  img.src=(key.startsWith('old-')?'./':profile.prefix)+'lcd/'+key+'.png?v=ble1';
+  img.src=(key.startsWith('old-')?'./':profile.prefix)+'lcd/'+key+'.png?v=kiss-delivery1';
   img.alt=label;
   figure.append(img,node('figcaption',label));
   return figure;
