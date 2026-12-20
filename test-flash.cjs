@@ -58,16 +58,16 @@ function reply(cmd,payload){
      body.copy(result,0,4,8);
      let attachment=Buffer.alloc(0);
      if(result[0]===254)result[4]=1; // prior OVK2 lacks slot inspection
-     const eraseOp=appProtocol===9?48:40;
+     const eraseOp=appProtocol>=9?48:40;
      if(result[0]===eraseOp){
-       assert([7,8,9].includes(appProtocol));
+       assert([7,8,9,10].includes(appProtocol));
        assert.equal(body.readUInt32LE(8),0x4e500304);
        const expected=body.readUInt32LE(12);
        assert.notEqual(expected,0);
        if(expected!==oldSector)result[4]=4;
        else {oldSector=0;eraseCount++;}
      }
-     if(result[0]>=32 && result[0]<(appProtocol===9?48:40)){
+     if(result[0]>=32 && result[0]<eraseOp){
        const index=result[0]-32;
        if(oldSector)result[4]=3;
        else{
@@ -236,11 +236,14 @@ function reply(cmd,payload){
  const {profiles}=await import('./docs/release.mjs');
  const mainSector=Buffer.alloc(4096,255);
  readFileSync(resolve(__dirname,'docs/resources',profiles.main.asset+'.bin')).copy(mainSector);
+ const previousSector=Buffer.alloc(4096,255);
+ readFileSync(resolve(__dirname,'docs/resources',profiles.main53Protocol9.asset+'.bin')).copy(previousSector);
  const {appHash,readModule}=await import('./docs/client.mjs');
  for(const [protocol,initialSector,accepted] of [
    [6,0,true],[7,0,true],[8,0x12345678,false],[8,0x512f3236,true],[8,0xf831e67c,true],
    [7,appHash(mainSector),true],[8,appHash(mainSector),true],
-   [9,0,true],[9,0x9f49f8fc,true],[9,0x12345678,false],
+   [9,0,true],[9,0x9f49f8fc,true],[9,appHash(mainSector),true],[9,0x12345678,false],
+   [10,0,true],[10,appHash(previousSector),true],[10,0x12345678,false],
  ]){
    appProtocol=protocol;oldSector=initialSector;resourcesWritten=eraseCount=0;
    const profile=Object.values(profiles).find(item=>item.protocol===protocol);
@@ -287,7 +290,7 @@ function reply(cmd,payload){
  await p.route(pluginRoute,route=>route.fulfill({body:fixture}));
  await p.reload();
  for(const [protocol,plugin,shortTail] of [
-   [7,previous,true],[8,previous,true],[7,current,false],[8,current,false],[9,current,false],
+   [7,previous,true],[8,previous,true],[7,current,false],[8,current,false],[9,current,false],[10,current,false],
  ]){
    if(plugin===current && protocol===7){
      await p.unroute(catalogRoute);
