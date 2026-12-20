@@ -10,6 +10,16 @@ export default [
     "sha": "6a8ff78a5c9f77d70b0fb6756ddef5b7573e24f3fd289e308e77a5dd025d5d40"
   },
   {
+    "id": "ble-report",
+    "category": "工具",
+    "name": "蓝牙上报",
+    "title": "BLE Report",
+    "desc": "通用蓝牙数据源，可选原厂 APRS、APRS KISS 或 GPS 直通。设置随插件槽保存，退出页面后自动运行。",
+    "keys": "按 1、2、3 选择模式，MENU 保存，EXIT 返回。删除插件或设置损坏时恢复原厂 APRS。奥维使用 KISS 时可查看台站，使用 GPS 直通可分享本机位置。",
+    "bytes": 3156,
+    "sha": "b4ed472e943dec508c18e7e6cff53c4cab309dc21b3b2cf92198508e3c0af979"
+  },
+  {
     "id": "gpsinfo",
     "category": "工具",
     "name": "GPS 信息",

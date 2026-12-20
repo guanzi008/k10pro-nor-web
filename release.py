@@ -1,16 +1,23 @@
 """Generate the pinned Pages release from the verified sibling firmware build."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 
 root = Path(__file__).resolve().parent
-sys.path.insert(0, str(root.parent / 'firmware'))
+sys.path.insert(0, os.environ.get('K10_FIRMWARE_ROOT', str(root.parent / 'firmware')))
 from stock import SHA, OUT
 from tools.fwtool import XOR_TABLE, unpack_firmware
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+def sector_fingerprint(data):
+    value = 0x811c9dc5
+    for byte in data.ljust(4096, b'\xff'):
+        value = ((value ^ byte) * 0x01000193) & 0xffffffff
+    return value
 
 base = (OUT/'stock.raw').read_bytes()
 stock = Path(sys.argv[1]).read_bytes()
@@ -42,8 +49,13 @@ resources.mkdir(exist_ok=True)
 system=(OUT/'system.bin').read_bytes()
 assert system.startswith(icons) and len(system)%257==0 and len(system)<=4096
 (resources/(digest(system)+'.bin')).write_bytes(system)
+legacy53 = 'c06c4caec90de4f115e8c945df7f6699383f69b0e56d285d09250e351def11a2'
+previous53 = (resources/(legacy53+'.bin')).read_bytes()
+assert digest(previous53) == legacy53
 profiles={
- 'main':dict(version='8.01.53',protocol=6,abi=2,asset=digest(system),bytes=len(system),prefix='./8.01.53/'),
+ 'main':dict(version='8.01.53',protocol=7,abi=2,asset=digest(system),bytes=len(system),prefix='./8.01.53/',
+             previousSectors=[sector_fingerprint(previous53), 0xf831e67c]),
+ 'main53Legacy':dict(version='8.01.53',protocol=6,abi=2,asset=legacy53,bytes=len(previous53),prefix='./8.01.53/'),
  'main49':dict(version='8.01.49',protocol=4,abi=1,asset=digest(icons),bytes=len(icons),prefix='./')
 }
 with (root/'docs'/'release.mjs').open('w') as f:
