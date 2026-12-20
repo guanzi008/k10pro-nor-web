@@ -58,16 +58,21 @@ assert digest(prior_system) == prior53
 protocol8_asset = 'ee7d118463261f56ab9b7067150a5d70d2afb66092ba6b63bf4a346519a69a82'
 protocol8_system = (resources/(protocol8_asset+'.bin')).read_bytes()
 assert digest(protocol8_system) == protocol8_asset
+protocol9_asset = 'c86ce58aca55d4bf71eaefce666a55c7f88b9a3cedbb4d59d3c2142515e9b44e'
+protocol9_system = (resources/(protocol9_asset+'.bin')).read_bytes()
+assert digest(protocol9_system) == protocol9_asset
+historical_sectors = [sector_fingerprint(pack) for pack in (protocol9_system, protocol8_system, prior_system, previous53)]
+historical_sectors.append(0xf831e67c)
+current_sector = sector_fingerprint(system)
 profiles={
- 'main':dict(version='8.01.53',protocol=9,abi=2,asset=digest(system),bytes=len(system),prefix='./8.01.53/',
-             previousSectors=[sector_fingerprint(protocol8_system), sector_fingerprint(prior_system),
-                              sector_fingerprint(previous53), 0xf831e67c]),
+ 'main':dict(version='8.01.53',protocol=10,abi=2,asset=digest(system),bytes=len(system),prefix='./8.01.53/',
+             previousSectors=historical_sectors),
+ 'main53Protocol9':dict(version='8.01.53',protocol=9,abi=2,asset=protocol9_asset,bytes=len(protocol9_system),prefix='./8.01.53/',
+                        previousSectors=[current_sector,*historical_sectors[1:]]),
  'main53Protocol8':dict(version='8.01.53',protocol=8,abi=2,asset=protocol8_asset,bytes=len(protocol8_system),prefix='./8.01.53/',
-                        previousSectors=[sector_fingerprint(system), sector_fingerprint(prior_system),
-                                         sector_fingerprint(previous53), 0xf831e67c]),
+                        previousSectors=[current_sector,historical_sectors[0],*historical_sectors[2:]]),
  'main53Protocol7':dict(version='8.01.53',protocol=7,abi=2,asset=prior53,bytes=len(prior_system),prefix='./8.01.53/',
-                        previousSectors=[sector_fingerprint(system), sector_fingerprint(protocol8_system),
-                                         sector_fingerprint(previous53), 0xf831e67c]),
+                        previousSectors=[current_sector,*historical_sectors[:2],*historical_sectors[3:]]),
  'main53Legacy':dict(version='8.01.53',protocol=6,abi=2,asset=legacy53,bytes=len(previous53),prefix='./8.01.53/'),
  'main49':dict(version='8.01.49',protocol=4,abi=1,asset=digest(icons),bytes=len(icons),prefix='./')
 }

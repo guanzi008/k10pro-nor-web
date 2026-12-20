@@ -1,5 +1,5 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=firmware-kiss1';
-import {release} from './release.mjs?v=firmware-kiss1';
+import {identify,flash,BLOCK} from './boot.mjs?v=kiss-148';
+import {release} from './release.mjs?v=kiss-148';
 import {WebSerialTransport} from './protocol/transports.mjs';
 
 const $=key=>document.getElementById('fw-'+key);
@@ -24,7 +24,7 @@ function target(kind){
   $('name').textContent=(kind.startsWith('main')?'安装 NOR 主固件 ':'恢复原厂中文 ')+release[kind].version+(kind==='mainDirect'?' · 数字直输版':kind==='main'?' · 标准版':'');
   const note=notes[kind]??notes.stock;
   $('note').textContent=kind==='main'||kind==='mainDirect'
-    ? note+' KISS 由主固件运行库发送，升级后请写入配套 NOR 资源。'
+    ? note+' 148 字节以内的 KISS 帧一次发送，升级后请写入配套 NOR 资源。'
     : note;
   $('hash').textContent=release[kind].sha;
 }
