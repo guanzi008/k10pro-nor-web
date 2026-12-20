@@ -15,9 +15,9 @@ export default [
     "name": "蓝牙上报",
     "title": "BLE Report",
     "desc": "通用蓝牙数据源，可选原厂 APRS、APRS KISS 或 GPS 直通。设置随插件槽保存，退出页面后自动运行。",
-    "keys": "按 1、2、3 选择模式，MENU 保存，EXIT 返回。KISS 模式按 0 查看取帧、交串口及过滤计数。本次更新放慢了 KISS 分段内的发送速度，同槽覆盖可保留设置。",
-    "bytes": 3340,
-    "sha": "ce22b6945334da456ebac6099a86fcc4eb90679c8413d927b77b1dc0c6f398a5"
+    "keys": "按 1、2、3 选择模式，MENU 保存，EXIT 返回。KISS 模式按 0 查看取帧、交串口及过滤计数。新版 KISS 每批连续发送最多 16 字节，同槽更新保留设置。",
+    "bytes": 3248,
+    "sha": "1a52353c567275cee6479ec221ac962287f3d2c7b91b38ba25e767314cfb20df"
   },
   {
     "id": "gpsinfo",
