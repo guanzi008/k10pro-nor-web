@@ -53,7 +53,7 @@ function reply(cmd,payload){
      body.copy(result,0,4,8);
      if(result[0]===254)result[4]=1; // prior OVK2 lacks slot inspection
      if(result[0]===40){
-       assert.equal(appProtocol,7);
+       assert([7,8].includes(appProtocol));
        assert.equal(body.readUInt32LE(8),0x4e500304);
        const expected=body.readUInt32LE(12);
        assert.notEqual(expected,0);
@@ -196,20 +196,22 @@ function reply(cmd,payload){
    await p.click('#fw-close');
  }
  const {profiles}=await import('./docs/release.mjs');
- for(const [protocol,initialSector,accepted] of [[6,0,true],[7,0x12345678,false],[7,0xf831e67c,true]]){
+ for(const [protocol,initialSector,accepted] of [
+   [6,0,true],[7,0,true],[8,0x12345678,false],[8,0x512f3236,true],[8,0xf831e67c,true],
+ ]){
    appProtocol=protocol;oldSector=initialSector;resourcesWritten=eraseCount=0;
-   if(protocol===6)resource=readFileSync(resolve(__dirname,'docs/resources',profiles.main53Legacy.asset+'.bin'));
-   else resource=readFileSync(resolve(__dirname,'docs/resources',profiles.main.asset+'.bin'));
+   const profile=Object.values(profiles).find(item=>item.protocol===protocol);
+   resource=readFileSync(resolve(__dirname,'docs/resources',profile.asset+'.bin'));
    await p.evaluate(()=>window.normalMode=true);
    await p.click('#skip');
    await p.click('#connect');
    await p.waitForSelector('#led.on');
-   assert.equal(await p.getByRole('heading',{name:'蓝牙上报',exact:true}).count(),protocol===7?1:0);
+   assert.equal(await p.getByRole('heading',{name:'蓝牙上报',exact:true}).count(),protocol>=7?1:0);
    await p.click('#nor-icons');
    if(accepted){
      await p.waitForFunction(()=>document.querySelector('#nor-status').textContent.includes('核对完成'));
      assert.equal(resourcesWritten,8);
-     assert.equal(eraseCount,protocol===7?1:0);
+     assert.equal(eraseCount,initialSector?1:0);
    }else{
      await p.waitForFunction(()=>document.querySelector('#heading').textContent==='操作未完成');
      assert.equal(resourcesWritten,0);
