@@ -1,5 +1,5 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=ble-nor7';
-import {release} from './release.mjs?v=ble-nor7';
+import {identify,flash,BLOCK} from './boot.mjs?v=kiss-frame-boundary1';
+import {release} from './release.mjs?v=kiss-frame-boundary1';
 import {WebSerialTransport} from './protocol/transports.mjs';
 
 const $=key=>document.getElementById('fw-'+key);

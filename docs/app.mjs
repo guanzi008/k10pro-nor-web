@@ -1,10 +1,10 @@
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=ble-nor7';
+import {profiles} from './release.mjs?v=kiss-frame-boundary1';
 import history49 from './catalog.mjs?v=ble1';
-import latest53 from './8.01.53/catalog.mjs?v=kiss-resume1';
-import { AppInstaller, readModule } from './client.mjs?v=ble-nor7';
+import latest53 from './8.01.53/catalog.mjs?v=kiss-frame-boundary1';
+import { AppInstaller, readModule } from './client.mjs?v=kiss-frame-boundary1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
 const $=id=>document.getElementById(id);
@@ -27,7 +27,7 @@ const icons={
 };
 const styles={发送:['#a24a18','#ffebdf','radio'],接收:['#006850','#def4e9','radio'],工具:['#375ab0','#eaf0ff','clock'],系统:['#465a64','#edf0f2','chip'],图形:['#74489a','#f2eafa','cube3d'],游戏:['#995217','#fff0de','game']};
 let transport,installer,slots=[],filter='全部',busy=false;
-const catalogs={main:latest53,main53Legacy:latest53.filter(app=>app.id!=='ble-report'),main49:history49};
+const catalogs={main:latest53,main53Protocol7:latest53,main53Legacy:latest53.filter(app=>app.id!=='ble-report'),main49:history49};
 let profile=profiles.main,catalog=latest53;
 const profileKey=kind=>kind==='mainDirect'?'main':kind;
 function selectCatalog(kind){
@@ -508,7 +508,7 @@ function render(){
 }
 function confirmClear(){
   const client=installer;
-  if(!ready() || ![6,7].includes(client.version) || !client.inventory){
+  if(!ready() || ![6,7,8].includes(client.version) || !client.inventory){
     return modal('请先更新主固件',['请更新到最新的 8.01.53 OVK2 后重新连接。']);
   }
   modal('清空 NOR 上半区？',[
@@ -611,7 +611,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=ble-nor7';
+import { setupFirmware } from './firmware.mjs?v=kiss-frame-boundary1';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=ready()?profile.version:null;

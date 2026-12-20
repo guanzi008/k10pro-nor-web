@@ -52,9 +52,14 @@ assert system.startswith(icons) and len(system)%257==0 and len(system)<=4096
 legacy53 = 'c06c4caec90de4f115e8c945df7f6699383f69b0e56d285d09250e351def11a2'
 previous53 = (resources/(legacy53+'.bin')).read_bytes()
 assert digest(previous53) == legacy53
+prior53 = '3cd3e2ed1d61a1ed1b06576c529cce1041a4149c3f48b229db09f2aab07d422a'
+prior_system = (resources/(prior53+'.bin')).read_bytes()
+assert digest(prior_system) == prior53
 profiles={
- 'main':dict(version='8.01.53',protocol=7,abi=2,asset=digest(system),bytes=len(system),prefix='./8.01.53/',
-             previousSectors=[sector_fingerprint(previous53), 0xf831e67c]),
+ 'main':dict(version='8.01.53',protocol=8,abi=2,asset=digest(system),bytes=len(system),prefix='./8.01.53/',
+             previousSectors=[sector_fingerprint(prior_system), sector_fingerprint(previous53), 0xf831e67c]),
+ 'main53Protocol7':dict(version='8.01.53',protocol=7,abi=2,asset=prior53,bytes=len(prior_system),prefix='./8.01.53/',
+                        previousSectors=[sector_fingerprint(system), sector_fingerprint(previous53), 0xf831e67c]),
  'main53Legacy':dict(version='8.01.53',protocol=6,abi=2,asset=legacy53,bytes=len(previous53),prefix='./8.01.53/'),
  'main49':dict(version='8.01.49',protocol=4,abi=1,asset=digest(icons),bytes=len(icons),prefix='./')
 }
