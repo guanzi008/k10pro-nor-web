@@ -81,7 +81,8 @@ function reply(cmd,payload){
          assert.equal(slot,12);
          assert.equal(body.readUInt32LE(8),updating.oldChecksum);
          assert.deepEqual(body.subarray(12,-2),Buffer.from(updating.plugin.base));
-        updating.header=Buffer.from(updating.plugin.header);
+         Buffer.from(updating.plugin.base).copy(updating.sector);
+         updating.header=Buffer.from(updating.plugin.header);
        }
        if(op>=4 && op<=15){
          assert.equal(slot,12);
@@ -92,7 +93,7 @@ function reply(cmd,payload){
          page.copy(updating.sector,512+offset);
          updating.written.push(op);
        }
-       if(op===15){
+       if(op===15 && updating.shortTail){
          assert.equal(packet.length,192);
          assert.deepEqual(updating.fragments,[64,64,63,1]);
        }
@@ -262,9 +263,11 @@ function reply(cmd,payload){
  // Replay the released package that exposed the 192-byte request.
  const packagePath='docs/8.01.53/examples/ble-report.k10app';
  const fixture=require('node:child_process').execFileSync('git',['show','1627262:'+packagePath],{cwd:__dirname});
- const plugin=readModule(fixture);
+ const previous=readModule(fixture);
  const fixtureSha=createHash('sha256').update(fixture).digest('hex');
- assert.equal(plugin.image.length,2988);
+ assert.equal(previous.image.length,2988);
+ const current=readModule(readFileSync(resolve(__dirname,packagePath)));
+ assert.notEqual(current.checksum,previous.checksum);
  const catalogRoute='**/8.01.53/catalog.mjs?*';
  const pluginRoute='**/8.01.53/examples/ble-report.k10app?*';
  await p.route(catalogRoute,async route=>{
@@ -273,19 +276,30 @@ function reply(cmd,payload){
    const items=JSON.parse(manifest.trim().slice(15,-1));
    const item=items.find(row=>row.id==='ble-report');
    Object.assign(item,{bytes:fixture.length,sha:fixtureSha});
-   await route.fulfill({response,body:'export default '+JSON.stringify(items)+';'});
+   await route.fulfill({response,headers:{...response.headers(),'cache-control':'no-store'},
+     body:'export default '+JSON.stringify(items)+';'});
  });
  await p.route(pluginRoute,route=>route.fulfill({body:fixture}));
  await p.reload();
- for(const protocol of [7,8]){
+ for(const [protocol,plugin,shortTail] of [
+   [7,previous,true],[8,previous,true],[7,current,false],[8,current,false],
+ ]){
+   if(plugin===current && protocol===7){
+     await p.unroute(catalogRoute);
+     await p.unroute(pluginRoute);
+     await p.reload();
+   }
    appProtocol=protocol;
-   const header=Buffer.from(plugin.header);
-   const oldChecksum=(plugin.checksum^1)>>>0;
+   const header=Buffer.from(previous.header);
+   const oldChecksum=shortTail?(previous.checksum^1)>>>0:previous.checksum;
    header.writeUInt32LE(oldChecksum,12);
    const sector=Buffer.alloc(4096,255);
+   Buffer.from(previous.base).copy(sector);
+   header.copy(sector);
+   Buffer.from(previous.image).copy(sector,512);
    const settings=Buffer.from('5aa5','hex');
    settings.copy(sector,3584);
-   updating={header,oldChecksum,plugin,sector,fragments:[],written:[]};
+   updating={header,oldChecksum,plugin,sector,shortTail,fragments:[],written:[]};
    await p.evaluate(()=>window.normalMode=true);
    await p.click('#skip');
    await p.click('#connect');
@@ -295,13 +309,16 @@ function reply(cmd,payload){
    await card.getByRole('button',{name:'覆盖安装',exact:true}).click();
    await p.waitForSelector('#transfer-close:visible');
    assert.equal(await p.textContent('#transfer-stage'),'覆盖安装成功',await p.textContent('#transfer-note'));
-   assert.deepEqual(updating.written,Array.from({length:12},(_,i)=>4+i));
+   const pages=Math.ceil(plugin.image.length/256);
+   assert.deepEqual(updating.written,Array.from({length:pages},(_,i)=>4+i));
+   assert.deepEqual(sector.subarray(0,plugin.base.length),Buffer.from(plugin.base));
    assert.deepEqual(sector.subarray(512,512+plugin.image.length),Buffer.from(plugin.image));
-   assert.deepEqual(sector.subarray(3584,3586),settings);
+   assert.deepEqual(sector.subarray(3584),Buffer.concat([settings,Buffer.alloc(510,255)]));
    await p.click('#transfer-close');
    await p.click('#connect');
    await p.click('#back');
-   console.log('BLE Report overwrite on protocol',protocol,'slot 13, 13/13 blocks');
+   console.log('BLE Report overwrite on protocol',protocol,'slot 13,',pages+1,'blocks',
+     shortTail?'archived 192-byte request':'current package');
  }
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
