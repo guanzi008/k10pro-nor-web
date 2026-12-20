@@ -7,6 +7,7 @@ const options = {wireMode: 'xor', responseChecksum: 'placeholder'};
 const errors = ['成功', '应用格式或校验不符', '应用写入暂不可用，请松开 PTT 并退出正在运行的应用',
   '目标槽位有其他数据', '目标槽内容已变动，请刷新', 'NOR 写入或读回失败', '需要 4 MiB NOR'];
 const view = data => new DataView(data.buffer, data.byteOffset, data.byteLength);
+const upperErase = version => version === 9 ? 48 : 40;
 export function appHash(data) {
   let hash = 0x811c9dc5;
   for (const byte of data) hash = Math.imul(hash ^ byte, 0x01000193);
@@ -116,7 +117,7 @@ export class AppInstaller {
         const reply=packet.payload;
         if(packet.command!==response || reply.length<8 || reply[0]!==operation ||
            reply[1]!==slot || view(reply).getUint16(2,true)!==sequence)continue;
-        if(![4,6,7,8].includes(reply[5]) || view(reply).getUint16(6,true)!==16)
+        if(![4,6,7,8,9].includes(reply[5]) || view(reply).getUint16(6,true)!==16)
           throw Error('手台应用协议版本不匹配');
         if(this.version!=null && this.version!==reply[5])throw Error('固件版本变动，请重新连接');
         this.version=reply[5];
@@ -126,7 +127,7 @@ export class AppInstaller {
           if(err.status===3 && operation>=1 && operation<=31)this.conflicts.add(slot);
           throw err;
         }
-        if(this.transport.kind==='serial' && operation>=1 && operation<=39)await wait(20);
+        if(this.transport.kind==='serial' && operation>=1 && operation<upperErase(this.version))await wait(20);
         return reply.slice(8);
       }
       if(Date.now()>=deadline)throw Object.assign(Error('等待手台回执超时'),{code:'ACK_TIMEOUT'});
@@ -142,7 +143,7 @@ export class AppInstaller {
       // The ARM handler checks the expected slot hash before every page.
       // Never replay delete or erase, and never repeat a pending port write.
       const canRetry=operation===0 || operation===254 || operation===255 ||
-        (operation>=1 && operation<=39 && operation!==3);
+        (operation>=1 && operation<upperErase(this.version) && operation!==3);
       for(let attempt=0;;){
         try{
           if(checking){
@@ -198,7 +199,7 @@ export class AppInstaller {
   }
 
   async inspectAll(){
-    if(![6,7,8].includes(this.version))return null;
+    if(![6,7,8,9].includes(this.version))return null;
     const info=[];
     for(let i=0;i<16;i++){
       try{info.push(await this.inspect(i));}
@@ -224,7 +225,7 @@ export class AppInstaller {
   }
 
   checkVersion(module){
-    if(module.abi!==({4:1,6:2,7:2,8:2})[this.version]) throw Error("插件与已连接的固件版本不匹配，请从对应目录重新下载");
+    if(module.abi!==({4:1,6:2,7:2,8:2,9:2})[this.version]) throw Error("插件与已连接的固件版本不匹配，请从对应目录重新下载");
   }
 
   async installAutomatic(module, slots) {
@@ -253,7 +254,7 @@ export class AppInstaller {
 
   async writeRecord(slot, checked, previous, progress) {
     this.checkVersion(checked);
-    if(checked.name==='BLE Report' && this.version!==7 && this.version!==8)throw Error('蓝牙上报需要新版 8.01.53 主固件');
+    if(checked.name==='BLE Report' && ![7,8,9].includes(this.version))throw Error('蓝牙上报需要新版 8.01.53 主固件');
     // One record plus the extended pages. Count only acknowledged writes.
     const total = 1 + Math.ceil((checked.image?.length ?? 0) / 256);
     let confirmed = 0;
@@ -286,20 +287,20 @@ export class AppInstaller {
   // The device validates the fixed tag and 9-bit index, checks its JEDEC
   // geometry, then reads back the complete sector. No raw addresses on wire.
   async clearUpper(progress,signal) {
-    if(![6,7,8].includes(this.version) || !this.inventory)throw Error('当前固件不支持清空');
+    if(![6,7,8,9].includes(this.version) || !this.inventory)throw Error('当前固件不支持清空');
     const last=0x104; // 0x304000: keep the active UI until the last step
     for(let step=0;step<512;step++){
       if(signal?.aborted)throw Error('已停止');
       const i=step===511?last:step>=last?step+1:step;
       const payload=new Uint8Array(this.version>=7?8:4);
       view(payload).setUint32(0,0x4e500200+i,true);
-      await this.command(40,0,payload);
+      await this.command(upperErase(this.version),0,payload);
       progress(step+1,512);
     }
   }
 
   async migrateSystemResources(fingerprints) {
-    if((this.version!==7 && this.version!==8) || !fingerprints?.length)return false;
+    if(![7,8,9].includes(this.version) || !fingerprints?.length)return false;
     const payload=new Uint8Array(8);
     const fields=view(payload);
     fields.setUint32(0,0x4e500304,true);
@@ -308,7 +309,7 @@ export class AppInstaller {
         throw Error('旧资源校验值无效');
       fields.setUint32(4,fingerprint,true);
       try{
-        await this.command(40,0,payload);
+        await this.command(upperErase(this.version),0,payload);
         return true;
       }catch(error){
         if(error.status!==4)throw error;
