@@ -1,14 +1,14 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=kiss-frame-boundary1';
+import {identify,flash,BLOCK} from './boot.mjs?v=install-copy1';
 import {release} from './release.mjs?v=kiss-frame-boundary1';
 import {WebSerialTransport} from './protocol/transports.mjs';
 
 const $=key=>document.getElementById('fw-'+key);
 const dialog=document.getElementById('flasher');
 const notes={
-  mainDirect:'主屏短按数字直接输入，按 # 再按数字调用快捷键。正常开机后连接并写入本版 NOR 资源，保留现有插件槽。',
-  main:'标准版按 # 再按数字输入。正常开机后连接并写入本版 NOR 资源，保留现有插件槽。',
-  main49:'OVK1 历史版使用原有图标与应用槽，仅支持 8.01.49 插件。回退前请检查 APRS 信道，旧版不识别新增的信道 A/B。',
-  stock:'将使用本地原厂发布包恢复 APP，外置 NOR 不变。原厂固件不支持插件。'
+  mainDirect:'在主屏直接按数字输入，按 # 后再按数字使用快捷键。',
+  main:'在主屏按 # 后再按数字输入频率或信道号。',
+  main49:'使用 8.01.49 的插件和图标。回退前检查 APRS 信道，旧版不识别 APRS 信道 A/B。',
+  stock:'恢复原厂固件，保留外置 NOR 数据。原厂固件不支持插件。'
 };
 let image=null,writing=false,request=0;
 function message(text,error=false){
@@ -50,7 +50,7 @@ export function setupFirmware(releaseSerial,onComplete){
       if(id!==request||!dialog.open)return;
       if(source){
         $('source').hidden=false;
-        $('source').textContent='原连接为 '+source+'，应用串口已释放。请关机并按住 PTT 重新开机，再选升级串口。';
+        $('source').textContent='已断开 '+source+' 手台的串口。请关机，按住 PTT 开机后重新选择串口。';
       }
       let data;
       if(file){
@@ -94,24 +94,24 @@ export function setupFirmware(releaseSerial,onComplete){
     try{
       message('请选择升级串口…');
       port=await WebSerialTransport.request({baudRate:38400});
-      message('等待 BL 8.01.10 升级就绪帧…');
+      message('等待手台进入升级模式…');
       await flash(port,image,(current,total)=>{
         started=true;
         $('progress').hidden=false;
         $('progress').max=total;
         $('progress').value=current;
-        message(current?'引导程序已确认 '+current+' / '+total+' 块':'已识别 BL 8.01.10，开始写入，请勿断开。');
+        message(current?'已写入 '+current+' / '+total+' 块':'开始写入，请保持连接。');
       });
       const extended=image.kind.startsWith('main');
-      const after=extended?'正常开机回到主屏，请连接并写入 NOR 图标'+(image.kind==='main49'?'。':'和运行库。'):'等待原厂程序启动。';
-      message('全部 '+$('progress').max+' 块已获确认。'+after);
+      const after=extended?'正常开机后，连接手台并写入 NOR 图标'+(image.kind==='main49'?'。':'和运行库。'):'等待手台启动。';
+      message('固件写入完成。'+after);
       onComplete(image.kind);
       $('close').textContent=extended?'下一步 · 连接手台':'完成';
       $('write').hidden=true;
       image=null;
     }catch(e){
       const detail=e.name==='NotFoundError'?'已取消选择串口。':e.message;
-      message(detail+(started?' 升级未确认完成，请检查供电和连接，重新进入升级模式后从头写入。':' 尚未写入程序块。'),true);
+      message(detail+(started?' 请检查供电和 USB 连接，再进入升级模式重新刷写。':' 尚未写入固件。'),true);
     }finally{
       try {await port?.close();} catch { /* device may have already rebooted */ }
       window.removeEventListener('beforeunload',guard);

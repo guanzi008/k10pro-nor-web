@@ -1,15 +1,14 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>K10 Pro 插件中心</title>
-<link rel="stylesheet" href="style.css?v=lbjext1"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="firmware.css?v=wizard1"></head>
-<body><header><nav><img src="mark.svg" width="32" height="32" alt=""><strong>K10 PRO</strong><span class="tag">NOR</span><i></i><button id="guide">安装指南</button><a href="https://github.com/guanzi008/k10pro-nor-web">GitHub ↗</a>
+<link rel="stylesheet" href="style.css?v=cps-link1"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="firmware.css?v=wizard1"></head>
+<body><header><nav><img src="mark.svg" width="32" height="32" alt=""><strong>K10 PRO</strong><span class="tag">NOR</span><i></i><a id="cps-link" href="https://guanzi008.github.io/k10pro-cps-web/" target="_blank" rel="noopener noreferrer">在线写频</a><button id="guide">安装指南</button><a href="https://github.com/guanzi008/k10pro-nor-web">GitHub ↗</a>
 <button id="support" type="button" aria-haspopup="dialog" aria-controls="support-dialog" aria-label="赞赏支持">
 <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21S2 15 2 8.5A5.5 5.5 0 0 1 12 5.3 5.5 5.5 0 0 1 22 8.5C22 15 12 21 12 21Z"/></svg><span>赞赏</span></button>
 </nav></header>
 <dialog id="support-dialog" aria-labelledby="support-title">
 <form method="dialog"><button class="close" aria-label="关闭赞赏窗口">×</button></form>
 <h2 id="support-title">赞赏支持</h2>
-<p>感谢你支持 K10 Pro 插件开发</p>
 <img class="support-code" src="resources/support.png" width="504" height="504" loading="lazy" alt="微信赞赏码">
 <p>微信扫码或长按保存赞赏码</p>
 </dialog>
@@ -33,20 +32,20 @@
 <p id="version-help"></p>
 <div class="controls" id="first-actions"><button class="primary" id="fw-main" disabled>在线刷写主固件</button><button id="skip" disabled>已刷过，去连接 →</button></div>
 <details><summary>本地刷写与恢复原厂</summary>
-<p>支持上述三版 NOR 固件及对应原厂中文发布包。按文件校验结果确认目标版本。外置 NOR 数据会保留。</p>
+<p>可选本页的 NOR 固件包或对应的中文原厂固件包。刷写会保留外置 NOR 数据。</p>
 <input id="fw-file" type="file" accept=".bin" disabled aria-label="本地固件"><p id="fw-error" role="alert"></p></details>
 </div>
 <aside id="prep">
 <b>刷机前准备</b>
-<ol><li>先备份。确认中文 UV-K10 Pro，BL 8.01.10，4 MiB NOR，电量充足。</li>
+<ol><li>确认是中文 UV-K10 Pro，配有 4 MiB NOR。先备份，确保电量充足。</li>
 <li>关机，按住 <kbd>PTT</kbd> 开机，进入升级模式后松开。</li>
 <li>用 USB-C 数据线连接电脑，打开桌面版 Chrome 或 Edge。</li></ol>
 </aside>
 <div class="info" id="manage" hidden>
 <div class="eyebrow">UV-K10 PRO &nbsp; / &nbsp; <span id="selected-version"></span></div>
 <h1 id="step-title">正常开机，连接手台</h1>
-<p id="step-help">松开 PTT，正常开机回到主屏，再选择 USB-C 串口。首次使用本版请连接并写入资源。</p>
-<div class="controls"><button class="primary" id="nor-icons" disabled>连接并写入 NOR 图标</button><button id="connect" disabled>已装图标，直接连接</button><a class="primary" href="#catalog" id="browse" hidden>选择应用 ↓</a></div>
+<p id="step-help">正常开机回到主屏，再连 USB-C。首次安装或升级后请写入图标和运行库。</p>
+<div class="controls"><button class="primary" id="nor-icons" disabled>连接并写入 NOR 图标和运行库</button><button id="connect" disabled>已装资源，直接连接</button><a class="primary" href="#catalog" id="browse" hidden>选择应用 ↓</a></div>
 <p id="nor-status" role="status" hidden></p>
 <button id="back" disabled>← 返回固件安装</button>
 </div>
@@ -57,7 +56,7 @@
 <div class="capacity"><span id="used">16 个应用槽</span><i></i><span>8 KiB / 槽</span></div>
 <div id="status" role="status">请选择正常开机后的串口，不要使用升级模式。</div>
 <details id="maintenance"><summary>存储维护</summary>
-<p>清空会删除两版插件、系统资源和上半区的第三方数据。仅在确实需要时操作。</p>
+<p>清空会删除两版插件、系统资源和上半区的第三方数据。</p>
 <button id="clear-upper" disabled>清空 NOR 上半区（2 MiB）</button>
 </details>
 </aside>
@@ -71,11 +70,11 @@
 <h2 id="fw-name"></h2>
 <p id="fw-source" hidden></p>
 <p id="fw-note"></p>
-<p>仅适配中文 UV-K10 Pro，BL 8.01.10。实验版本尚未实机验证。请先备份，保证供电稳定。</p>
+<p>适用机型为中文 UV-K10 Pro。刷写前请备份并确保供电稳定。</p>
 <p>关机后按住 PTT 开机进入升级模式，松开 PTT，连接 USB-C。使用桌面 Chrome 或 Edge 选择升级串口。</p>
 <div id="fw-state" role="status"></div><progress id="fw-progress" hidden></progress>
 <details><summary>镜像 SHA-256</summary><code id="fw-hash"></code></details>
-<label><input type="checkbox" id="fw-confirm">已核对机型，确认擦写当前 APP。写入时请勿刷新、拔线或断电。</label>
+<label><input type="checkbox" id="fw-confirm">已核对机型，确认覆盖当前固件。写入时请勿刷新、拔线或断电。</label>
 <div class="controls"><button id="fw-close">取消</button><button id="fw-write" class="primary" disabled>选择串口并写入</button></div>
 </dialog>
 <div class="notice">无需连接即可预览和下载。安装应用后长按 <kbd>8</kbd> 打开列表，按 <kbd>EXIT</kbd> 直接返回。</div>
@@ -83,7 +82,7 @@
 <div id="catalog-version" role="status"></div>
 <div id="filters" aria-label="应用类别"></div>
 <div id="cards"></div>
-<footer>实验版本 · 请先备份设备，只安装可信代码。无线接收功能尚待实机验证。 <a href="licenses/NOTICE.txt">项目来源</a> · <a href="licenses/LICENSE.txt">许可</a></footer>
+<footer><a href="licenses/NOTICE.txt">项目来源</a><a href="licenses/LICENSE.txt">许可</a></footer>
 </main>
 <dialog id="transfer" aria-labelledby="transfer-title">
 <small id="transfer-slot"></small>
@@ -95,4 +94,4 @@
 <button id="transfer-close" class="primary" hidden>完成</button>
 </dialog>
 <dialog id="modal"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><h2 id="heading"></h2><div id="details"></div><div id="buttons" class="controls"></div></dialog>
-<script type="module" src="app.mjs?v=kiss-frame-boundary1"></script></body></html>
+<script type="module" src="app.mjs?v=install-copy1"></script></body></html>

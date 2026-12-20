@@ -2,8 +2,8 @@ import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=kiss-frame-boundary1';
-import history49 from './catalog.mjs?v=ble1';
-import latest53 from './8.01.53/catalog.mjs?v=kiss-frame-boundary1';
+import history49 from './catalog.mjs?v=install-copy1';
+import latest53 from './8.01.53/catalog.mjs?v=install-copy1';
 import { AppInstaller, readModule } from './client.mjs?v=kiss-frame-boundary1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
@@ -42,7 +42,7 @@ function selectTarget(kind){
   $('fw-version').value=kind;
   if(!ready())selectCatalog(kind);
   $('scroll-preview').hidden=profileKey(kind)!=='main';
-  $('version-help').textContent=kind==='mainDirect'?'直接按数字输入频率或信道号，按 # 再按数字使用快捷键。长按 8 进入应用。与标准版共用插件和图标。':kind==='main'?'按 # 再按数字输入频率或信道号。中文信道名滚动 · APRS 信道 A/B。首次使用请写入图标和运行库。':'保留原有应用槽和图标。历史版不支持新增的 APRS 信道 A/B。';
+  $('version-help').textContent=kind==='mainDirect'?'直接按数字输入频率或信道号，按 # 后再按数字使用快捷键。插件和资源与标准版通用。':kind==='main'?'按 # 后再按数字输入频率或信道号。支持中文长信道名滚动和 APRS 信道 A/B。':'可继续使用 8.01.49 的插件和图标。旧版不支持 APRS 信道 A/B。';
 }
 function moduleUrl(app){
   if(!catalog.includes(app) && !catalog.some(a=>a.id===app.id && a.sha===app.sha))throw Error('目录已切换，请重新选择插件');
@@ -67,11 +67,11 @@ function modal(title,lines,action,handler,cls='primary'){
 }
 function guide(){
   modal('安装指南',[
-    '1. 选择中文 NOR 版本。8.01.53 和历史版 8.01.49 使用独立的资源与应用槽。已连接时可直接选择目标固件切换。首次安装先刷主固件，正常开机进入主屏，点击“连接并写入 NOR 资源”。Olafi .app 不能直接安装。',
-    '2. 正常开机，退出应用，使用 USB-C 数据线连接电脑。已有扩展固件可点“已刷过，去连接”。请按当前固件版本安装资源。',
-    '3. 在目录中选择应用，点击安装。请保持连接直到写入和回读完成。设备上的相同标题会提示更新。',
-    '4. 长按 8，方向键选择，MENU 启动，按一次 EXIT 返回主屏。',
-    '未连接时可以直接下载 .k10app。串口操作在浏览器内完成，本站不上传设备数据。'
+    '1. 选好版本，按页面提示刷固件。已刷过可直接进入连接步骤。',
+    '2. 正常开机回到主屏，用 USB-C 数据线接电脑。首次安装或升级后，点“连接并写入 NOR 图标和运行库”。',
+    '3. 在目录里安装或更新应用，等页面提示成功再拔线。',
+    '4. 手台长按 8 打开列表，上下选应用，按 MENU 打开。按 EXIT 返回主屏。',
+    '本地安装请选 .k10app 文件。'
   ]);
 }
 async function run(fn){
@@ -156,10 +156,10 @@ async function installIcons(){
       }
     }
     installer.resourcesReady=true;
-    output.textContent='本版 NOR 资源已核对完成。可以直接安装插件，无需重启。';
-    status('本版资源已就绪 · 手台保持连接');
+    output.textContent='NOR 资源已核对完成，可以安装插件。';
+    status('手台已连接，可以安装应用。');
   }catch(e){
-    output.textContent='资源安装未完成，请确认已刷入新版主固件，正常开机后重试。';
+    output.textContent='资源写入失败。请回到手台主屏，确认固件版本后重试。';
     if(e.message==='目标槽位有其他数据')throw Error('资源扇区已有其他数据，已停止写入。');
     throw e;
   }
@@ -280,13 +280,13 @@ function wizard(){
   flash.textContent=!connected?'在线刷写主固件':kind==='mainDirect'?'刷写 8.01.53 数字直输版':
     (target===profile.version?'重装 ':'切换到 ')+target;
   $('switch-hint').textContent=connected
-    ? '当前手台 '+profile.version+'。可直接选择其他版本刷写，插件目录仍匹配当前手台。'
-    : '切换版本无需先恢复原厂。请按住 PTT 开机进入升级模式。';
+    ? '手台当前为 '+profile.version+'。下方目录已匹配这个版本。'
+    : '要刷固件，请关机后按住 PTT 开机。';
   $('skip').disabled=$('back').disabled=busy;
   $('browse').hidden=!connected;
   $('step-title').textContent=connected?'选择要安装的应用':'正常开机，连接手台';
   const resources=profile.abi===2?'图标和运行库':'图标';
-  $('step-help').textContent=connected?'在下方目录选择应用，核对槽位后确认安装。安装期间请保持连接。':'松开 PTT，正常开机回到主屏，再选择 USB-C 串口。连接后自动识别版本。首次使用本版请写入'+resources+'。';
+  $('step-help').textContent=connected?'在下方选择应用，安装时请保持 USB 连接。':'正常开机回到主屏，再连 USB-C。首次安装或升级后请写入'+resources+'。';
   $('connect').textContent=connected?'断开连接':'已装资源，直接连接';
   $('nor-icons').textContent=(connected?'写入 NOR ':'连接并写入 NOR ')+resources;
   $('nor-icons').classList.toggle('primary',!connected);
@@ -611,7 +611,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=kiss-frame-boundary1';
+import { setupFirmware } from './firmware.mjs?v=install-copy1';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=ready()?profile.version:null;

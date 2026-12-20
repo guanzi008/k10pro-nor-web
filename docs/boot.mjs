@@ -1,4 +1,4 @@
-// UV-K10 Pro Chinese 8.01.53 and 8.01.49, stock BL 8.01.10. Application updates only.
+// Application updates for the Chinese UV-K10 Pro.
 import { COMMAND, FrameStreamParser, encodeFrame, encodeMessage } from './protocol/frame.mjs?v=2';
 import { release, xorKey } from './release.mjs?v=kiss-frame-boundary1';
 
@@ -68,7 +68,7 @@ export async function flash(transport,image,progress) {
   }
   await receive(({command,payload})=>{
     if(command!==COMMAND.BOOT_READY || payload.length!==32) return false;
-    if(ascii(payload.subarray(16))!=='8.01.10') throw Error('引导版本不匹配，仅支持 BL 8.01.10。');
+    if(ascii(payload.subarray(16))!=='8.01.10') throw Error('当前引导程序不受支持。');
     return true;
   },12000,'没有收到升级就绪帧。请按住 PTT 开机进入升级模式，再选择正确串口。');
   const version=new Uint8Array(16);
