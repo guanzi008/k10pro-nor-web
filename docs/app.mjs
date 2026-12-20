@@ -3,7 +3,7 @@ import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=kiss-frame-boundary1';
 import history49 from './catalog.mjs?v=install-copy1';
-import latest53 from './8.01.53/catalog.mjs?v=install-copy1';
+import latest53 from './8.01.53/catalog.mjs?v=kiss-uart-pacing1';
 import { AppInstaller, readModule } from './client.mjs?v=kiss-frame-boundary1';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
