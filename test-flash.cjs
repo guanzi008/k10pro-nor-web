@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {resolve}=require('node:path');
-const build=resolve(__dirname,'../firmware/build');
+const build=resolve(process.env.K10_FIRMWARE_BUILD||resolve(__dirname,'../firmware/build'));
 const stock=resolve(process.argv[2]);
 const url=process.argv[3]||'http://127.0.0.1:18194/';
 const key=Buffer.from('166c14e62e910d402135d5401303e980','hex');
@@ -27,13 +27,21 @@ function reply(cmd,payload){
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  let mode,seq,blocks,raw,connects,version,appProtocol=0;
+ let partialApp=Buffer.alloc(0),resource,oldSector,resourcesWritten=0,eraseCount=0;
  await p.exposeFunction('readyFrame',()=>{
    const version=Buffer.alloc(32);
    version.write(mode==='wrong'?'8.02.10':'8.01.10',16);
    return reply(0x2c0,version);
  });
  await p.exposeFunction('writeFrame',arr=>{
-   const packet=Buffer.from(arr),body=xor(packet.subarray(4,-2));
+   let packet=Buffer.from(arr);
+   if(appProtocol){
+     partialApp=Buffer.concat([partialApp,packet]);
+     if(partialApp.length<4 || partialApp.length<partialApp.readUInt16LE(2)+8)return [];
+     packet=partialApp;
+     partialApp=Buffer.alloc(0);
+   }
+   const body=xor(packet.subarray(4,-2));
    assert.equal(packet.readUInt16LE(),0xcdab);
    assert.equal(packet.readUInt16LE(2),packet.length-8);
    assert.equal(packet.readUInt16LE(packet.length-2),0xbadc);
@@ -44,6 +52,22 @@ function reply(cmd,payload){
      const result=Buffer.alloc(8);
      body.copy(result,0,4,8);
      if(result[0]===254)result[4]=1; // prior OVK2 lacks slot inspection
+     if(result[0]===40){
+       assert.equal(appProtocol,7);
+       assert.equal(body.readUInt32LE(8),0x4e500304);
+       const expected=body.readUInt32LE(12);
+       assert.notEqual(expected,0);
+       if(expected!==oldSector)result[4]=4;
+       else {oldSector=0;eraseCount++;}
+     }
+     if(result[0]>=32 && result[0]<=39){
+       const index=result[0]-32;
+       if(oldSector)result[4]=3;
+       else{
+         assert.equal(index,resourcesWritten++);
+         assert.deepEqual(body.subarray(12,-2),resource.subarray(index*257,(index+1)*257));
+       }
+     }
      result[5]=appProtocol;
      result.writeUInt16LE(16,6);
      return reply(0x4b81,result);
@@ -170,6 +194,31 @@ function reply(cmd,payload){
    await p.setInputFiles('#fw-file',resolve(build,name+'-CPS.bin'));
    await p.waitForFunction(()=>document.querySelector('#fw-state').textContent.includes('校验通过'));
    await p.click('#fw-close');
+ }
+ const {profiles}=await import('./docs/release.mjs');
+ for(const [protocol,initialSector,accepted] of [[6,0,true],[7,0x12345678,false],[7,0xf831e67c,true]]){
+   appProtocol=protocol;oldSector=initialSector;resourcesWritten=eraseCount=0;
+   if(protocol===6)resource=readFileSync(resolve(__dirname,'docs/resources',profiles.main53Legacy.asset+'.bin'));
+   else resource=readFileSync(resolve(__dirname,'docs/resources',profiles.main.asset+'.bin'));
+   await p.evaluate(()=>window.normalMode=true);
+   await p.click('#skip');
+   await p.click('#connect');
+   await p.waitForSelector('#led.on');
+   assert.equal(await p.getByRole('heading',{name:'蓝牙上报',exact:true}).count(),protocol===7?1:0);
+   await p.click('#nor-icons');
+   if(accepted){
+     await p.waitForFunction(()=>document.querySelector('#nor-status').textContent.includes('核对完成'));
+     assert.equal(resourcesWritten,8);
+     assert.equal(eraseCount,protocol===7?1:0);
+   }else{
+     await p.waitForFunction(()=>document.querySelector('#heading').textContent==='操作未完成');
+     assert.equal(resourcesWritten,0);
+     assert.equal(eraseCount,0);
+     await p.locator('#buttons').getByRole('button',{name:'关闭'}).click();
+   }
+   await p.click('#connect'); // Disconnect the application port between profiles.
+   await p.click('#back');
+   console.log('resource profile',protocol,initialSector.toString(16),resourcesWritten,eraseCount);
  }
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}

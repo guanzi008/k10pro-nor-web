@@ -1,18 +1,19 @@
 """Export only the reviewed app list, protocol client and license files."""
 import hashlib
 import json
+import os
 import shutil
 from pathlib import Path
 
 root=Path(__file__).resolve().parent
-src=root.parent/'plugins'
+src=Path(os.environ.get('K10_PLUGINS_ROOT', str(root.parent/'plugins')))
 dest=root/'docs'
 host=src/'host'
 target=dest/'8.01.53'
 (target/'examples').mkdir(parents=True,exist_ok=True)
 lcd=target/'lcd'
 lcd.mkdir(exist_ok=True)
-screens=root.parent/'firmware/build/after'
+screens=Path(os.environ.get('K10_FIRMWARE_ROOT', str(root.parent/'firmware')))/'build/after'
 for shot in screens.glob('bp*.png'):
     shutil.copyfile(shot,lcd/shot.name)
 for key in ['menu-full','menu-sparse','lists','tools','graphics','pause','lbj-report','pager-review','ov-kiss','ov-gps','ov-test','ov-disabled','ble-stock','ble-kiss','ble-gps','ble-stats','gps-stats','gps-search','gps-off']:
