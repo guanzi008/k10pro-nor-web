@@ -91,12 +91,17 @@ export class AppInstaller {
     view(payload).setUint16(2,sequence,true);
     payload.set(data,4);
     const frame=encodeFrame(encodeMessage(request,payload),options);
-    // Only the normal application protocol uses this pacing. Leave BL alone.
-    const size=this.transport.kind==='serial'?64:frame.length;
-    for(let offset=0;offset<frame.length;offset+=size){
+    const serial=this.transport.kind==='serial';
+    const size=serial?64:frame.length;
+    for(let offset=0;offset<frame.length;){
       if(offset)await wait(5);
-      await timed(this.transport.write(frame.subarray(offset,offset+size)),4500,
+      // The stock USB CDC receiver needs a short packet at the end. If the
+      // last 64 bytes would fill a packet, send its final byte separately.
+      const remaining=frame.length-offset;
+      const count=serial&&remaining===size?size-1:Math.min(size,remaining);
+      await timed(this.transport.write(frame.subarray(offset,offset+count)),4500,
         '串口写入超时','WRITE_TIMEOUT');
+      offset+=count;
     }
     const deadline=Date.now()+(this.ackTimeout??4500);
     for(;;){
