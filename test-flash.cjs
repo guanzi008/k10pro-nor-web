@@ -113,6 +113,10 @@ function reply(cmd,payload){
  await p.goto(url);
  const home=p.url();
  await p.waitForSelector('#fw-main:enabled');
+ const cps=p.getByRole('link',{name:'在线写频',exact:true});
+ assert.equal(await cps.getAttribute('href'),'https://guanzi008.github.io/k10pro-cps-web/');
+ assert.equal(await cps.getAttribute('target'),'_blank');
+ assert.doesNotMatch(await p.locator('body').innerText(),/\bBL\b|8\.01\.10|实验版本|尚未实机验证/);
  await p.route('**/firmware/*.bin',route=>route.fulfill({body:Buffer.alloc(120830,1)}),{times:1});
  await p.click('#fw-main');
  await p.waitForSelector('#fw-state.error');
@@ -168,14 +172,16 @@ function reply(cmd,payload){
      assert.equal(await p.locator('#flasher input[type=checkbox]').count(),1);
      assert.doesNotMatch(await p.innerText('#flasher'),/ICONS OK/);
    }
+   assert.doesNotMatch(await p.innerText('#flasher'),/\bBL\b|8\.01\.10|实验版本|尚未实机验证/);
    await p.check('#fw-confirm');
    assert(await p.isEnabled('#fw-write'));
    assert.equal(connects,0);
    await p.click('#fw-write');
    await p.waitForFunction(()=>!document.querySelector('#fw-confirm').checked);
    const status=await p.textContent('#fw-state');
-   if(mode==='wrong'){assert.match(status,/版本不匹配/);assert.equal(connects,0);}
-   else if(mode==='ok'){assert.match(status,/全部 .*已获确认/);assert.equal(blocks,Math.ceil(raw.length/256));}
+   assert.doesNotMatch(status,/\bBL\b|8\.01\.10/);
+   if(mode==='wrong'){assert.match(status,/引导程序不受支持/);assert.equal(connects,0);assert.equal(blocks,0);}
+   else if(mode==='ok'){assert.match(status,/固件写入完成/);assert.equal(blocks,Math.ceil(raw.length/256));}
    else {assert.match(status,mode==='reject'?/拒绝/:/断开/);assert.equal(blocks,1);}
    if(mode==='ok' && extended)assert.doesNotMatch(status,/ICONS OK/);
    if(mode==='ok' && extended)assert.match(status,/写入 NOR 图标/);
