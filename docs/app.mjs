@@ -12,7 +12,7 @@ const icons={
   aisrx:'M3 15l9-4 9 4-3 5H6z M6 13V7h12v6 M12 7V2 M8 4h8 M2 22h20',
   gpsinfo:'M12 1v4 M12 19v4 M1 12h4 M19 12h4 M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16 M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6',
   ovital:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
-  'ble-report':'M12 2l5 4-10 8 10 8 5-4 M7 14l10-8 M12 2v20',
+  'ble-report':'M7 7l10 10-5 5V2l5 5-10 10',
   pocsagrx:'M3 7h18v13H3z M6 10h12v4H6z M7 17h2 M15 17h2 M5 7V3',
   olafi_sms:'M3 4h18v13H9l-5 4v-4H3z M7 9h10 M7 12h6',
   olafi_mdc:'M2 12h3l2-8 3 16 3-12 3 8 2-4h4',
