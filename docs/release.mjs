@@ -1,12 +1,28 @@
 export const profiles = {
   "main": {
     "version": "8.01.53",
+    "protocol": 10,
+    "abi": 2,
+    "asset": "53e0b2560a366e0ed299df213bc8343952d8c7c385b54e05bee8e3bdfc00a89f",
+    "bytes": 3084,
+    "prefix": "./8.01.53/",
+    "previousSectors": [
+      1848631224,
+      2672425212,
+      1362047542,
+      3459201102,
+      4164019836
+    ]
+  },
+  "main53Protocol9": {
+    "version": "8.01.53",
     "protocol": 9,
     "abi": 2,
     "asset": "c86ce58aca55d4bf71eaefce666a55c7f88b9a3cedbb4d59d3c2142515e9b44e",
     "bytes": 3084,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      3794123679,
       2672425212,
       1362047542,
       3459201102,
@@ -21,6 +37,7 @@ export const profiles = {
     "bytes": 2056,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      3794123679,
       1848631224,
       1362047542,
       3459201102,
@@ -35,6 +52,7 @@ export const profiles = {
     "bytes": 2056,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      3794123679,
       1848631224,
       2672425212,
       3459201102,
@@ -67,14 +85,14 @@ export const release = {
     "version": "8.01.53"
   },
   "main": {
-    "cps": "ae5f04c9744fc5a76fb1f6dc481c4391218bd55d5d35469c38b815767b18c565",
-    "sha": "ff41b68c36de3d05615824a7934f24157c947971c088f425a904ef19c6c5d433",
+    "cps": "8f1459e04607c784af88a419b3110e46c4780e04a93c0756310caf292a16ea15",
+    "sha": "e693f8fe8818da50452183964b64069716695d7ca8c5e1e46d42b8a6b839bc8b",
     "size": 122624,
     "version": "8.01.53"
   },
   "mainDirect": {
-    "cps": "9e7ca8ad5e1cbc9d76ce7ae12c5052974de76cde29f71b4b0e7505934e682578",
-    "sha": "84eca8812dce57f1f4c42a8b1a70c4dfab53266f1f94babdf1f1ab84a6d0c533",
+    "cps": "21f3242f73ef194b0f52a8256453b684f334667047778c02d03cea1214c091c8",
+    "sha": "c6c35fd07f351226376a7895da641d8412ecda6f723d101c94ff8597eaf6d2c2",
     "size": 122624,
     "version": "8.01.53"
   },
