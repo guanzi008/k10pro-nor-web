@@ -1,12 +1,29 @@
 export const profiles = {
   "main": {
     "version": "8.01.53",
+    "protocol": 11,
+    "abi": 2,
+    "asset": "ae759751d8b1569e8a5749428bc6ce2e1de60e7884b0a76e8553aa2eb72649d5",
+    "bytes": 3598,
+    "prefix": "./8.01.53/",
+    "previousSectors": [
+      3794123679,
+      1848631224,
+      2672425212,
+      1362047542,
+      3459201102,
+      4164019836
+    ]
+  },
+  "main53Protocol10": {
+    "version": "8.01.53",
     "protocol": 10,
     "abi": 2,
     "asset": "53e0b2560a366e0ed299df213bc8343952d8c7c385b54e05bee8e3bdfc00a89f",
     "bytes": 3084,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      2528374397,
       1848631224,
       2672425212,
       1362047542,
@@ -22,6 +39,7 @@ export const profiles = {
     "bytes": 3084,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      2528374397,
       3794123679,
       2672425212,
       1362047542,
@@ -37,6 +55,7 @@ export const profiles = {
     "bytes": 2056,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      2528374397,
       3794123679,
       1848631224,
       1362047542,
@@ -52,6 +71,7 @@ export const profiles = {
     "bytes": 2056,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      2528374397,
       3794123679,
       1848631224,
       2672425212,
@@ -85,14 +105,14 @@ export const release = {
     "version": "8.01.53"
   },
   "main": {
-    "cps": "8f1459e04607c784af88a419b3110e46c4780e04a93c0756310caf292a16ea15",
-    "sha": "e693f8fe8818da50452183964b64069716695d7ca8c5e1e46d42b8a6b839bc8b",
+    "cps": "fe02565f9918f3a795cf2185f4d8d51a0de1ea3050735ebe8bc9d4556d86b30c",
+    "sha": "ba7b3debe7c82f7bf7100997c9c6d1cd892edd69e9d057975cb055180c4ae3a4",
     "size": 122624,
     "version": "8.01.53"
   },
   "mainDirect": {
-    "cps": "21f3242f73ef194b0f52a8256453b684f334667047778c02d03cea1214c091c8",
-    "sha": "c6c35fd07f351226376a7895da641d8412ecda6f723d101c94ff8597eaf6d2c2",
+    "cps": "0b2819215b20c0eeadf634e0a741f636e73932db492d74abea892aec3fa5367a",
+    "sha": "adf3edd6c6842b038c005f18a941d287e23d02a765249ff6afb3b944e1efb3ed",
     "size": 122624,
     "version": "8.01.53"
   },
