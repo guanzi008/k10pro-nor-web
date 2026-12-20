@@ -27,7 +27,9 @@
 
 ## 发布与测试
 
-历史版固定在 legacy49.json、docs/catalog.mjs、docs/examples 和 docs/lcd。新版由 sync.py 写到 docs/8.01.53。安装器依据设备协议 4 或 6 匹配插件 ABI 1 或 2。未识别的设备拒绝写入。不同版本在线刷写和本地恢复使用各自的版本、长度及 SHA-256。
+历史版固定在 legacy49.json、docs/catalog.mjs、docs/examples 和 docs/lcd。新版由 sync.py 写到 docs/8.01.53。协议 4 对应 ABI 1，协议 6 和 7 对应 ABI 2。协议 6 使用原资源和原应用目录，协议 7 另提供蓝牙上报。不同版本在线刷写和本地恢复使用各自的版本、长度及 SHA-256。
+
+首次升级到新 8.01.53 后，正常连接并选择写入 NOR 资源。固件会核对 `0x304000` 整扇区的旧版指纹，匹配已知资源时只替换这一个扇区。插件槽、信道设置和校准数据可直接保留。未知内容会停止写入。清空上半区仍通过独立的存储维护入口执行。
 
 在私有固件仓库完成构建和 BL 回放后，在本仓库使用 `python3 release.py /path/to/K10PRO中文_v8.01.53_publish.bin` 更新发布清单和在线安装包。提交 docs/release.mjs、docs/firmware 下的主固件包和 docs/resources 下的图标资源。原厂包、整机备份和校准数据不入库。
 
