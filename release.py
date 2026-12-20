@@ -61,21 +61,29 @@ assert digest(protocol8_system) == protocol8_asset
 protocol9_asset = 'c86ce58aca55d4bf71eaefce666a55c7f88b9a3cedbb4d59d3c2142515e9b44e'
 protocol9_system = (resources/(protocol9_asset+'.bin')).read_bytes()
 assert digest(protocol9_system) == protocol9_asset
-historical_sectors = [sector_fingerprint(pack) for pack in (protocol9_system, protocol8_system, prior_system, previous53)]
-historical_sectors.append(0xf831e67c)
-current_sector = sector_fingerprint(system)
-profiles={
- 'main':dict(version='8.01.53',protocol=10,abi=2,asset=digest(system),bytes=len(system),prefix='./8.01.53/',
-             previousSectors=historical_sectors),
- 'main53Protocol9':dict(version='8.01.53',protocol=9,abi=2,asset=protocol9_asset,bytes=len(protocol9_system),prefix='./8.01.53/',
-                        previousSectors=[current_sector,*historical_sectors[1:]]),
- 'main53Protocol8':dict(version='8.01.53',protocol=8,abi=2,asset=protocol8_asset,bytes=len(protocol8_system),prefix='./8.01.53/',
-                        previousSectors=[current_sector,historical_sectors[0],*historical_sectors[2:]]),
- 'main53Protocol7':dict(version='8.01.53',protocol=7,abi=2,asset=prior53,bytes=len(prior_system),prefix='./8.01.53/',
-                        previousSectors=[current_sector,*historical_sectors[:2],*historical_sectors[3:]]),
- 'main53Legacy':dict(version='8.01.53',protocol=6,abi=2,asset=legacy53,bytes=len(previous53),prefix='./8.01.53/'),
- 'main49':dict(version='8.01.49',protocol=4,abi=1,asset=digest(icons),bytes=len(icons),prefix='./')
+protocol10_asset = '53e0b2560a366e0ed299df213bc8343952d8c7c385b54e05bee8e3bdfc00a89f'
+protocol10_system = (resources/(protocol10_asset+'.bin')).read_bytes()
+assert digest(protocol10_system) == protocol10_asset
+packs = {
+    'main': (11, system),
+    'main53Protocol10': (10, protocol10_system),
+    'main53Protocol9': (9, protocol9_system),
+    'main53Protocol8': (8, protocol8_system),
+    'main53Protocol7': (7, prior_system),
+    'main53Legacy': (6, previous53),
 }
+fingerprints = {key: sector_fingerprint(pack) for key, (_, pack) in packs.items()}
+profiles = {}
+for key, (protocol, pack) in packs.items():
+    profile = dict(version='8.01.53', protocol=protocol, abi=2,
+                   asset=digest(pack), bytes=len(pack), prefix='./8.01.53/')
+    if protocol >= 7:
+        profile['previousSectors'] = [
+            value for name, value in fingerprints.items() if name != key
+        ] + [0xf831e67c]
+    profiles[key] = profile
+profiles['main49'] = dict(version='8.01.49', protocol=4, abi=1,
+                          asset=digest(icons), bytes=len(icons), prefix='./')
 with (root/'docs'/'release.mjs').open('w') as f:
     for var,obj in [('profiles',profiles),('xorKey',XOR_TABLE.hex()),('release',release)]:
         f.write('export const '+var+' = '+json.dumps(obj,indent=2)+';\n')
