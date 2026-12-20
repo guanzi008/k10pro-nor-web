@@ -51,14 +51,14 @@ export const release = {
     "version": "8.01.53"
   },
   "main": {
-    "cps": "c53373fd9831c1cd6ff4e2f1d6606c4f8793a67f1b0109be1acde1a9bea43e85",
-    "sha": "8ddddf7751e5c25bf844bfe99a490b364f7ec7fee9d18585efc89713b5c0bb21",
+    "cps": "8d39eee30fe88149003911213bb602b74a0ecaea8b978e12b1aea1dda3b5c821",
+    "sha": "ba0984c5d92c934d11a960c5a875a8d5d758d3786fd8900d07bfc0813b66ae21",
     "size": 122620,
     "version": "8.01.53"
   },
   "mainDirect": {
-    "cps": "0a2b202a68437c2162cbd26dcd38a99aa1bbd7015d3fa4523b5fb584a36a0da4",
-    "sha": "724d4cea6d720446c3702636a477d4265724a1d4ce1124b76222fb9e6a3cf18c",
+    "cps": "cc3015faf5905131f237ce24d22f0065e881a4fee058a24095456230e996190e",
+    "sha": "53e7c32226b15a29e22a4d06a580c28c3f894f609a6513d6c4b8a8a0d660d694",
     "size": 122620,
     "version": "8.01.53"
   },
