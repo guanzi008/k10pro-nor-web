@@ -3,7 +3,7 @@ import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=ble-nor7';
 import history49 from './catalog.mjs?v=ble1';
-import latest53 from './8.01.53/catalog.mjs?v=kiss-delivery1';
+import latest53 from './8.01.53/catalog.mjs?v=kiss-resume1';
 import { AppInstaller, readModule } from './client.mjs?v=ble-nor7';
 import { WebSerialTransport } from './protocol/transports.mjs';
 

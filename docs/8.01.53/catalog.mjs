@@ -16,8 +16,8 @@ export default [
     "title": "BLE Report",
     "desc": "通用蓝牙数据源，可选原厂 APRS、APRS KISS 或 GPS 直通。设置随插件槽保存，退出页面后自动运行。",
     "keys": "按 1、2、3 选择模式，MENU 保存，EXIT 返回。KISS 模式按 0 查看取帧、交串口及过滤计数。同槽更新保留设置。",
-    "bytes": 3208,
-    "sha": "b195126f976c9d97ecf62f2684dc40b0d8763883a88c7dd7f95565a078fb41be"
+    "bytes": 3220,
+    "sha": "b2692a6502eefa1f67e63736ce96af1fcf8c000db7c48297f81ea905bdc22856"
   },
   {
     "id": "gpsinfo",
