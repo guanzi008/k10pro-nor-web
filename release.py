@@ -64,8 +64,12 @@ assert digest(protocol9_system) == protocol9_asset
 protocol10_asset = '53e0b2560a366e0ed299df213bc8343952d8c7c385b54e05bee8e3bdfc00a89f'
 protocol10_system = (resources/(protocol10_asset+'.bin')).read_bytes()
 assert digest(protocol10_system) == protocol10_asset
+protocol11_asset = 'ae759751d8b1569e8a5749428bc6ce2e1de60e7884b0a76e8553aa2eb72649d5'
+protocol11_system = (resources/(protocol11_asset+'.bin')).read_bytes()
+assert digest(protocol11_system) == protocol11_asset
 packs = {
-    'main': (11, system),
+    'main': (12, system),
+    'main53Protocol11': (11, protocol11_system),
     'main53Protocol10': (10, protocol10_system),
     'main53Protocol9': (9, protocol9_system),
     'main53Protocol8': (8, protocol8_system),
