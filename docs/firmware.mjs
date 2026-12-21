@@ -1,5 +1,5 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=kiss-dma';
-import {release} from './release.mjs?v=kiss-dma';
+import {identify,flash,BLOCK} from './boot.mjs?v=kiss-244';
+import {release} from './release.mjs?v=kiss-244';
 import {WebSerialTransport} from './protocol/transports.mjs';
 
 const $=key=>document.getElementById('fw-'+key);
@@ -24,7 +24,7 @@ function target(kind){
   $('name').textContent=(kind.startsWith('main')?'安装 NOR 主固件 ':'恢复原厂中文 ')+release[kind].version+(kind==='mainDirect'?' · 数字直输版':kind==='main'?' · 标准版':'');
   const note=notes[kind]??notes.stock;
   $('note').textContent=kind==='main'||kind==='mainDirect'
-    ? note+' 148 字节以内的 KISS 帧一次发送，升级后请写入配套 NOR 资源。'
+    ? note+' KISS 每批最多 244 字节，升级后请写入配套 NOR 资源。'
     : note;
   $('hash').textContent=release[kind].sha;
 }

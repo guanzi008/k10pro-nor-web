@@ -1,12 +1,30 @@
 export const profiles = {
   "main": {
     "version": "8.01.53",
+    "protocol": 12,
+    "abi": 2,
+    "asset": "210eea31614889a581056450eeb2c36e9835c6890b33b153d094fa4c1cfd04f7",
+    "bytes": 3598,
+    "prefix": "./8.01.53/",
+    "previousSectors": [
+      2528374397,
+      3794123679,
+      1848631224,
+      2672425212,
+      1362047542,
+      3459201102,
+      4164019836
+    ]
+  },
+  "main53Protocol11": {
+    "version": "8.01.53",
     "protocol": 11,
     "abi": 2,
     "asset": "ae759751d8b1569e8a5749428bc6ce2e1de60e7884b0a76e8553aa2eb72649d5",
     "bytes": 3598,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      2094560827,
       3794123679,
       1848631224,
       2672425212,
@@ -23,6 +41,7 @@ export const profiles = {
     "bytes": 3084,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      2094560827,
       2528374397,
       1848631224,
       2672425212,
@@ -39,6 +58,7 @@ export const profiles = {
     "bytes": 3084,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      2094560827,
       2528374397,
       3794123679,
       2672425212,
@@ -55,6 +75,7 @@ export const profiles = {
     "bytes": 2056,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      2094560827,
       2528374397,
       3794123679,
       1848631224,
@@ -71,6 +92,7 @@ export const profiles = {
     "bytes": 2056,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      2094560827,
       2528374397,
       3794123679,
       1848631224,
@@ -105,14 +127,14 @@ export const release = {
     "version": "8.01.53"
   },
   "main": {
-    "cps": "fe02565f9918f3a795cf2185f4d8d51a0de1ea3050735ebe8bc9d4556d86b30c",
-    "sha": "ba7b3debe7c82f7bf7100997c9c6d1cd892edd69e9d057975cb055180c4ae3a4",
+    "cps": "f1d3af658ed6fb8cdd77e8b5b5f2c9fe097b2e45964f19b57875f2c3ec14b637",
+    "sha": "d10dde6d5b0dd19c8d00d48766ff3e6e56d3bd834ef85c53fee2510b1cb53589",
     "size": 122624,
     "version": "8.01.53"
   },
   "mainDirect": {
-    "cps": "0b2819215b20c0eeadf634e0a741f636e73932db492d74abea892aec3fa5367a",
-    "sha": "adf3edd6c6842b038c005f18a941d287e23d02a765249ff6afb3b944e1efb3ed",
+    "cps": "bca0177e2673e8792425959e75415d930219b94f0ad84a01e94992b76377afa3",
+    "sha": "be99a9056d9e7979fc28d56bbbe8d0dc1f6ddfe5ac87a165ed7a8610d350432c",
     "size": 122624,
     "version": "8.01.53"
   },

@@ -15,7 +15,7 @@ export default [
     "name": "蓝牙上报",
     "title": "BLE Report",
     "desc": "通用蓝牙数据源，可选原厂 APRS、APRS KISS 或 GPS 直通。设置随插件槽保存，退出页面后自动运行。",
-    "keys": "按 1、2、3 选择模式，MENU 保存，EXIT 返回。KISS 模式按 0 查看取帧、交串口及过滤计数。148 字节整帧发送随新版主固件和配套 NOR 运行库提供。",
+    "keys": "按 1、2、3 选择模式，MENU 保存，EXIT 返回。KISS 模式按 0 查看取帧、交串口及过滤计数。新版主固件与配套 NOR 运行库支持每批最多 244 字节。",
     "bytes": 3248,
     "sha": "1a52353c567275cee6479ec221ac962287f3d2c7b91b38ba25e767314cfb20df"
   },
