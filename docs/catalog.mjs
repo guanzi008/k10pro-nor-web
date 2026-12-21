@@ -5,9 +5,9 @@ export default [
     "name": "奥维地图",
     "title": "Ovital",
     "desc": "标题栏显示原厂 GPS 状态图标。蓝牙连接或重连后自动运行。默认转发 APRS 台站位置，可切到本机 GPS。需 OVK1 主固件。",
-    "keys": "按 1 切换 KISS／GPS，按 2 只收测试，MENU 暂停或继续，EXIT 退出。重连自动恢复，GPS 模式会共享本机位置。奥维选通用 APRS 设备、KISS、FF12 服务和 FFF3 通知。查看台站请点“好友”选呼号，再点“定位好友”。RX 为手台收包数，OUT 为送往蓝牙模块的帧数。",
-    "bytes": 2696,
-    "sha": "e03109e36a66777cb776826cbe28a30aef1f725650dd20764b5d5a49794d36d5"
+    "keys": "按 1 切换 KISS／GPS，按 2 只收测试，MENU 暂停或继续，EXIT 退出。KISS 每批最多 244 字节。重连自动恢复，GPS 模式会共享本机位置。奥维选通用 APRS 设备、KISS、FF12 服务和 FFF3 通知。查看台站请点“好友”选呼号，再点“定位好友”。RX 为手台收包数，OUT 为送往蓝牙模块的帧数。",
+    "bytes": 2992,
+    "sha": "4fe7fb8b001944730ea888c4f7a25fee6135af26926e02e2cd16c89a9490fc84"
   },
   {
     "id": "gpsinfo",
