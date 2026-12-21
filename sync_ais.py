@@ -1,9 +1,10 @@
-"""Publish dual-ABI AIS or LBJ packages without replacing other legacy entries."""
+"""Sync an app built for both firmware versions."""
 import hashlib,json,shutil,sys
 from pathlib import Path
 root=Path(__file__).resolve().parent
 plugins=root.parent/'plugins'
 apps={
+    'ovital': ('Ovital',['ov-kiss','ov-gps','ov-test','ov-disabled']),
     'aisrx': ('AIS RX',['aisrx','ais-report']),
     'lbj-rx': ('LBJ RX',['lbj-rx','lbj-live','lbj-report','lbj-weak','lbj-raw','lbj-old','lbj-pause','lbj-paired','lbj-detail','lbj-position','lbj-time','lbj-range','lbj-codes','lbj-alone']),
 }
@@ -16,6 +17,8 @@ for prefix,src,abi in [('8.01.53',plugins/f'host/examples/{key}.k10app',2),('',p
     folder=root/'docs'/prefix
     data=src.read_bytes()
     assert data[:6]==b'K10A'+bytes([abi,0]) and data[16:32].split(b'\0')[0].decode()==title
+    if key=='ovital' and abi==1:
+        desc=desc.replace('OVK2','OVK1')
     path=folder/'catalog.mjs'
     rows=json.loads(path.read_text().split('export default ')[1].rstrip(';\n'))
     rows=[r for r in rows if r['id']!=key]
@@ -25,6 +28,8 @@ for prefix,src,abi in [('8.01.53',plugins/f'host/examples/{key}.k10app',2),('',p
     shutil.copyfile(src,folder/f'examples/{key}.k10app')
     for stem in shots:
         shot=root.parent/'firmware/build'/('main' if abi==2 else 'main49')/(stem+'.png')
+        if key=='ovital' and abi==2:
+            shot=root.parent/'firmware/build/after'/(stem+'.png')
         if shot.exists():shutil.copyfile(shot,folder/'lcd'/shot.name)
 
 if key=='lbj-rx':
