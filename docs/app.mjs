@@ -2,8 +2,8 @@ import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=kiss-244';
-import history49 from './catalog.mjs?v=ovital-244';
-import latest53 from './8.01.53/catalog.mjs?v=ovital-244';
+import history49 from './catalog.mjs?v=lbj-rx-filter';
+import latest53 from './8.01.53/catalog.mjs?v=lbj-rx-filter';
 import { AppInstaller, readModule } from './client.mjs?v=kiss-244';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
