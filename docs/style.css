@@ -49,21 +49,22 @@ dialog{border:none;border-radius:18px;padding:28px;width:min(92%,490px);color:in
 .steps span{display:grid;place-items:center;border:1px solid #76938e;border-radius:50%;width:27px;height:27px;font-size:14px}
 .steps [aria-current]{color:#a0f6c8}
 .steps [aria-current] span,.steps .done span{color:#103735;background:#93f2bb;border-color:#93f2bb}
-.wizard-body{display:grid;grid-template-columns:1.2fr 1fr;gap:32px;align-items:center}
+.wizard-body{display:grid;grid-template-columns:1.2fr 1fr;gap:32px;align-items:start}
 .info>p{max-width:32em}
 .hero .controls{margin-top:18px}
 .hero .controls button,.hero .controls a{font-size:15px;padding:10px 16px}
 .hero .controls a:hover{text-decoration:none}
-.hero .controls #connect.primary{background:#93f2bb}
-.hero details,#back{margin-top:14px;color:#c4ddd7;font-size:14px}
-#back{padding:3px 0}
+.hero details{margin-top:14px;color:#c4ddd7;font-size:14px}
 .hero summary{cursor:pointer;width:fit-content}
-#fw-file{width:100%;margin:8px 0;color:#153530}
-#prep ol{padding-left:20px;margin:10px 0 0;font-size:14px;color:#d8e9e5}
-#prep li+li{margin-top:10px}
-#prep li::marker{color:#87deb6;font-weight:600}
-#prep kbd{background:#29514c;color:#fff;border-color:#517b74}
-#nor-status{margin-top:12px;color:#adf4ce}
+#connection-help{margin-top:6px;color:#c5d9d6}
+#inventory{margin-top:15px}
+.wizard-footer{border-top:1px solid #ffffff30;padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;color:#c5d9d6;font-size:14px}
+#watch-guide{color:#a0f6c8;padding:6px 10px;border:1px solid #628a80}
+#guide-dialog{width:min(94%,780px);max-height:92vh;padding:clamp(16px,4vw,28px)}
+#guide-video{display:block;width:100%;aspect-ratio:16 / 9;background:#103735;border-radius:10px;margin-top:14px}
+.guide-links{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:14px}
+#guide-dialog ol{margin:14px 0 0;padding-left:24px}
+#guide-dialog li+li{margin-top:6px}
 #local{border:1px solid #cdded8;background:white;color:#145e4e;font-size:14px}
 #transfer{max-height:90vh}
 #transfer h2{margin:5px 0 20px;overflow-wrap:anywhere}
@@ -84,7 +85,6 @@ dialog{border:none;border-radius:18px;padding:28px;width:min(92%,490px);color:in
 @media(prefers-reduced-motion:reduce){#transfer-bar:indeterminate{animation:none}}
 
 #browse{border-radius:8px;font-weight:600;order:-1}
-#nor-status[hidden]{display:none}
 #transfer p{min-height:3em}
 #transfer-title{overflow-wrap:anywhere}
 #transfer .meter{flex-wrap:wrap}
@@ -123,12 +123,6 @@ dialog{border:none;border-radius:18px;padding:28px;width:min(92%,490px);color:in
 #scroll-preview{color:#99f3ca;font-size:14px;padding:6px 2px;text-decoration:underline;text-underline-offset:4px}
 .channel-preview{display:block;width:100%;height:auto;margin:14px auto;border-radius:8px;image-rendering:pixelated}
 
-#switch-panel{border-top:1px solid #ffffff35;padding-top:16px}
-#switch-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-#switch-actions .versions{margin:0}
-#switch-hint{font-size:14px;color:#c5d9d6;margin:10px 0 0}
-#switch-actions .primary{min-height:42px}
-@media(max-width:480px){#switch-actions .primary{width:100%}}
 #slots .reserved{background:repeating-linear-gradient(135deg,#d6a04d 0 3px,#6a5534 3px 6px)}
 #occupied{color:#ffe2a4;font-size:14px;margin-top:10px}
 

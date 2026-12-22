@@ -1,7 +1,6 @@
 #flasher p{font-size:14px;color:#526965;margin:6px 0}
 #fw-state{color:#006850;background:#ebf7f0;border-radius:8px;padding:12px;overflow-wrap:anywhere}
-#fw-state.error,#fw-error{background:#fff3ec;color:#922d18}
-#fw-error:empty{display:none}
+#fw-state.error{background:#fff3ec;color:#922d18}
 #flasher{max-height:92vh;overflow:auto}
 #flasher label{display:block;margin-top:12px;font-size:14px}
 #flasher input{width:auto;margin:0 7px 0 0;accent-color:#006850}

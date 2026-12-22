@@ -31,26 +31,32 @@ const catalogs={main:latest53,main53Protocol11:latest53,main53Protocol10:latest5
   main53Protocol9:latest53,main53Protocol8:latest53,main53Protocol7:latest53,
   main53Legacy:latest53.filter(app=>app.id!=='ble-report'),main49:history49};
 let profile=profiles.main,catalog=latest53;
-const profileKey=kind=>kind==='mainDirect'?'main':kind;
+const profileKey=kind=>({mainDirect:'main',local:'main'})[kind]??kind;
 function selectCatalog(kind){
   kind=profileKey(kind);
   if(!Object.hasOwn(catalogs,kind))throw Error('不支持此固件的插件版本');
   profile=profiles[kind];
   catalog=catalogs[kind];
-  $('selected-version').textContent=profile.version+' NOR';
   filter='全部';
 }
+const versionHelp={
+  main:'主屏按 # 再按数字输入频率或信道号。',
+  mainDirect:'主屏直接按数字输入频率或信道号，按 # 再按数字使用快捷键。',
+  main49:'配套使用 8.01.49 的应用。旧版不支持 APRS 信道 A/B。',
+  local:'点「安装固件」后选择已有的扩展固件或中文原厂 .bin 文件。'
+};
 function selectTarget(kind){
   $('fw-version').value=kind;
-  if(!ready())selectCatalog(kind);
-  $('scroll-preview').hidden=profileKey(kind)!=='main';
-  $('version-help').textContent=kind==='mainDirect'?'直接按数字输入频率或信道号，按 # 后再按数字使用快捷键。插件和资源与标准版通用。':kind==='main'?'按 # 后再按数字输入频率或信道号。支持中文长信道名滚动和 APRS 信道 A/B。':'可继续使用 8.01.49 的插件和图标。旧版不支持 APRS 信道 A/B。';
+  if(!connected())selectCatalog(kind);
+  $('scroll-preview').hidden=kind!=='main' && kind!=='mainDirect';
+  $('version-help').textContent=versionHelp[kind];
 }
 function moduleUrl(app){
   if(!catalog.includes(app) && !catalog.some(a=>a.id===app.id && a.sha===app.sha))throw Error('目录已切换，请重新选择插件');
   return profile.prefix+'examples/'+app.id+'.k10app?v='+app.sha;
 }
-const ready=()=>transport?.opened && slots.length===16;
+const connected=()=>transport?.opened && slots.length===16;
+const ready=()=>connected() && installer.resourcesReady;
 function node(tag,text,cls=''){
   const el=document.createElement(tag); el.className=cls; el.textContent=text; return el;
 }
@@ -66,15 +72,6 @@ function modal(title,lines,action,handler,cls='primary'){
   $('buttons').replaceChildren(button('关闭',()=>$('modal').close()));
   if(action)$('buttons').append(button(action,()=>{$('modal').close();handler();},cls));
   $('modal').showModal();
-}
-function guide(){
-  modal('安装指南',[
-    '1. 选好版本，按页面提示刷固件。已刷过可直接进入连接步骤。',
-    '2. 正常开机回到主屏，用 USB-C 数据线接电脑。首次安装或升级后，点“连接并写入 NOR 图标和运行库”。',
-    '3. 在目录里安装或更新应用，等页面提示成功再拔线。',
-    '4. 手台长按 8 打开列表，上下选应用，按 MENU 打开。按 EXIT 返回主屏。',
-    '本地安装请选 .k10app 文件。'
-  ]);
 }
 async function run(fn){
   if(busy)return;
@@ -92,7 +89,7 @@ async function run(fn){
 // Keep only the immediately preceding connection in this page, not in browser storage.
 let beforeFlash=null, previousInstall=null;
 function migration(){
-  if(!ready())return null;
+  if(!connected())return null;
   if(installer.inventory)return {version:'8.01.49',records:installer.inventory.map(s=>s.legacy)};
   if(previousInstall && previousInstall.version!==profile.version)return previousInstall;
   return null;
@@ -107,67 +104,72 @@ async function refresh(){
   const records=await client.list();
   if(client!==installer || !client.transport.opened)throw Error('手台已断开，请重新连接。');
   slots=records;
-  status('已连接，可以安装或更新应用。');
+  if(client.resourcesReady)status('资源已就绪，可以安装或更新应用。');
+  else status('资源区有其他数据，已保留。'+(client.inventory?'可在「存储维护」中查看清空选项。':''),true);
 }
 async function connect(){
   if(!navigator.serial)throw Error('当前浏览器不支持 Web Serial，请使用桌面 Chrome 或 Edge。');
+  prepared=true;
+  wizard();
+  status('请选择手台正常开机后的 USB 串口。');
   const link=transport=await WebSerialTransport.request();
-  installer=new AppInstaller(transport);
-  status('检查扩展固件并读取应用槽…');
+  const client=installer=new AppInstaller(link);
+  window.addEventListener('beforeunload',guardTransfer);
   try{
-    await installer.command(255);
-    const detected=Object.keys(profiles).find(k=>profiles[k].protocol===installer.version);
-    await refresh();
-    // Never overwrite an explicit flash target with the device's current ABI.
-    selectCatalog(detected);
-  }catch(e){
-    await link.close();
-    if(transport!==link || e.code==='DISCONNECTED' || e.name==='NetworkError')
-      throw Error('读取手台时 USB 连接已断开，请重新连接。');
-    slots=[];
-    throw Error('未识别到 8 KiB NOR 扩展固件。'+e.message);
-  }
-}
-// Ordinary APP protocol only. Never open a BL session for assets.
-async function installIcons(){
-  const output=$('nor-status');
-  output.hidden=false;
-  output.textContent='请正常开机回到主屏，选择机身 USB-C 串口。';
-  try{
-    if(!ready()) await connect();
-    const {asset:iconSha,bytes,protocol,previousSectors}=profile;
-    if(installer.version!==protocol)throw Error('固件版本不匹配');
-    output.textContent='正在校验 '+profile.version+' 的 NOR 资源…';
-    const response=await fetch('./resources/'+iconSha+'.bin',{signal:AbortSignal.timeout(20000)});
-    if(!response.ok) throw Error('图标资源下载失败');
-    const data=new Uint8Array(await response.arrayBuffer());
-    const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),
-      v=>v.toString(16).padStart(2,'0')).join('');
-    if(data.length!==bytes || sha!==iconSha) throw Error('图标资源校验失败，未写入。');
-    for(let i=0;i<bytes/257;i++){
-      output.textContent='写入并回读 '+profile.version+' 资源 '+(i+1)+' / '+bytes/257+'…';
-      const chunk=new Uint8Array(261);
-      chunk.set(data.subarray(i*257,(i+1)*257),4);
-      try{
-        await installer.command(32+i,0,chunk);
-      }catch(error){
-        if(i!==0 || error.status!==3)throw error;
-        output.textContent='检查上一版 NOR 运行库…';
-        if(!await installer.migrateSystemResources(previousSectors))throw error;
-        await installer.command(32,0,chunk);
-      }
+    status('正在识别固件版本…');
+    try{await client.command(255);}
+    catch(e){
+      if(e.code==='ACK_TIMEOUT')throw Error('未识别到 NOR 扩展固件。请确认已安装扩展固件，并选择正常开机后的串口。');
+      throw e;
     }
-    installer.resourcesReady=true;
-    output.textContent='NOR 资源已核对完成，可以安装插件。';
-    status('手台已连接，可以安装应用。');
+    const detected=Object.keys(profiles).find(k=>profiles[k].protocol===client.version);
+    if(!detected)throw Error('当前固件没有对应的插件目录。');
+    // Match the catalog to the connected ABI without changing the flash target.
+    selectCatalog(detected);
+    client.resourcesReady=await ensureResources(client,profile);
+    await refresh();
   }catch(e){
-    output.textContent='资源写入失败。请回到手台主屏，确认固件版本后重试。';
-    if(e.message==='目标槽位有其他数据')throw Error('资源扇区已有其他数据，已停止写入。');
+    const disconnected=transport!==link || e.code==='DISCONNECTED' || e.name==='NetworkError';
+    if(transport===link)await disconnect();
+    if(disconnected)
+      throw Error('读取手台时 USB 连接已断开，请重新连接。');
     throw e;
+  }finally{window.removeEventListener('beforeunload',guardTransfer);}
+}
+async function ensureResources(client,{version,asset,bytes,previousSectors}){
+  status('正在核对 '+version+' 的图标和运行库…');
+  const response=await fetch('./resources/'+asset+'.bin',{signal:AbortSignal.timeout(20000)});
+  if(!response.ok)throw Error('资源下载失败，请检查网络后重新连接。');
+  const data=new Uint8Array(await response.arrayBuffer());
+  const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),
+    v=>v.toString(16).padStart(2,'0')).join('');
+  if(data.length!==bytes || sha!==asset)throw Error('图标和运行库校验失败。');
+  const chunkSize=257,total=bytes/chunkSize;
+  const writeBlock=i=>{
+    const chunk=new Uint8Array(4+chunkSize);
+    chunk.set(data.subarray(i*chunkSize,(i+1)*chunkSize),4);
+    return client.command(32+i,0,chunk);
+  };
+
+  // The last block's handler checks the full sector. A complete sector returns
+  // OK without programming it. A matching prefix can safely finish that block.
+  try{
+    await writeBlock(total-1);
+    return true;
+  }catch(e){if(e.status!==3)throw e;}
+
+  for(let i=0;i<total;i++){
+    status('正在补装 NOR 资源 · '+(i+1)+' / '+total+' 块。请保持连接。');
+    try{await writeBlock(i);}
+    catch(e){
+      if(e.status!==3)throw e;
+      if(i!==0 || !await client.migrateSystemResources(previousSectors))return false;
+      await writeBlock(i);
+    }
   }
+  return true;
 }
 async function disconnect(){
-  $('nor-status').hidden=true;
   const old=transport;
   transport=installer=null;slots=[];
   selectCatalog($('fw-version').value);
@@ -254,70 +256,27 @@ function info(app){
   if(app.id==='lbj-rx')$('details').append(lbjTools());
   if(app.id==='pocsagtx')$('details').append(exportForm());
 }
-// Step 1 is the default on every page load. An already-flashed radio can
-// skip ahead. Only a successful port handshake and slot scan unlock step 3.
 let prepared=false;
 function wizard(){
-  const connected=ready();
-  const step=connected?3:prepared?2:1;
+  const linked=connected();
+  const step=ready()?3:prepared?2:1;
   document.querySelectorAll('.steps li').forEach((li,i)=>{
     if(i+1===step) li.setAttribute('aria-current','step');
     else li.removeAttribute('aria-current');
     li.classList.toggle('done',i+1<step);
     li.querySelector('span').textContent=i+1<step?'✓':i+1;
   });
-  $('first').hidden=$('prep').hidden=step!==1;
-  $('manage').hidden=$('connection').hidden=step===1;
-  const switching=step!==1;
-  $('switch-panel').hidden=!switching;
-  const options=$('flash-options'), flash=$('fw-main');
-  if(switching && options.parentElement!==$('switch-actions')){
-    $('switch-actions').append(options,flash);
-  }else if(!switching && options.parentElement!==$('first')){
-    $('version-help').before(options);
-    $('first-actions').prepend(flash);
-  }
-  const kind=$('fw-version').value;
-  const target=profiles[profileKey(kind)].version;
-  flash.textContent=!connected?'在线刷写主固件':kind==='mainDirect'?'刷写 8.01.53 数字直输版':
-    (target===profile.version?'重装 ':'切换到 ')+target;
-  $('switch-hint').textContent=connected
-    ? '手台当前为 '+profile.version+'。下方目录已匹配这个版本。'
-    : '要刷固件，请关机后按住 PTT 开机。';
-  $('skip').disabled=$('back').disabled=busy;
-  $('browse').hidden=!connected;
-  $('step-title').textContent=connected?'选择要安装的应用':'正常开机，连接手台';
-  const resources=profile.abi===2?'图标和运行库':'图标';
-  $('step-help').textContent=connected?'在下方选择应用，安装时请保持 USB 连接。':'正常开机回到主屏，再连 USB-C。首次安装或升级后请写入'+resources+'。';
-  $('connect').textContent=connected?'断开连接':'已装资源，直接连接';
-  $('nor-icons').textContent=(connected?'写入 NOR ':'连接并写入 NOR ')+resources;
-  $('nor-icons').classList.toggle('primary',!connected);
-  $('back').textContent=connected?'断开并返回固件安装':'← 返回固件安装';
+  $('inventory').hidden=!linked;
+  $('browse').hidden=!ready();
+  $('connection-help').hidden=linked;
+  $('connect').textContent=linked?'断开连接':'连接手台';
+  $('connect').classList.toggle('primary',!linked);
 }
-function toStep(second){
-  prepared=second;render();
-  $('firmware').scrollIntoView({block:'start'});
-}
-$('skip').onclick=()=>toStep(true);
-$('back').onclick=()=>run(async()=>{
-  if(transport)await disconnect();
-  toStep(false);
-});
-function needDevice(app,local){
-  const first=!prepared;
-  modal(first?'首次使用请先安装固件':'请先连接手台',
-    first?['原厂固件无法安装应用。请先刷写 NOR 扩展固件，正常开机后写入对应资源。']:
-      ['请正常开机并回到主屏。首次使用本版请先写入对应资源，已装对应资源可直接连接。'],
-    first?'前往固件安装':'前往连接手台',()=>toStep(!first));
-  $('buttons').insertBefore(button('已装固件和资源，直接连接',()=>{
-    $('modal').close();
-    prepared=true;
-    run(connect).then(ok=>{
-      if(!ok)return;
-      if(app.title)install(local?app:catalog.find(a=>a.id===app.id),local);
-      else toStep(true);
-    });
-  }),$('buttons').lastElementChild);
+function needDevice(){
+  if(connected())return;
+  status('安装应用前，请先连接已刷好扩展固件的手台。');
+  $('connection').scrollIntoView({block:'center'});
+  $('connect').focus({preventScroll:true});
 }
 function guardTransfer(e){e.preventDefault();e.returnValue='';}
 function transferStage(stage,done=0,total=0){
@@ -356,7 +315,7 @@ async function checkedModule(app,local){
     if(mod.abi!==profile.abi)throw Error('插件版本不匹配');
     return mod;
 }
-async function transfer(app,local,index,op,ensureResources=false){
+async function transfer(app,local,index,op){
   const previous=slots[index];
   const client=installer;
   const job=$('transfer');
@@ -371,11 +330,6 @@ async function transfer(app,local,index,op,ensureResources=false){
   try{
     const mod=await checkedModule(app,local);
     if(!ready()||client!==installer)throw Error('设备已断开，请重新连接。');
-    if(ensureResources && !client.resourcesReady){
-      transferStage('核对 NOR 资源');
-      await installIcons();
-      if(!ready()||client!==installer)throw Error('设备已断开，请重新连接。');
-    }
     transferStage('核对目标槽位');
     const result=await client.install(index,mod,previous,(phase,done,total,retry)=>{
       const label=phase==='retry'?'重试第 '+(done+1)+' 块（'+retry+'/2）'
@@ -410,12 +364,12 @@ function overwrite(app,index,legacy){
   if(busy || !ready() || index<0)return;
   if(legacy ? slots[index]!=null : slots[index]?.name!==app.title)return;
   const y=window.scrollY;
-  run(()=>transfer(app,null,index,'覆盖安装',legacy)).finally(()=>window.scrollTo({top:y,behavior:'instant'}));
+  run(()=>transfer(app,null,index,'覆盖安装')).finally(()=>window.scrollTo({top:y,behavior:'instant'}));
 }
 function install(app,local){
   if(!app)return modal('此版本暂无该插件',['请重新选择应用。']);
   if(local && readModule(local).abi!==profile.abi)return modal('插件版本不匹配',['当前目录为 '+profile.version+'，请下载对应版本的插件。']);
-  if(!ready()){needDevice(app,local);return;}
+  if(!ready()){needDevice();return;}
   const old=slots.findIndex(s=>s?.name===app.title);
   const extra=local?readModule(local).image?.length>3072:app.bytes>3584;
   const preferred=planned().find(r=>r.title===app.title)?.index??-1;
@@ -441,21 +395,21 @@ function remove(index){
   }),'danger');
 }
 function render(){
-  const connected=ready(),used=slots.filter(Boolean).length;
-  for (const id of ['nor-icons','fw-main','fw-file']) $(id).disabled=busy;
+  const linked=connected(),blockedInstall=linked&&!ready(),used=slots.filter(Boolean).length;
+  $('fw-main').disabled=busy;
   $('lcd-review').disabled=busy;
-  $('clear-upper').disabled=busy||!connected;
-  if(!connected)$('maintenance').open=false;
+  $('clear-upper').disabled=busy||!linked;
+  if(!linked)$('maintenance').open=false;
   $('fw-version').disabled=busy;
-  $('catalog-version').textContent=(connected?'已识别手台 · ':'当前目录 · ')+profile.version+' NOR  ·  '+(connected?'已匹配本机插件':'连接后按手台版本自动切换');
+  $('catalog-version').textContent=(linked?'手台固件 · ':'当前目录 · ')+profile.version+' NOR  ·  '+(linked?'已匹配本机插件':'连接后自动匹配');
 
   wizard();
-  $('device').textContent=connected?'K10 Pro · '+profile.version:'未连接手台';
-  $('led').className=connected?'on':'';
-  $('used').textContent=connected?used+' / 16 已用':'16 个应用槽';
+  $('device').textContent=linked?'K10 Pro · '+profile.version:'未连接手台';
+  $('led').className=linked?'on':'';
+  $('used').textContent=linked?used+' / 16 已用':'16 个应用槽';
   const blocked=[];
   $('slots').replaceChildren(...Array.from({length:16},(_,i)=>{
-    const reserved=connected && !slots[i] && !installer.available(i);
+    const reserved=linked && !slots[i] && !installer.available(i);
     if(reserved)blocked.push(i+1);
     const cell=node('span','',slots[i]?'used':reserved?'reserved':'');
     cell.title='槽 '+(i+1)+' · '+(slots[i]?.name??(reserved?'其他数据':'空闲'));
@@ -468,8 +422,9 @@ function render(){
   for(const row of planned()){
     if(!legacy.has(row.title) && !slots.some(s=>s?.name===row.title))legacy.set(row.title,row);
   }
-  $('refresh').disabled=busy||!connected;
-  $('connect').disabled=$('local').disabled=$('guide').disabled=busy;
+  $('refresh').disabled=busy||!linked;
+  $('connect').disabled=$('guide').disabled=$('watch-guide').disabled=busy;
+  $('local').disabled=busy||blockedInstall;
   const mine=slots.flatMap((s,i)=>s?[{...(catalog.find(a=>a.title===s.name)??{category:'系统',title:s.name,name:s.name,desc:'本地应用'}),index:i}]:[]);
   for(const row of legacy.values()){
     mine.push(row.app??{category:'系统',title:row.title,name:row.title,desc:'本地应用'});
@@ -481,7 +436,7 @@ function render(){
   const apps=(filter==='已安装'?mine:catalog).filter(a=>(filter==='全部'||filter==='已安装'||a.category===filter)&&[a.name,a.title,a.desc,a.id,a.id==='ovital'?'奥维助手 奥维蓝牙助手 Android APK':'' ].join(' ').toLowerCase().includes(term));
   $('total').textContent=apps.length;
   const cards=document.createDocumentFragment();
-  if(!apps.length)cards.append(node('p',filter==='已安装'&&!connected?'连接后可查看已安装的应用。':'没有符合条件的应用。'));
+  if(!apps.length)cards.append(node('p',filter==='已安装'&&!linked?'连接后可查看已安装的应用。':'没有符合条件的应用。'));
   for(const a of apps){
     const card=node('article','','card'),top=node('div','','title'),icon=node('span',''),head=node('div','');
     const [ink,tint,fallback]=styles[a.category];
@@ -497,11 +452,11 @@ function render(){
     bottom.append(node('i',''));
     if(prior){
       if(prior.app)bottom.append(button(prior.index<0?'无可用槽':'覆盖安装',
-        ()=>overwrite(prior.app,prior.index,true),'overwrite',prior.index<0));
+        ()=>overwrite(prior.app,prior.index,true),'overwrite',prior.index<0||blockedInstall));
     }else if(a.index!=null){
-      if(a.id)bottom.append(button('覆盖安装',()=>overwrite(a,a.index,false),'overwrite'));
-      bottom.append(button('删除',()=>remove(a.index),'danger'));
-    }else bottom.append(button(slots.some(s=>s?.name===a.title)?'更新':'安装',()=>install(a)));
+      if(a.id)bottom.append(button('覆盖安装',()=>overwrite(a,a.index,false),'overwrite',blockedInstall));
+      bottom.append(button('删除',()=>remove(a.index),'danger',blockedInstall));
+    }else bottom.append(button(slots.some(s=>s?.name===a.title)?'更新':'安装',()=>install(a),'',blockedInstall));
     card.append(top,node('p',a.desc));
     if(a.id==='ovital')card.append(helperRow());
     card.append(bottom);cards.append(card);
@@ -510,7 +465,7 @@ function render(){
 }
 function confirmClear(){
   const client=installer;
-  if(!ready() || ![6,7,8,9,10,11,12].includes(client.version) || !client.inventory){
+  if(!connected() || ![6,7,8,9,10,11,12].includes(client.version) || !client.inventory){
     return modal('请先更新主固件',['请更新到最新的 8.01.53 OVK2 后重新连接。']);
   }
   modal('清空 NOR 上半区？',[
@@ -525,7 +480,7 @@ function confirmClear(){
   label.append(input);
   $('details').append(label);
   const confirm=button('确认清空 2 MiB',()=>{
-    if(input.value!=='清空'||!ready()||client!==installer)return;
+    if(input.value!=='清空'||!connected()||client!==installer)return;
     $('modal').close();
     run(()=>eraseUpper(client));
   },'danger');
@@ -545,9 +500,7 @@ async function eraseUpper(client){
   transferStage('检查并清空',0,512);
   job.showModal();
   window.addEventListener('beforeunload',guardTransfer);
-  $('nor-status').hidden=true;
   previousInstall=beforeFlash=null;
-  client.resourcesReady=false;
   let done=0;
   try{
     await client.clearUpper((n,total)=>{
@@ -557,11 +510,12 @@ async function eraseUpper(client){
     stop.hidden=true;
     await refresh();
     if(slots.some(Boolean)||installer.inventory?.some(s=>!s.empty||s.legacy))throw Error('清空后的应用槽检查未通过');
-    finishTransfer(true,'上半区已清空。请点击“写入 NOR 图标和运行库”，再安装应用。');
-    status('已清空，请重新写入本版资源。');
+    await disconnect();
+    finishTransfer(true,'上半区已清空。下次连接手台时会自动补装资源。');
+    status('上半区已清空。重新连接即可补装资源。');
   }catch(e){
-    if(ready()&&client===installer)await refresh().catch(()=>{slots=[];});
-    if(!transport?.opened)slots=[];
+    if(client===installer)await disconnect();
+    status('请重新连接手台，核对资源和应用槽。');
     finishTransfer(false,e.message+'。已确认 '+done+' / 512 个扇区。请检查连接并重新核对，已擦除的数据不会恢复。');
   }finally{
     stop.hidden=true;stop.onclick=null;
@@ -569,8 +523,8 @@ async function eraseUpper(client){
   }
 }
 $('clear-upper').onclick=confirmClear;
-$('nor-icons').onclick=()=>run(installIcons);
-$('guide').onclick=guide;
+$('guide').onclick=$('watch-guide').onclick=()=>$('guide-dialog').showModal();
+$('guide-dialog').onclose=()=>$('guide-video').pause();
 $('scroll-preview').onclick=()=>{
   modal('中文信道名滚动 · 8.01.53',[
     '在手台选择名称或名称与频率显示模式。信道名最多读取 16 字节，可显示 8 个常用汉字。超出一行时按整字往返滚动。',
@@ -587,10 +541,10 @@ $('support-dialog').onclick=e=>{
   if(e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom)
     e.currentTarget.close();
 };
-$('connect').onclick=()=>run(ready()?disconnect:connect);
+$('connect').onclick=()=>run(connected()?disconnect:connect);
 $('refresh').onclick=()=>run(refresh);
 $('search').oninput=render;
-$('local').onclick=()=>ready()?$('file').click():install({});
+$('local').onclick=()=>ready()?$('file').click():needDevice();
 $('file').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
   e.target.value='';
@@ -603,7 +557,6 @@ $('file').onchange=async e=>{
 navigator.serial?.addEventListener('disconnect',e=>{
   if(transport?.port===e.target){
     const link=transport;
-    $('nor-status').hidden=true;
     slots=[];transport=installer=null;
     // Cancel pending reads and release the browser's port locks even when idle.
     void link.close();
@@ -613,18 +566,20 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=kiss-244';
+import { setupFirmware } from './firmware.mjs?v=install-guide1';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
-  const current=ready()?profile.version:null;
+  const current=connected()?profile.version:null;
   beforeFlash=current?{version:current,records:slots.slice()}:null;
   if (transport) await disconnect();
   render();
   return current;
 },kind=>{
-  previousInstall=kind.startsWith('main')?beforeFlash:null;
-  selectTarget(kind.startsWith('main')?kind:kind.endsWith('49')?'main49':'main');
-  toStep(kind.startsWith('main'));
+  prepared=kind.startsWith('main');
+  previousInstall=prepared?beforeFlash:null;
+  selectTarget(prepared?kind:kind==='stock49'?'main49':'main');
+  status(prepared?'请正常开机回到主屏，再连接手台。':'恢复原厂完成。');
+  render();
 });
 $('fw-version').onchange=()=>{selectTarget($('fw-version').value);render();};
 selectTarget(new URLSearchParams(location.search).get('layout')==='direct'?'mainDirect':'main');

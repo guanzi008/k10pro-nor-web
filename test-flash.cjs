@@ -21,6 +21,11 @@ function reply(cmd,payload){
   return [...Buffer.from([171,205,data.length-2,0]),...xor(data),220,186];
 }
 (async()=>{
+ const {profiles}=await import('./docs/release.mjs');
+ const {appHash,readModule}=await import('./docs/client.mjs');
+ const assets=Object.fromEntries(Object.values(profiles).map(profile=>[profile.protocol,
+   readFileSync(resolve(__dirname,'docs/resources',profile.asset+'.bin'))]));
+ const completeSector=protocol=>appHash(Buffer.concat([assets[protocol],Buffer.alloc(4096-assets[protocol].length,255)]));
  const browser=await chromium.launch({args:['--no-sandbox']});
  try{
  const p=await browser.newPage({viewport:{width:1280,height:930}});
@@ -28,7 +33,12 @@ function reply(cmd,payload){
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  let mode,seq,blocks,raw,connects,version,appProtocol=0;
- let partialApp=Buffer.alloc(0),resource,oldSector,resourcesWritten=0,eraseCount=0;
+ let partialApp=Buffer.alloc(0),oldSector,installedBlocks=0,resourcesWritten=0,eraseCount=0,resourceRequests=0;
+ function resourceState(sector=0,blocks=0){
+   oldSector=sector;
+   installedBlocks=blocks;
+   resourcesWritten=eraseCount=resourceRequests=0;
+ }
  let updating=null;
  await p.exposeFunction('readyFrame',()=>{
    const version=Buffer.alloc(32);
@@ -69,10 +79,14 @@ function reply(cmd,payload){
      }
      if(result[0]>=32 && result[0]<eraseOp){
        const index=result[0]-32;
-       if(oldSector)result[4]=3;
-       else{
-         assert.equal(index,resourcesWritten++);
-         assert.deepEqual(body.subarray(12,-2),resource.subarray(index*257,(index+1)*257));
+       const resource=assets[appProtocol];
+       resourceRequests++;
+       assert(index<resource.length/257);
+       assert.deepEqual(body.subarray(12,-2),resource.subarray(index*257,(index+1)*257));
+       if(oldSector || index>installedBlocks)result[4]=3;
+       else if(index===installedBlocks){
+         installedBlocks++;
+         resourcesWritten++;
        }
      }
      if(updating){
@@ -145,6 +159,8 @@ function reply(cmd,payload){
  await p.goto(url);
  const home=p.url();
  await p.waitForSelector('#fw-main:enabled');
+ assert.equal(await p.locator('#firmware').getByRole('button',{name:'安装固件',exact:true}).count(),1);
+ assert.equal(await p.getByRole('button',{name:'连接手台',exact:true}).count(),1);
  const cps=p.getByRole('link',{name:'在线写频',exact:true});
  assert.equal(await cps.getAttribute('href'),'https://guanzi008.github.io/k10pro-cps-web/');
  assert.equal(await cps.getAttribute('target'),'_blank');
@@ -157,6 +173,19 @@ function reply(cmd,payload){
  await p.screenshot({path:resolve(build,'firmware-web.png')});
  await p.setViewportSize({width:375,height:810});
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ assert(await p.locator('#fw-file').isHidden());
+ await p.click('#watch-guide');
+ const guide=p.locator('#guide-dialog');
+ await guide.waitFor();
+ const video=guide.locator('video');
+ const media=await video.evaluate(async video=>{
+   await video.play();
+   return {width:video.videoWidth,height:video.videoHeight,duration:video.duration};
+ });
+ assert(media.width>0 && media.height>0 && media.duration>=30);
+ assert(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth));
+ await p.keyboard.press('Escape');
+ await p.waitForFunction(()=>document.querySelector('#guide-video').paused);
  await p.setViewportSize({width:1280,height:930});
  for(const [scenario,target] of [['wrong','main'],['reject','main'],['disconnect','main'],['ok','main'],['ok','mainDirect'],['ok','stock'],['ok','main49'],['ok','stock49']]){
    mode=scenario;connects=blocks=0;
@@ -174,18 +203,18 @@ function reply(cmd,payload){
    const switching=mode==='ok' && extended;
    if(switching){
      appProtocol=old||target==='mainDirect'?6:4;
+     resourceState(0,assets[appProtocol].length/257);
      await p.evaluate(()=>window.normalMode=true);
-     await p.click('#skip');
      await p.click('#connect');
      await p.waitForSelector('#led.on');
      assert((await p.textContent('#catalog-version')).includes(appProtocol===6?'8.01.53':'8.01.49'));
    }
-   if(!extended)await p.setInputFiles('#fw-file',file);
-   else{
-     await p.selectOption('#fw-version',target);
-     if(switching)assert.equal(await p.textContent('#fw-main'),target==='mainDirect'?'刷写 8.01.53 数字直输版':'切换到 '+version);
+   await p.selectOption('#fw-version',extended?target:'local');
+   if(!extended){
+     const choose=p.waitForEvent('filechooser');
      await p.click('#fw-main');
-   }
+     await (await choose).setFiles(file);
+   }else await p.click('#fw-main');
    await p.waitForFunction(()=>document.querySelector('#fw-state').textContent.includes('校验通过'));
    assert((await p.textContent('#fw-name')).includes(version));
    if(target==='mainDirect'){
@@ -216,7 +245,7 @@ function reply(cmd,payload){
    else if(mode==='ok'){assert.match(status,/固件写入完成/);assert.equal(blocks,Math.ceil(raw.length/256));}
    else {assert.match(status,mode==='reject'?/拒绝/:/断开/);assert.equal(blocks,1);}
    if(mode==='ok' && extended)assert.doesNotMatch(status,/ICONS OK/);
-   if(mode==='ok' && extended)assert.match(status,/写入 NOR 图标/);
+   if(mode==='ok' && extended)assert.match(status,/自动检查资源/);
    console.log(scenario,target,blocks,status);
    await p.click('#fw-close');
    assert.equal(p.url(),home);
@@ -224,54 +253,47 @@ function reply(cmd,payload){
      assert(await p.isVisible('#connect'));
      assert((await p.textContent('#catalog-version')).includes(version));
      assert.equal(await p.inputValue('#fw-version'),target);
-     await p.click('#back');
    }
    assert(await p.isVisible('#fw-main'));
  }
  for(const name of ['main','mainDirect']){
-   await p.setInputFiles('#fw-file',resolve(build,name+'-CPS.bin'));
+   await p.selectOption('#fw-version','local');
+   const choose=p.waitForEvent('filechooser');
+   await p.click('#fw-main');
+   await (await choose).setFiles(resolve(build,name+'-CPS.bin'));
    await p.waitForFunction(()=>document.querySelector('#fw-state').textContent.includes('校验通过'));
    await p.click('#fw-close');
  }
- const {profiles}=await import('./docs/release.mjs');
- const mainSector=Buffer.alloc(4096,255);
- readFileSync(resolve(__dirname,'docs/resources',profiles.main.asset+'.bin')).copy(mainSector);
- const previousSector=Buffer.alloc(4096,255);
- readFileSync(resolve(__dirname,'docs/resources',profiles.main53Protocol9.asset+'.bin')).copy(previousSector);
- const priorFullFrameSector=Buffer.alloc(4096,255);
- readFileSync(resolve(__dirname,'docs/resources',profiles.main53Protocol10.asset+'.bin')).copy(priorFullFrameSector);
- const priorDmaSector=Buffer.alloc(4096,255);
- readFileSync(resolve(__dirname,'docs/resources',profiles.main53Protocol11.asset+'.bin')).copy(priorDmaSector);
- const {appHash,readModule}=await import('./docs/client.mjs');
- for(const [protocol,initialSector,accepted] of [
+ for(const [protocol,initialSector,accepted,initialBlocks=0] of [
+   [4,0,true],[4,0,true,1],[4,0,true,2],[4,0x12345678,false],
    [6,0,true],[7,0,true],[8,0x12345678,false],[8,0x512f3236,true],[8,0xf831e67c,true],
-   [7,appHash(mainSector),true],[8,appHash(mainSector),true],
-   [9,0,true],[9,0x9f49f8fc,true],[9,appHash(mainSector),true],[9,0x12345678,false],
-   [10,0,true],[10,appHash(previousSector),true],[10,appHash(mainSector),true],[10,0x12345678,false],
-   [11,0,true],[11,appHash(priorFullFrameSector),true],[11,appHash(mainSector),true],[11,0x12345678,false],
-   [12,0,true],[12,appHash(priorDmaSector),true],[12,0x12345678,false],
+   [7,completeSector(12),true],[8,completeSector(12),true],
+   [9,0,true],[9,0x9f49f8fc,true],[9,completeSector(12),true],[9,0x12345678,false],
+   [10,0,true],[10,completeSector(9),true],[10,completeSector(12),true],[10,0x12345678,false],
+   [11,0,true],[11,completeSector(10),true],[11,completeSector(12),true],[11,0x12345678,false],
+   [12,0,true],[12,completeSector(11),true],[12,0x12345678,false],[12,0,true,5],[12,0,true,13],[12,0,true,14],
  ]){
-   appProtocol=protocol;oldSector=initialSector;resourcesWritten=eraseCount=0;
-   const profile=Object.values(profiles).find(item=>item.protocol===protocol);
-   resource=readFileSync(resolve(__dirname,'docs/resources',profile.asset+'.bin'));
+   appProtocol=protocol;
+   resourceState(initialSector,initialBlocks);
    await p.evaluate(()=>window.normalMode=true);
-   await p.click('#skip');
    await p.click('#connect');
    await p.waitForSelector('#led.on');
    assert.equal(await p.getByRole('heading',{name:'蓝牙上报',exact:true}).count(),protocol>=7?1:0);
-   await p.click('#nor-icons');
    if(accepted){
-     await p.waitForFunction(()=>document.querySelector('#nor-status').textContent.includes('核对完成'));
-     assert.equal(resourcesWritten,resource.length/257);
+     const total=assets[protocol].length/257;
+     assert.match(await p.textContent('#status'),/资源已就绪/);
+     assert(await p.isVisible('#browse'));
+     assert.equal(resourcesWritten,total-initialBlocks);
      assert.equal(eraseCount,initialSector?1:0);
+     if(initialBlocks>=total-1)assert.equal(resourceRequests,1);
    }else{
-     await p.waitForFunction(()=>document.querySelector('#heading').textContent==='操作未完成');
+     assert.match(await p.textContent('#status'),/有其他数据，已保留/);
+     assert(await p.isHidden('#browse'));
+     assert(await p.locator('#cards').getByRole('button',{name:'安装',exact:true}).first().isDisabled());
      assert.equal(resourcesWritten,0);
      assert.equal(eraseCount,0);
-     await p.locator('#buttons').getByRole('button',{name:'关闭'}).click();
    }
    await p.click('#connect'); // Disconnect the application port between profiles.
-   await p.click('#back');
    console.log('resource profile',protocol,initialSector.toString(16),resourcesWritten,eraseCount);
  }
  // Replay the released package that exposed the 192-byte request.
@@ -305,6 +327,7 @@ function reply(cmd,payload){
      await p.reload();
    }
    appProtocol=protocol;
+   resourceState(0,assets[protocol].length/257);
    const header=Buffer.from(previous.header);
    const oldChecksum=shortTail?(previous.checksum^1)>>>0:previous.checksum;
    header.writeUInt32LE(oldChecksum,12);
@@ -316,7 +339,6 @@ function reply(cmd,payload){
    settings.copy(sector,3584);
    updating={header,oldChecksum,plugin,sector,shortTail,fragments:[],written:[]};
    await p.evaluate(()=>window.normalMode=true);
-   await p.click('#skip');
    await p.click('#connect');
    await p.waitForSelector('#led.on');
    await p.getByRole('button',{name:'已安装 1',exact:true}).click();
@@ -331,7 +353,6 @@ function reply(cmd,payload){
    assert.deepEqual(sector.subarray(3584),Buffer.concat([settings,Buffer.alloc(510,255)]));
    await p.click('#transfer-close');
    await p.click('#connect');
-   await p.click('#back');
    console.log('BLE Report overwrite on protocol',protocol,'slot 13,',pages+1,'blocks',
      shortTail?'archived 192-byte request':'current package');
  }

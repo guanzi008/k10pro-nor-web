@@ -8,7 +8,7 @@ const notes={
   mainDirect:'在主屏直接按数字输入，按 # 后再按数字使用快捷键。',
   main:'在主屏按 # 后再按数字输入频率或信道号。',
   main49:'使用 8.01.49 的插件和图标。回退前检查 APRS 信道，旧版不识别 APRS 信道 A/B。',
-  stock:'恢复原厂固件，保留外置 NOR 数据。原厂固件不支持插件。'
+  stock:'恢复原厂固件，保留外置 NOR 中的应用数据。'
 };
 let image=null,writing=false,request=0;
 function message(text,error=false){
@@ -22,10 +22,7 @@ function render(){
 function guard(e){e.preventDefault();e.returnValue='';}
 function target(kind){
   $('name').textContent=(kind.startsWith('main')?'安装 NOR 主固件 ':'恢复原厂中文 ')+release[kind].version+(kind==='mainDirect'?' · 数字直输版':kind==='main'?' · 标准版':'');
-  const note=notes[kind]??notes.stock;
-  $('note').textContent=kind==='main'||kind==='mainDirect'
-    ? note+' KISS 每批最多 244 字节，升级后请写入配套 NOR 资源。'
-    : note;
+  $('note').textContent=notes[kind]??notes.stock;
   $('hash').textContent=release[kind].sha;
 }
 export function setupFirmware(releaseSerial,onComplete){
@@ -38,7 +35,6 @@ export function setupFirmware(releaseSerial,onComplete){
     $('close').textContent='取消';
     $('write').hidden=false;
     $('write').textContent='选择串口并写入';
-    $('error').textContent='';
     $('source').hidden=true;
     if(kind)target(kind);
     else{
@@ -76,7 +72,11 @@ export function setupFirmware(releaseSerial,onComplete){
       if(id===request)message(e.message,true);
     }
   }
-  $('main').onclick=()=>open($('version').value);
+  $('main').onclick=()=>{
+    const kind=$('version').value;
+    if(kind==='local')$('file').click();
+    else open(kind);
+  };
   $('file').onchange=e=>{
     const file=e.target.files[0];
     e.target.value='';
@@ -106,10 +106,10 @@ export function setupFirmware(releaseSerial,onComplete){
         message(current?'已写入 '+current+' / '+total+' 块':'开始写入，请保持连接。');
       });
       const extended=image.kind.startsWith('main');
-      const after=extended?'正常开机后，连接手台并写入 NOR 图标'+(image.kind==='main49'?'。':'和运行库。'):'等待手台启动。';
+      const after=extended?'正常开机回到主屏后，点「连接手台」，网页会自动检查资源。':'等待手台启动。';
       message('固件写入完成。'+after);
       onComplete(image.kind);
-      $('close').textContent=extended?'下一步 · 连接手台':'完成';
+      $('close').textContent='完成';
       $('write').hidden=true;
       image=null;
     }catch(e){
