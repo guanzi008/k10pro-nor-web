@@ -21,8 +21,9 @@ for prefix,src,abi in [('8.01.53',plugins/f'host/examples/{key}.k10app',2),('',p
         desc=desc.replace('OVK2','OVK1')
     path=folder/'catalog.mjs'
     rows=json.loads(path.read_text().split('export default ')[1].rstrip(';\n'))
+    position=next((i for i,row in enumerate(rows) if row['id']==key),index)
     rows=[r for r in rows if r['id']!=key]
-    rows.insert(index,dict(id=key,category=category,name=name,title=title,desc=desc,keys=keys,
+    rows.insert(position,dict(id=key,category=category,name=name,title=title,desc=desc,keys=keys,
                            bytes=len(data),sha=hashlib.sha256(data).hexdigest()))
     path.write_text('export default '+json.dumps(rows,ensure_ascii=False,indent=2)+';\n')
     shutil.copyfile(src,folder/f'examples/{key}.k10app')
