@@ -2,8 +2,8 @@ import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=kiss-244';
-import history49 from './catalog.mjs?v=railrx1';
-import latest53 from './8.01.53/catalog.mjs?v=railrx1';
+import history49 from './catalog.mjs?v=rail-modes';
+import latest53 from './8.01.53/catalog.mjs?v=rail-modes';
 import { AppInstaller, readModule } from './client.mjs?v=kiss-244';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
@@ -179,10 +179,10 @@ async function disconnect(){
 function download(app){
   const link=document.createElement('a');link.href=moduleUrl(app);link.download=app.id+'-'+profile.version+'.k10app';link.click();
 }
-function preview(key,label){
+function preview(key,label,version='kiss-delivery1'){
   const figure=node('figure','','lcd');
   const img=node('img','');
-  img.src=(key.startsWith('old-')?'./':profile.prefix)+'lcd/'+key+'.png?v=kiss-delivery1';
+  img.src=(key.startsWith('old-')?'./':profile.prefix)+'lcd/'+key+'.png?v='+version;
   img.alt=label;
   figure.append(img,node('figcaption',label));
   return figure;
@@ -212,10 +212,10 @@ function screenPreview(app){
   const box=node('div','','bp-preview');
   const tabs=node('div','','bp-tabs');
   const shots=screenSets[app.id];
-  let frame=preview(shots[0][0],shots[0][1]+' · 128 × 64 仿真');
+  let frame=preview(shots[0][0],shots[0][1]+' · 128 × 64 仿真',app.sha);
   for(const [key,title] of shots){
     const tab=button(title,()=>{
-      const next=preview(key,title+' · 128 × 64 仿真');
+      const next=preview(key,title+' · 128 × 64 仿真',app.sha);
       frame.replaceWith(next);
       frame=next;
       for(const t of tabs.children)t.setAttribute('aria-pressed',String(t===tab));
