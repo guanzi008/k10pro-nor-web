@@ -7,6 +7,7 @@ apps={
     'ovital': ('Ovital',['ov-kiss','ov-gps','ov-test','ov-disabled']),
     'aisrx': ('AIS RX',['aisrx','ais-report']),
     'lbj-rx': ('LBJ RX',['lbj-rx','lbj-live','lbj-report','lbj-weak','lbj-raw','lbj-old','lbj-pause','lbj-paired','lbj-detail','lbj-position','lbj-time','lbj-range','lbj-codes','lbj-alone']),
+    'railrx': ('RAILRX',['railrx','railrx-lbj','railrx-tdcs','railrx-consist','railrx-station','railrx-signal']),
 }
 key=sys.argv[1] if len(sys.argv)>1 else 'aisrx'
 title,shots=apps[key]

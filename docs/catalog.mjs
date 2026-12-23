@@ -50,6 +50,16 @@ export default [
     "sha": "c1aedb9d08148097fc36dffb6259525d887de57bc66ae1b3e7f36ddf354accfc"
   },
   {
+    "id": "railrx",
+    "category": "接收",
+    "name": "铁路报文接收",
+    "title": "RAILRX",
+    "desc": "RAILRX 软件解码。LBJ 821.2375 MHz 显示车次、速度、公里标和机车详情。TDCS 457.550 MHz 还可查看重量、计长、辆数、车站和信号等。",
+    "keys": "打开即接收。3 切换 LBJ／TDCS，1 开关扬声器，4 或方向键翻历史，6／9 翻 TDCS 字段，0 清空当前模式记录，MENU 暂停或继续，EXIT 返回主屏。每种模式保留两条历史。已通过录波和合成帧回放。",
+    "bytes": 7524,
+    "sha": "51ac8ee3be61b75013dda33a9bb3b543b69a7d29e9e27cd325266340267e3dff"
+  },
+  {
     "id": "pocsagrx",
     "category": "接收",
     "name": "传呼接收",

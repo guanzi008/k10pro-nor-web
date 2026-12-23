@@ -42,6 +42,8 @@
 
 ## 新增接收与发送应用
 
+[RAILRX 铁路报文接收](https://k10.mm.md/#railrx) 可安装到 8.01.49 或 8.01.53 的一个应用槽。进入后监听 LBJ，按 3 切换到 TDCS。按 6 或 9 查看 TDCS 的车次、编组、站点和信号页，按 4 或方向键翻历史。MENU 暂停或继续，EXIT 返回主屏。接收路径已通过本地录波和合成帧回放。安装包和屏幕用 `python3 sync_ais.py railrx` 同步。
+
 [LBJ RX](https://guanzi008.github.io/k10pro-nor-web/#lbj-rx) 支持中文连续监听。8.01.49 和 8.01.53 的新版都把弱信号滤波设为 7 kHz，并接收备用报文地址 1233999、1234001。按 MENU 开始或暂停，EXIT 返回原信道。30 秒无更新只标记旧报。使用插件仓库的 `build.py`、`build_ais49.py` 构建两个安装包，在固件仓库用 `test_lbj.py` 回放后，运行 `python3 sync_ais.py lbj-rx` 同步预览和目录。新版实际收包率待实机对照，不能用于安全预警。
 
 [传呼发送](https://guanzi008.github.io/k10pro-nor-web/#pocsagtx) 与 [传呼接收](https://guanzi008.github.io/k10pro-nor-web/#pocsagrx) 是两个独立插件。手台使用 1200 波特。中文为 SO/SI 切换的去高位 GB2312，需对端支持。

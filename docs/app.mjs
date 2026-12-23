@@ -2,8 +2,8 @@ import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=kiss-244';
-import history49 from './catalog.mjs?v=lbj-rx-filter';
-import latest53 from './8.01.53/catalog.mjs?v=lbj-rx-filter';
+import history49 from './catalog.mjs?v=railrx1';
+import latest53 from './8.01.53/catalog.mjs?v=railrx1';
 import { AppInstaller, readModule } from './client.mjs?v=kiss-244';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
@@ -197,6 +197,7 @@ function compare(){
 }
 $('lcd-review').onclick=compare;
 const screenSets = {
+  railrx:[['railrx','等待报文'],['railrx-lbj','LBJ 车次'],['railrx-tdcs','TDCS 车次'],['railrx-consist','机车与编组'],['railrx-station','站点与区段'],['railrx-signal','司机与信号']],
   'lbj-rx':[['lbj-rx','待机'],['lbj-live','监听中'],['lbj-report','基础报文'],['lbj-paired','完整车次'],['lbj-detail','机车线路'],['lbj-position','列车位置'],['lbj-time','广播时间'],['lbj-range','距离方位'],['lbj-codes','原始编号'],['lbj-alone','未配对'],['lbj-weak','双位纠错'],['lbj-raw','数字原文'],['lbj-old','旧报'],['lbj-pause','已暂停']],
   aisrx:[['aisrx','选择信道'],['ais-report','船舶位置示例']],
   gpsinfo:[['gpsinfo','时间与坐标'],['gps-stats','卫星与速度'],['gps-search','搜星中'],['gps-off','未开启']],
