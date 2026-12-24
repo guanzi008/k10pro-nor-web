@@ -1,10 +1,10 @@
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=kiss-244';
+import {profiles} from './release.mjs?v=aprs-rx13';
 import history49 from './catalog.mjs?v=rail-modes';
-import latest53 from './8.01.53/catalog.mjs?v=rail-modes';
-import { AppInstaller, readModule } from './client.mjs?v=kiss-244';
+import latest53 from './8.01.53/catalog.mjs?v=aprs-rx13';
+import { AppInstaller, readModule } from './client.mjs?v=aprs-rx13';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
 const $=id=>document.getElementById(id);
@@ -27,7 +27,7 @@ const icons={
 };
 const styles={发送:['#a24a18','#ffebdf','radio'],接收:['#006850','#def4e9','radio'],工具:['#375ab0','#eaf0ff','clock'],系统:['#465a64','#edf0f2','chip'],图形:['#74489a','#f2eafa','cube3d'],游戏:['#995217','#fff0de','game']};
 let transport,installer,slots=[],filter='全部',busy=false;
-const catalogs={main:latest53,main53Protocol11:latest53,main53Protocol10:latest53,
+const catalogs={main:latest53,main53Protocol12:latest53,main53Protocol11:latest53,main53Protocol10:latest53,
   main53Protocol9:latest53,main53Protocol8:latest53,main53Protocol7:latest53,
   main53Legacy:latest53.filter(app=>app.id!=='ble-report'),main49:history49};
 let profile=profiles.main,catalog=latest53;
@@ -466,7 +466,7 @@ function render(){
 }
 function confirmClear(){
   const client=installer;
-  if(!connected() || ![6,7,8,9,10,11,12].includes(client.version) || !client.inventory){
+  if(!connected() || ![6,7,8,9,10,11,12,13].includes(client.version) || !client.inventory){
     return modal('请先更新主固件',['请更新到最新的 8.01.53 OVK2 后重新连接。']);
   }
   modal('清空 NOR 上半区？',[
@@ -567,7 +567,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=install-guide1';
+import { setupFirmware } from './firmware.mjs?v=aprs-rx13';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=connected()?profile.version:null;

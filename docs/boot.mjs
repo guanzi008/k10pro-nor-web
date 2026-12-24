@@ -1,6 +1,6 @@
 // Application updates for the Chinese UV-K10 Pro.
 import { COMMAND, FrameStreamParser, encodeFrame, encodeMessage } from './protocol/frame.mjs?v=2';
-import { release, xorKey } from './release.mjs?v=kiss-244';
+import { release, xorKey } from './release.mjs?v=aprs-rx13';
 
 const fromHex = hex => Uint8Array.from(hex.match(/../g), x => parseInt(x,16));
 const view = bytes => new DataView(bytes.buffer,bytes.byteOffset,bytes.length);

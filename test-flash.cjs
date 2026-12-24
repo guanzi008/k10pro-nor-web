@@ -70,7 +70,7 @@ function reply(cmd,payload){
      if(result[0]===254)result[4]=1; // prior OVK2 lacks slot inspection
      const eraseOp=appProtocol>=9?48:40;
      if(result[0]===eraseOp){
-       assert([7,8,9,10,11,12].includes(appProtocol));
+       assert([7,8,9,10,11,12,13].includes(appProtocol));
        assert.equal(body.readUInt32LE(8),0x4e500304);
        const expected=body.readUInt32LE(12);
        assert.notEqual(expected,0);
@@ -272,6 +272,8 @@ function reply(cmd,payload){
    [10,0,true],[10,completeSector(9),true],[10,completeSector(12),true],[10,0x12345678,false],
    [11,0,true],[11,completeSector(10),true],[11,completeSector(12),true],[11,0x12345678,false],
    [12,0,true],[12,completeSector(11),true],[12,0x12345678,false],[12,0,true,5],[12,0,true,13],[12,0,true,14],
+   ...(assets[13] ? [[13,0,true],[13,completeSector(12),true],[12,completeSector(13),true],
+                    [13,0x12345678,false],[13,0,true,13],[13,0,true,14]] : []),
  ]){
    appProtocol=protocol;
    resourceState(initialSector,initialBlocks);
@@ -320,6 +322,7 @@ function reply(cmd,payload){
  for(const [protocol,plugin,shortTail] of [
    [7,previous,true],[8,previous,true],[7,current,false],[8,current,false],[9,current,false],[10,current,false],
    [11,current,false],[12,current,false],
+   ...(assets[13] ? [[13,current,false]] : []),
  ]){
    if(plugin===current && protocol===7){
      await p.unroute(catalogRoute);
@@ -340,7 +343,8 @@ function reply(cmd,payload){
    updating={header,oldChecksum,plugin,sector,shortTail,fragments:[],written:[]};
    await p.evaluate(()=>window.normalMode=true);
    await p.click('#connect');
-   await p.waitForSelector('#led.on');
+   await p.waitForSelector('#led.on, #modal[open]');
+   assert(await p.isVisible('#led.on'),await p.textContent('#status'));
    await p.getByRole('button',{name:'已安装 1',exact:true}).click();
    const card=p.locator('#cards .card').filter({has:p.getByRole('heading',{name:'蓝牙上报',exact:true})});
    await card.getByRole('button',{name:'覆盖安装',exact:true}).click();
@@ -355,6 +359,7 @@ function reply(cmd,payload){
    await p.click('#connect');
    console.log('BLE Report overwrite on protocol',protocol,'slot 13,',pages+1,'blocks',
      shortTail?'archived 192-byte request':'current package');
+   assert(await p.isHidden('#inventory'));
  }
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
