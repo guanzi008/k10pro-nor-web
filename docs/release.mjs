@@ -181,14 +181,14 @@ export const release = {
     "version": "8.01.53"
   },
   "main": {
-    "cps": "00aa9a9384e60f733bc995c89020d1a2fb7dced7c66f4c78b1ab0c470a058b19",
-    "sha": "c16c316dfa51850e7c5e1461a2c1a8e431adf1d4c62ef23dbae5c5f16b9b46b3",
+    "cps": "8be28ade031ddf255ea6caee216e03456d6d432e8d94fa6bd56244a3fb918d7d",
+    "sha": "0843620f8dcde4b3f69f08e41da9005f7eb9a471d2f3a4da8d0d83c6ed602a8d",
     "size": 122624,
     "version": "8.01.53"
   },
   "mainDirect": {
-    "cps": "edfd9edc976cd38aa903e29372586476aefd8b607e88d015da06ba7792d84695",
-    "sha": "d546f6e2779ce86857facb02ea860ce69e8f3a9ee984d608b8901e67b388d50c",
+    "cps": "4eff48354885b46a76a717feb8e248bd1a2b216c6c8ec385580e230b89fbcb89",
+    "sha": "e6478e5d9ad9eae30091f8f4607882bce32d6c3bac13ff28a3ed6fda20db2118",
     "size": 122624,
     "version": "8.01.53"
   },
