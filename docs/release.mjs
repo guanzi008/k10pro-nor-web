@@ -1,12 +1,36 @@
 export const profiles = {
   "main": {
     "version": "8.01.53",
+    "protocol": 14,
+    "abi": 2,
+    "asset": "749a17177b11217d0b4afdb89665cd5c388872c198805e89886d5b2ba48e1edb",
+    "bytes": 3855,
+    "prefix": "./8.01.53/",
+    "previousSectors": [
+      860301938,
+      2094560827,
+      2528374397,
+      3794123679,
+      1848631224,
+      2672425212,
+      1362047542,
+      3459201102,
+      4164019836
+    ],
+    "aprsText": {
+      "asset": "38a0430afe5b10ba1022e2981f862432813929462b0d99357bd38d1962b03ad3",
+      "bytes": 32768
+    }
+  },
+  "main53Protocol13": {
+    "version": "8.01.53",
     "protocol": 13,
     "abi": 2,
     "asset": "6b21587a345e9eacc6f4d5439cc0a5fda28e73e99d3011d498881fb082d2cc27",
     "bytes": 3598,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      835382093,
       2094560827,
       2528374397,
       3794123679,
@@ -25,6 +49,7 @@ export const profiles = {
     "bytes": 3598,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      835382093,
       860301938,
       2528374397,
       3794123679,
@@ -43,6 +68,7 @@ export const profiles = {
     "bytes": 3598,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      835382093,
       860301938,
       2094560827,
       3794123679,
@@ -61,6 +87,7 @@ export const profiles = {
     "bytes": 3084,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      835382093,
       860301938,
       2094560827,
       2528374397,
@@ -79,6 +106,7 @@ export const profiles = {
     "bytes": 3084,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      835382093,
       860301938,
       2094560827,
       2528374397,
@@ -97,6 +125,7 @@ export const profiles = {
     "bytes": 2056,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      835382093,
       860301938,
       2094560827,
       2528374397,
@@ -115,6 +144,7 @@ export const profiles = {
     "bytes": 2056,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      835382093,
       860301938,
       2094560827,
       2528374397,
@@ -151,14 +181,14 @@ export const release = {
     "version": "8.01.53"
   },
   "main": {
-    "cps": "6ced262b8c09251ca92e034901e93b417cb8cb0fc70ce72edca731957d0c83c1",
-    "sha": "db017afd08a20156302f320f6a387e959ce909c6493e50d29759aa12a8d72c68",
+    "cps": "00aa9a9384e60f733bc995c89020d1a2fb7dced7c66f4c78b1ab0c470a058b19",
+    "sha": "c16c316dfa51850e7c5e1461a2c1a8e431adf1d4c62ef23dbae5c5f16b9b46b3",
     "size": 122624,
     "version": "8.01.53"
   },
   "mainDirect": {
-    "cps": "938fa6e56ada8a15d5ee6b7aee8d7c75c751ed9b82ab2413103b6c9955c0d650",
-    "sha": "52b28395606bb7fbaea56305dc83fb0cf9b7a8c367fae08af9461618e705e64d",
+    "cps": "edfd9edc976cd38aa903e29372586476aefd8b607e88d015da06ba7792d84695",
+    "sha": "d546f6e2779ce86857facb02ea860ce69e8f3a9ee984d608b8901e67b388d50c",
     "size": 122624,
     "version": "8.01.53"
   },
