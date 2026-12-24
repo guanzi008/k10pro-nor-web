@@ -7,7 +7,7 @@ const options = {wireMode: 'xor', responseChecksum: 'placeholder'};
 const errors = ['成功', '应用格式或校验不符', '应用写入暂不可用，请松开 PTT 并退出正在运行的应用',
   '目标槽位有其他数据', '目标槽内容已变动，请刷新', 'NOR 写入或读回失败', '需要 4 MiB NOR'];
 const view = data => new DataView(data.buffer, data.byteOffset, data.byteLength);
-const appABI = Object.freeze({4:1,6:2,7:2,8:2,9:2,10:2,11:2,12:2,13:2});
+const appABI = Object.freeze({4:1,6:2,7:2,8:2,9:2,10:2,11:2,12:2,13:2,14:2});
 const upperErase = version => version >= 9 ? 48 : 40;
 export function appHash(data) {
   let hash = 0x811c9dc5;
@@ -143,7 +143,8 @@ export class AppInstaller {
     try{
       // The ARM handler checks the expected slot hash before every page.
       // Never replay delete or erase, and never repeat a pending port write.
-      const canRetry=operation===0 || operation===254 || operation===255 ||
+      const textResource=this.version===14 && (operation===49 || operation===50);
+      const canRetry=textResource || operation===0 || operation===254 || operation===255 ||
         (operation>=1 && operation<upperErase(this.version) && operation!==3);
       for(let attempt=0;;){
         try{
@@ -317,6 +318,27 @@ export class AppInstaller {
       }
     }
     return false;
+  }
+
+  async installAprsText(data, progress) {
+    const pageSize=256, sectorSize=4096;
+    if(this.version!==14 || data.length!==8*sectorSize)throw Error('APRS 中文资源与固件版本不匹配');
+    for(let start=0;start<data.length;start+=pageSize){
+      const sector=Math.floor(start/sectorSize);
+      const page=data.subarray(start,start+pageSize);
+      const expected=appHash(page);
+      const offset=new Uint8Array(4);
+      view(offset).setUint32(0,start%sectorSize,true);
+      const check=await this.command(49,sector,offset);
+      if(check.length!==4)throw Error('APRS 中文资源校验回复长度错误');
+      if(view(check).getUint32(0,true)!==expected){
+        const block=new Uint8Array(4+pageSize);
+        block.set(offset);
+        block.set(page,4);
+        await this.command(50,sector,block);
+      }
+      progress?.(start/pageSize+1,data.length/pageSize);
+    }
   }
 
   async remove(slot, previous) {

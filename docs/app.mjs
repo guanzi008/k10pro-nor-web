@@ -1,10 +1,10 @@
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=aprs-rx13';
+import {profiles} from './release.mjs?v=aprs-text14';
 import history49 from './catalog.mjs?v=rail-modes';
 import latest53 from './8.01.53/catalog.mjs?v=aprs-rx13';
-import { AppInstaller, readModule } from './client.mjs?v=aprs-rx13';
+import { AppInstaller, readModule } from './client.mjs?v=aprs-text14';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
 const $=id=>document.getElementById(id);
@@ -27,7 +27,7 @@ const icons={
 };
 const styles={发送:['#a24a18','#ffebdf','radio'],接收:['#006850','#def4e9','radio'],工具:['#375ab0','#eaf0ff','clock'],系统:['#465a64','#edf0f2','chip'],图形:['#74489a','#f2eafa','cube3d'],游戏:['#995217','#fff0de','game']};
 let transport,installer,slots=[],filter='全部',busy=false;
-const catalogs={main:latest53,main53Protocol12:latest53,main53Protocol11:latest53,main53Protocol10:latest53,
+const catalogs={main:latest53,main53Protocol13:latest53,main53Protocol12:latest53,main53Protocol11:latest53,main53Protocol10:latest53,
   main53Protocol9:latest53,main53Protocol8:latest53,main53Protocol7:latest53,
   main53Legacy:latest53.filter(app=>app.id!=='ble-report'),main49:history49};
 let profile=profiles.main,catalog=latest53;
@@ -40,8 +40,8 @@ function selectCatalog(kind){
   filter='全部';
 }
 const versionHelp={
-  main:'主屏按 # 再按数字输入频率或信道号。',
-  mainDirect:'主屏直接按数字输入频率或信道号，按 # 再按数字使用快捷键。',
+  main:'支持 APRS 中文收件。主屏按 # 再按数字输入频率或信道号。',
+  mainDirect:'支持 APRS 中文收件。主屏直接输入频率或信道号，按 # 再按数字使用快捷键。',
   main49:'配套使用 8.01.49 的应用。旧版不支持 APRS 信道 A/B。',
   local:'点「安装固件」后选择已有的扩展固件或中文原厂 .bin 文件。'
 };
@@ -104,7 +104,8 @@ async function refresh(){
   const records=await client.list();
   if(client!==installer || !client.transport.opened)throw Error('手台已断开，请重新连接。');
   slots=records;
-  if(client.resourcesReady)status('资源已就绪，可以安装或更新应用。');
+  if(client.resourcesReady && client.aprsTextConflict)status('应用资源已就绪。APRS 中文资源区有其他数据，已保留。',true);
+  else if(client.resourcesReady)status('资源已就绪，可以安装或更新应用。');
   else status('资源区有其他数据，已保留。'+(client.inventory?'可在「存储维护」中查看清空选项。':''),true);
 }
 async function connect(){
@@ -127,6 +128,17 @@ async function connect(){
     // Match the catalog to the connected ABI without changing the flash target.
     selectCatalog(detected);
     client.resourcesReady=await ensureResources(client,profile);
+    if(client.resourcesReady && profile.aprsText){
+      const {asset,bytes}=profile.aprsText;
+      status('正在校验 APRS 中文短信资源…');
+      const data=await downloadResources(asset,bytes);
+      try{
+        await client.installAprsText(data,(n,total)=>status('正在核对 APRS 中文短信资源 · '+n+' / '+total));
+      }catch(error){
+        if(error.status!==3)throw error;
+        client.aprsTextConflict=true;
+      }
+    }
     await refresh();
   }catch(e){
     const disconnected=transport!==link || e.code==='DISCONNECTED' || e.name==='NetworkError';
@@ -136,14 +148,18 @@ async function connect(){
     throw e;
   }finally{window.removeEventListener('beforeunload',guardTransfer);}
 }
-async function ensureResources(client,{version,asset,bytes,previousSectors}){
-  status('正在核对 '+version+' 的图标和运行库…');
+async function downloadResources(asset,bytes){
   const response=await fetch('./resources/'+asset+'.bin',{signal:AbortSignal.timeout(20000)});
   if(!response.ok)throw Error('资源下载失败，请检查网络后重新连接。');
   const data=new Uint8Array(await response.arrayBuffer());
   const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),
     v=>v.toString(16).padStart(2,'0')).join('');
-  if(data.length!==bytes || sha!==asset)throw Error('图标和运行库校验失败。');
+  if(data.length!==bytes || sha!==asset)throw Error('NOR 资源校验失败。');
+  return data;
+}
+async function ensureResources(client,{version,asset,bytes,previousSectors}){
+  status('正在核对 '+version+' 的图标和运行库…');
+  const data=await downloadResources(asset,bytes);
   const chunkSize=257,total=bytes/chunkSize;
   const writeBlock=i=>{
     const chunk=new Uint8Array(4+chunkSize);
@@ -466,7 +482,7 @@ function render(){
 }
 function confirmClear(){
   const client=installer;
-  if(!connected() || ![6,7,8,9,10,11,12,13].includes(client.version) || !client.inventory){
+  if(!connected() || !client.inventory){
     return modal('请先更新主固件',['请更新到最新的 8.01.53 OVK2 后重新连接。']);
   }
   modal('清空 NOR 上半区？',[
@@ -567,7 +583,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=aprs-rx13';
+import { setupFirmware } from './firmware.mjs?v=aprs-text14';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=connected()?profile.version:null;

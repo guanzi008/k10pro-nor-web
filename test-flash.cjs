@@ -25,6 +25,8 @@ function reply(cmd,payload){
  const {appHash,readModule}=await import('./docs/client.mjs');
  const assets=Object.fromEntries(Object.values(profiles).map(profile=>[profile.protocol,
    readFileSync(resolve(__dirname,'docs/resources',profile.asset+'.bin'))]));
+ const textProfile=profiles.main.aprsText;
+ const textAsset=textProfile&&readFileSync(resolve(__dirname,'docs/resources',textProfile.asset+'.bin'));
  const completeSector=protocol=>appHash(Buffer.concat([assets[protocol],Buffer.alloc(4096-assets[protocol].length,255)]));
  const browser=await chromium.launch({args:['--no-sandbox']});
  try{
@@ -34,6 +36,7 @@ function reply(cmd,payload){
  p.on('pageerror',e=>errors.push(e.message));
  let mode,seq,blocks,raw,connects,version,appProtocol=0;
  let partialApp=Buffer.alloc(0),oldSector,installedBlocks=0,resourcesWritten=0,eraseCount=0,resourceRequests=0;
+ let textNor=Buffer.alloc(32768,255),textReads=0,textWrites=0;
  function resourceState(sector=0,blocks=0){
    oldSector=sector;
    installedBlocks=blocks;
@@ -70,7 +73,7 @@ function reply(cmd,payload){
      if(result[0]===254)result[4]=1; // prior OVK2 lacks slot inspection
      const eraseOp=appProtocol>=9?48:40;
      if(result[0]===eraseOp){
-       assert([7,8,9,10,11,12,13].includes(appProtocol));
+       assert([7,8,9,10,11,12,13,14].includes(appProtocol));
        assert.equal(body.readUInt32LE(8),0x4e500304);
        const expected=body.readUInt32LE(12);
        assert.notEqual(expected,0);
@@ -87,6 +90,23 @@ function reply(cmd,payload){
        else if(index===installedBlocks){
          installedBlocks++;
          resourcesWritten++;
+       }
+     }
+     if(result[0]===49 || result[0]===50){
+       assert.equal(appProtocol,14);
+       const offset=result[1]*4096+body.readUInt32LE(8);
+       assert.equal(offset%256,0);
+       assert(offset+256<=textNor.length);
+       const page=textNor.subarray(offset,offset+256);
+       if(result[0]===49){
+         attachment=Buffer.alloc(4);
+         attachment.writeUInt32LE(appHash(page));
+         textReads++;
+       }else{
+         const next=body.subarray(12,-2);
+         assert.deepEqual(next,textAsset.subarray(offset,offset+256));
+         if(page.some((byte,i)=>(byte&next[i])!==next[i]))result[4]=3;
+         else {next.copy(page);textWrites++;}
        }
      }
      if(updating){
@@ -274,6 +294,8 @@ function reply(cmd,payload){
    [12,0,true],[12,completeSector(11),true],[12,0x12345678,false],[12,0,true,5],[12,0,true,13],[12,0,true,14],
    ...(assets[13] ? [[13,0,true],[13,completeSector(12),true],[12,completeSector(13),true],
                     [13,0x12345678,false],[13,0,true,13],[13,0,true,14]] : []),
+   ...(assets[14] ? [[14,completeSector(13),true],[14,0,true,14],[14,0,true,15],
+                    [13,completeSector(14),true]] : []),
  ]){
    appProtocol=protocol;
    resourceState(initialSector,initialBlocks);
@@ -297,6 +319,23 @@ function reply(cmd,payload){
    }
    await p.click('#connect'); // Disconnect the application port between profiles.
    console.log('resource profile',protocol,initialSector.toString(16),resourcesWritten,eraseCount);
+ }
+ if(textAsset){
+   assert.deepEqual(textNor,textAsset);
+   assert(textReads>=128 && textWrites>0 && textWrites<=128);
+   textReads=textWrites=0;
+   textNor=Buffer.from(textAsset);
+   textNor[0]=0;
+   appProtocol=14;
+   resourceState(0,assets[14].length/257);
+   await p.click('#connect');
+   await p.waitForSelector('#led.on');
+   assert.match(await p.textContent('#status'),/APRS 中文资源区有其他数据/);
+   assert.equal(textWrites,0);
+   assert(await p.isVisible('#browse'));
+   await p.click('#connect');
+   textNor=Buffer.from(textAsset);
+   console.log('APRS Chinese resource installed, skipped on reconnect, conflict preserved');
  }
  // Replay the released package that exposed the 192-byte request.
  const packagePath='docs/8.01.53/examples/ble-report.k10app';
@@ -323,6 +362,7 @@ function reply(cmd,payload){
    [7,previous,true],[8,previous,true],[7,current,false],[8,current,false],[9,current,false],[10,current,false],
    [11,current,false],[12,current,false],
    ...(assets[13] ? [[13,current,false]] : []),
+   ...(assets[14] ? [[14,current,false]] : []),
  ]){
    if(plugin===current && protocol===7){
      await p.unroute(catalogRoute);

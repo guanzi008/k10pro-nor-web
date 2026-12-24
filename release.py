@@ -70,8 +70,12 @@ assert digest(protocol11_system) == protocol11_asset
 protocol12_asset = '210eea31614889a581056450eeb2c36e9835c6890b33b153d094fa4c1cfd04f7'
 protocol12_system = (resources/(protocol12_asset+'.bin')).read_bytes()
 assert digest(protocol12_system) == protocol12_asset
+protocol13_asset = '6b21587a345e9eacc6f4d5439cc0a5fda28e73e99d3011d498881fb082d2cc27'
+protocol13_system = (resources/(protocol13_asset+'.bin')).read_bytes()
+assert digest(protocol13_system) == protocol13_asset
 packs = {
-    'main': (13, system),
+    'main': (14, system),
+    'main53Protocol13': (13, protocol13_system),
     'main53Protocol12': (12, protocol12_system),
     'main53Protocol11': (11, protocol11_system),
     'main53Protocol10': (10, protocol10_system),
@@ -90,6 +94,12 @@ for key, (protocol, pack) in packs.items():
             value for name, value in fingerprints.items() if name != key
         ] + [0xf831e67c]
     profiles[key] = profile
+text = (OUT/'aprs-text.bin').read_bytes()
+assert len(text) == 32768
+text_asset = digest(text)
+assert text_asset+'  aprs-text.bin' in (OUT/'SHA256SUMS').read_text()
+(resources/(text_asset+'.bin')).write_bytes(text)
+profiles['main']['aprsText'] = dict(asset=text_asset, bytes=len(text))
 profiles['main49'] = dict(version='8.01.49', protocol=4, abi=1,
                           asset=digest(icons), bytes=len(icons), prefix='./')
 with (root/'docs'/'release.mjs').open('w') as f:

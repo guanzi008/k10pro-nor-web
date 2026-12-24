@@ -1,5 +1,5 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=aprs-rx13';
-import {release} from './release.mjs?v=aprs-rx13';
+import {identify,flash,BLOCK} from './boot.mjs?v=aprs-text14';
+import {release} from './release.mjs?v=aprs-text14';
 import {WebSerialTransport} from './protocol/transports.mjs';
 
 const $=key=>document.getElementById('fw-'+key);
