@@ -1,12 +1,31 @@
 export const profiles = {
   "main": {
     "version": "8.01.53",
+    "protocol": 13,
+    "abi": 2,
+    "asset": "6b21587a345e9eacc6f4d5439cc0a5fda28e73e99d3011d498881fb082d2cc27",
+    "bytes": 3598,
+    "prefix": "./8.01.53/",
+    "previousSectors": [
+      2094560827,
+      2528374397,
+      3794123679,
+      1848631224,
+      2672425212,
+      1362047542,
+      3459201102,
+      4164019836
+    ]
+  },
+  "main53Protocol12": {
+    "version": "8.01.53",
     "protocol": 12,
     "abi": 2,
     "asset": "210eea31614889a581056450eeb2c36e9835c6890b33b153d094fa4c1cfd04f7",
     "bytes": 3598,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      860301938,
       2528374397,
       3794123679,
       1848631224,
@@ -24,6 +43,7 @@ export const profiles = {
     "bytes": 3598,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      860301938,
       2094560827,
       3794123679,
       1848631224,
@@ -41,6 +61,7 @@ export const profiles = {
     "bytes": 3084,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      860301938,
       2094560827,
       2528374397,
       1848631224,
@@ -58,6 +79,7 @@ export const profiles = {
     "bytes": 3084,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      860301938,
       2094560827,
       2528374397,
       3794123679,
@@ -75,6 +97,7 @@ export const profiles = {
     "bytes": 2056,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      860301938,
       2094560827,
       2528374397,
       3794123679,
@@ -92,6 +115,7 @@ export const profiles = {
     "bytes": 2056,
     "prefix": "./8.01.53/",
     "previousSectors": [
+      860301938,
       2094560827,
       2528374397,
       3794123679,
@@ -127,14 +151,14 @@ export const release = {
     "version": "8.01.53"
   },
   "main": {
-    "cps": "f1d3af658ed6fb8cdd77e8b5b5f2c9fe097b2e45964f19b57875f2c3ec14b637",
-    "sha": "d10dde6d5b0dd19c8d00d48766ff3e6e56d3bd834ef85c53fee2510b1cb53589",
+    "cps": "6ced262b8c09251ca92e034901e93b417cb8cb0fc70ce72edca731957d0c83c1",
+    "sha": "db017afd08a20156302f320f6a387e959ce909c6493e50d29759aa12a8d72c68",
     "size": 122624,
     "version": "8.01.53"
   },
   "mainDirect": {
-    "cps": "bca0177e2673e8792425959e75415d930219b94f0ad84a01e94992b76377afa3",
-    "sha": "be99a9056d9e7979fc28d56bbbe8d0dc1f6ddfe5ac87a165ed7a8610d350432c",
+    "cps": "938fa6e56ada8a15d5ee6b7aee8d7c75c751ed9b82ab2413103b6c9955c0d650",
+    "sha": "52b28395606bb7fbaea56305dc83fb0cf9b7a8c367fae08af9461618e705e64d",
     "size": 122624,
     "version": "8.01.53"
   },

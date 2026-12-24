@@ -4,10 +4,10 @@ export default [
     "category": "工具",
     "name": "奥维地图",
     "title": "Ovital",
-    "desc": "标题栏显示原厂 GPS 状态图标。蓝牙连接或重连后自动运行。默认转发 APRS 台站位置，可切到本机 GPS。需 OVK2 主固件。",
+    "desc": "蓝牙连接或重连后自动运行。默认转发 APRS 台站位置，可切到本机 GPS。配合安装协议 13 的 OVK2 固件，位置帧最长 253 字节。",
     "keys": "按 1 切换 KISS／GPS，按 2 只收测试，MENU 暂停或继续，EXIT 退出。KISS 每批最多 244 字节。重连自动恢复，GPS 模式会共享本机位置。奥维选通用 APRS 设备、KISS、FF12 服务和 FFF3 通知。查看台站请点“好友”选呼号，再点“定位好友”。RX 为手台收包数，OUT 为送往蓝牙模块的帧数。",
-    "bytes": 3036,
-    "sha": "9ba9172cbc35b871b53ddbe218d842643c55ec12ac2b31d2dd6832dda362aa19"
+    "bytes": 3068,
+    "sha": "ebec95e175438f8a74e6ff3f6b1dc5d781c2d5ae1c0cfda0018628d411ec6b4f"
   },
   {
     "id": "ble-report",
@@ -15,7 +15,7 @@ export default [
     "name": "蓝牙上报",
     "title": "BLE Report",
     "desc": "通用蓝牙数据源，可选原厂 APRS、APRS KISS 或 GPS 直通。设置随插件槽保存，退出页面后自动运行。",
-    "keys": "按 1、2、3 选择模式，MENU 保存，EXIT 返回。KISS 模式按 0 查看取帧、交串口及过滤计数。新版主固件与配套 NOR 运行库支持每批最多 244 字节。",
+    "keys": "按 1、2、3 选择模式，MENU 保存，EXIT 返回。KISS 模式按 0 查看取帧、交串口及过滤计数。安装协议 13 的固件和配套运行库支持最长 253 字节的 AX.25 位置帧，每批最多发送 244 字节。",
     "bytes": 3248,
     "sha": "1a52353c567275cee6479ec221ac962287f3d2c7b91b38ba25e767314cfb20df"
   },
