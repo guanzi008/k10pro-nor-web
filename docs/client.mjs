@@ -304,9 +304,18 @@ export class AppInstaller {
 
   async migrateSystemResources(fingerprints) {
     if(appABI[this.version]!==2 || this.version<7 || !fingerprints?.length)return false;
+    return this.migrateResourceSector(0x304,fingerprints);
+  }
+
+  async migrateWorkbenchSector(sector,fingerprints) {
+    if(this.version!==15 || (sector!==0 && sector!==1))throw Error('蓝牙控制资源区无效');
+    return this.migrateResourceSector(0x30d+sector,fingerprints);
+  }
+
+  async migrateResourceSector(sector,fingerprints) {
     const payload=new Uint8Array(8);
     const fields=view(payload);
-    fields.setUint32(0,0x4e500304,true);
+    fields.setUint32(0,0x4e500000|sector,true);
     for(const fingerprint of fingerprints){
       if(!Number.isInteger(fingerprint) || fingerprint<=0 || fingerprint>0xffffffff)
         throw Error('旧资源校验值无效');
@@ -326,15 +335,32 @@ export class AppInstaller {
     await this.installResourcePages(data,49,progress);
   }
 
-  async installWorkbench(data, progress) {
+  async installWorkbench(data, progress, previousSectors = []) {
     if(this.version!==15 || data.length!==2*4096)throw Error('工作台资源与固件版本不匹配');
-    await this.installResourcePages(data,51,progress);
+    await this.installResourcePages(data,51,progress,previousSectors);
   }
 
-  async installResourcePages(data,operation,progress) {
+  async installResourcePages(data,operation,progress,previousSectors = []) {
     const pageSize=256, sectorSize=4096;
+    const blankPage=new Uint8Array(pageSize).fill(255);
+    const blankHash=appHash(blankPage);
     for(let start=0;start<data.length;start+=pageSize){
       const sector=Math.floor(start/sectorSize);
+      const previous=previousSectors[sector];
+      if(operation===51 && start%sectorSize===0 && previous?.length){
+        for(let offset=0;offset<sectorSize;offset+=pageSize){
+          const pointer=new Uint8Array(4);
+          view(pointer).setUint32(0,offset,true);
+          const check=await this.command(51,sector,pointer);
+          if(check.length!==4)throw Error('NOR 资源校验回复长度错误');
+          const actual=view(check).getUint32(0,true);
+          const desired=appHash(data.subarray(start+offset,start+offset+pageSize));
+          if(actual!==blankHash && actual!==desired){
+            await this.migrateWorkbenchSector(sector,previous);
+            break;
+          }
+        }
+      }
       const page=data.subarray(start,start+pageSize);
       const expected=appHash(page);
       const offset=new Uint8Array(4);

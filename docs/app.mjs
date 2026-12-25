@@ -1,10 +1,10 @@
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=workbench15';
+import {profiles} from './release.mjs?v=workbench-usb';
 import history49 from './catalog.mjs?v=rail-modes';
 import latest53 from './8.01.53/catalog.mjs?v=aprs-rx13';
-import { AppInstaller, appHash, readModule } from './client.mjs?v=workbench15';
+import { AppInstaller, appHash, readModule } from './client.mjs?v=workbench-usb';
 import { WebSerialTransport } from './protocol/transports.mjs?v=serial-control';
 
 const $=id=>document.getElementById(id);
@@ -126,6 +126,7 @@ async function connect(){
   }
   const client=installer=new AppInstaller(link);
   window.addEventListener('beforeunload',guardTransfer);
+  let transferStep='识别固件版本';
   try{
     status('正在识别固件版本…');
     let identity;
@@ -144,20 +145,27 @@ async function connect(){
       const {asset,bytes}=profile.control;
       workbench=await downloadResources(asset,bytes);
       const fingerprint=new DataView(identity.buffer,identity.byteOffset,identity.byteLength);
+      if(identity.length===8 && fingerprint.getUint32(0,true)===profile.olderSystem)
+        throw Error('手台是早期工作台固件。请重新刷入新版工作台固件，正常开机后再连接。');
       if(identity.length!==8 || fingerprint.getUint32(0,true)!==appHash(system) ||
          fingerprint.getUint32(4,true)!==appHash(workbench))
         throw Error('NOR 资源与手台当前的工作台固件不匹配。请选用网页上的配套固件。');
     }
+    transferStep='核对图标和运行库';
     client.resourcesReady=await ensureResources(client,profile,system);
     if(client.resourcesReady && workbench){
+      transferStep='核对蓝牙控制资源';
       try{
-        await client.installWorkbench(workbench,(n,total)=>status('正在核对蓝牙控制资源 · '+n+' / '+total));
+        status('正在核对蓝牙控制资源 · 1 / '+workbench.length/256);
+        await client.installWorkbench(workbench,(n,total)=>status('正在核对蓝牙控制资源 · '+n+' / '+total),
+          profile.control.previousSectors);
       }catch(error){
         if(error.status!==3)throw error;
         client.workbenchConflict=true;
       }
     }
     if(client.resourcesReady && profile.aprsText){
+      transferStep='核对 APRS 中文资源';
       const {asset,bytes}=profile.aprsText;
       status('正在校验 APRS 中文短信资源…');
       const data=await downloadResources(asset,bytes);
@@ -168,12 +176,14 @@ async function connect(){
         client.aprsTextConflict=true;
       }
     }
+    transferStep='读取应用槽';
     await refresh();
   }catch(e){
     const disconnected=transport!==link || e.code==='DISCONNECTED' || e.name==='NetworkError';
     if(transport===link)await disconnect();
     if(disconnected)
       throw Error('读取手台时 USB 连接已断开，请重新连接。');
+    if(e.code==='ACK_TIMEOUT')throw Error(transferStep+'时，等待手台回执超时。请重新连接后继续。');
     throw e;
   }finally{window.removeEventListener('beforeunload',guardTransfer);}
 }
@@ -618,7 +628,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=serial-control';
+import { setupFirmware } from './firmware.mjs?v=workbench-usb';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=connected()?firmwareName(profile):null;

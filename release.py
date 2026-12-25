@@ -99,6 +99,19 @@ packs = {
     'main53Legacy': (6, previous53),
 }
 fingerprints = {key: sector_fingerprint(pack) for key, (_, pack) in packs.items()}
+# Keep a known migration source for the first published workbench build.
+# Its system sector can be present even if installation stopped partway.
+older_workbench_asset = 'c7ccccfabb1a7f60533d86197699385159702ece678982c279b1c73fca977232'
+older_workbench_system = (resources/(older_workbench_asset+'.bin')).read_bytes()
+assert digest(older_workbench_system) == older_workbench_asset and len(older_workbench_system) == 4096
+older_control_asset = 'c65f451c936cf3f36aa159874d2703d2aafc5da441b46a7cd08d9f0314c166cf'
+older_control = (resources/(older_control_asset+'.bin')).read_bytes()
+assert digest(older_control) == older_control_asset and len(older_control) == 8192
+
+def partial_workbench_sectors(pack):
+    return [sector_fingerprint(pack[:offset]) for offset in range(256, len(pack)+1, 256)]
+
+older_workbench_sectors = partial_workbench_sectors(older_workbench_system)
 profiles = {}
 for key, (protocol, pack) in packs.items():
     profile = dict(version='8.01.53', protocol=protocol, abi=2,
@@ -106,7 +119,7 @@ for key, (protocol, pack) in packs.items():
     if protocol >= 7:
         profile['previousSectors'] = [
             value for name, value in fingerprints.items() if name != key
-        ] + [0xf831e67c]
+        ] + [0xf831e67c] + older_workbench_sectors
     profiles[key] = profile
 text = verified_file(OUT, 'aprs-text.bin')
 assert len(text) == 32768
@@ -122,7 +135,14 @@ assert len(workbench_assets) == 8192 and len(workbench_text) == 32768
 (resources/(digest(workbench_assets)+'.bin')).write_bytes(workbench_assets)
 (resources/(digest(workbench_text)+'.bin')).write_bytes(workbench_text)
 profiles['mainWorkbench']['control'] = dict(asset=digest(workbench_assets), bytes=len(workbench_assets))
+control_migrations = []
+for offset in (0, 4096):
+    old_sector = older_control[offset:offset+4096]
+    control_migrations.append([] if old_sector == workbench_assets[offset:offset+4096]
+                              else partial_workbench_sectors(old_sector))
+profiles['mainWorkbench']['control']['previousSectors'] = control_migrations
 profiles['mainWorkbench']['aprsText'] = dict(asset=digest(workbench_text), bytes=len(workbench_text))
+profiles['mainWorkbench']['olderSystem'] = sector_fingerprint(older_workbench_system)
 profiles['main49'] = dict(version='8.01.49', protocol=4, abi=1,
                           asset=digest(icons), bytes=len(icons), prefix='./')
 with (root/'docs'/'release.mjs').open('w') as f:

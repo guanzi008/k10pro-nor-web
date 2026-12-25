@@ -1,5 +1,5 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=workbench15';
-import {release} from './release.mjs?v=workbench15';
+import {identify,flash,BLOCK} from './boot.mjs?v=workbench-usb';
+import {release} from './release.mjs?v=workbench-usb';
 import {WebSerialTransport} from './protocol/transports.mjs?v=serial-control';
 
 const $=key=>document.getElementById('fw-'+key);
