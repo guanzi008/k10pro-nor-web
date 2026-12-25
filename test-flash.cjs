@@ -207,7 +207,18 @@ function reply(cmd,payload){
        if(!bytes)return input.close();
        if(bytes.length){input.enqueue(Uint8Array.from(bytes.slice(0,3)));input.enqueue(Uint8Array.from(bytes.slice(3)));}
      }
-     return {open:async()=>{window.serialOpen=true;if(!window.normalMode)push(await window.readyFrame());},setSignals:async()=>{},close:async()=>{window.serialOpen=false;},
+     // This device opens and carries data, but its driver rejects modem controls.
+     return {
+       open:async()=>{
+         if(window.failOpen)throw new DOMException('Failed to open serial port.', 'NetworkError');
+         window.serialOpen=true;
+         if(!window.normalMode)push(await window.readyFrame());
+       },
+       setSignals:async()=>{
+         window.deniedSignals=(window.deniedSignals??0)+1;
+         throw new DOMException("Failed to execute 'setSignals' on 'SerialPort': Failed to set control signals.", 'NetworkError');
+       },
+       close:async()=>{window.serialOpen=false;},
        readable:new ReadableStream({start(c){input=c;}}),
        writable:new WritableStream({write:async bytes=>push(await window.writeFrame(Array.from(bytes)))})};
    };
@@ -222,6 +233,20 @@ function reply(cmd,payload){
  assert.equal(await cps.getAttribute('href'),'https://guanzi008.github.io/k10pro-cps-web/');
  assert.equal(await cps.getAttribute('target'),'_blank');
  assert.doesNotMatch(await p.locator('body').innerText(),/\bBL\b|8\.01\.10|实验版本|尚未实机验证/);
+ await p.evaluate(()=>window.failOpen=true);
+ await p.click('#connect');
+ await p.waitForSelector('#modal[open]');
+ assert.match(await p.textContent('#details'),/无法打开串口/);
+ assert(await p.isHidden('#inventory'));
+ await p.keyboard.press('Escape');
+ await p.click('#fw-main');
+ await p.waitForFunction(()=>document.querySelector('#fw-state').textContent.includes('校验通过'));
+ await p.check('#fw-confirm');
+ await p.click('#fw-write');
+ await p.waitForFunction(()=>document.querySelector('#fw-state').textContent.includes('无法打开升级串口'));
+ assert.match(await p.textContent('#fw-state'),/尚未写入固件/);
+ await p.click('#fw-close');
+ await p.evaluate(()=>window.failOpen=false);
  await p.route('**/firmware/*.bin',route=>route.fulfill({body:Buffer.alloc(120830,1)}),{times:1});
  await p.click('#fw-main');
  await p.waitForSelector('#fw-state.error');
@@ -492,6 +517,7 @@ function reply(cmd,payload){
      shortTail?'archived 192-byte request':'current package');
    assert(await p.isHidden('#inventory'));
  }
+ assert((await p.evaluate(()=>window.deniedSignals))>0);
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
