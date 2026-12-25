@@ -122,16 +122,28 @@ export class WebSerialTransport {
       try { record.reader?.releaseLock(); } catch { /* Browser may release on removal. */ }
       try { record.writer?.releaseLock(); } catch { /* Browser may release on removal. */ }
       if (record.canCleanNative()) {
-        if (record.signaled) await this.port.setSignals({requestToSend: false, dataTerminalReady: false}).catch(() => {});
+        if (record.signaled) {
+          try { await this.port.setSignals({ requestToSend: false, dataTerminalReady: false }); }
+          catch { /* The data port still needs closing if the line drops. */ }
+        }
         await this.port.close();
       }
     }, () => { if (this.scope === scope) this.opened = false; });
     this.scope = scope;
     try {
       await scope.wait(() => this.port.open({ baudRate: this.baudRate, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none', bufferSize: 4096 }), { cleanLate: true });
-      await scope.wait(() => this.port.setSignals({ requestToSend: false, dataTerminalReady: true }));
-      scope.signaled = true;
-      scope.reader = this.port.readable.getReader(); scope.writer = this.port.writable.getWriter();
+      // Request DTR for compatible adapters. Some drivers do not expose modem
+      // controls even though the serial data streams are available.
+      try {
+        await scope.wait(() => this.port.setSignals({ requestToSend: false, dataTerminalReady: true }));
+        scope.signaled = true;
+      } catch (error) {
+        scope.guard();
+        if (error.name !== 'NetworkError') throw error;
+      }
+      const { readable, writable } = this.port;
+      if (!readable || !writable) throw disconnected();
+      scope.reader = readable.getReader(); scope.writer = writable.getWriter();
       scope.finishOpening(); this.reader = scope.reader; this.writer = scope.writer; this.opened = true;
       return this;
     } catch (error) { scope.close(error); throw error; }

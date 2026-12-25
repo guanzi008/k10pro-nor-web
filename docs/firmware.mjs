@@ -1,6 +1,6 @@
 import {identify,flash,BLOCK} from './boot.mjs?v=workbench15';
 import {release} from './release.mjs?v=workbench15';
-import {WebSerialTransport} from './protocol/transports.mjs';
+import {WebSerialTransport} from './protocol/transports.mjs?v=serial-control';
 
 const $=key=>document.getElementById('fw-'+key);
 const dialog=document.getElementById('flasher');
@@ -97,11 +97,12 @@ export function setupFirmware(releaseSerial,onComplete){
     render();
     $('write').textContent='写入中，请勿断开';
     $('progress').hidden=true;
-    let port,started=false;
+    let port,opened=false,started=false;
     window.addEventListener('beforeunload',guard);
     try{
       message('请选择升级串口…');
       port=await WebSerialTransport.request({baudRate:38400});
+      opened=true;
       message('等待手台进入升级模式…');
       await flash(port,image,(current,total)=>{
         started=true;
@@ -118,7 +119,10 @@ export function setupFirmware(releaseSerial,onComplete){
       $('write').hidden=true;
       image=null;
     }catch(e){
-      const detail=e.name==='NotFoundError'?'已取消选择串口。':e.message;
+      let detail=e.message;
+      if(e.name==='NotFoundError')detail='已取消选择串口。';
+      else if(!started && e.code==='DISCONNECTED')detail='升级串口已断开。请检查 USB，再按住 PTT 开机并重新选择串口。';
+      else if(e.name==='NetworkError' && !opened)detail='无法打开升级串口。请检查 USB 连接，并关闭占用串口的软件。';
       message(detail+(started?' 请检查供电和 USB 连接，再进入升级模式重新刷写。':' 尚未写入固件。'),true);
     }finally{
       try {await port?.close();} catch { /* device may have already rebooted */ }

@@ -5,7 +5,7 @@ import {profiles} from './release.mjs?v=workbench15';
 import history49 from './catalog.mjs?v=rail-modes';
 import latest53 from './8.01.53/catalog.mjs?v=aprs-rx13';
 import { AppInstaller, appHash, readModule } from './client.mjs?v=workbench15';
-import { WebSerialTransport } from './protocol/transports.mjs';
+import { WebSerialTransport } from './protocol/transports.mjs?v=serial-control';
 
 const $=id=>document.getElementById(id);
 const icons={
@@ -117,7 +117,13 @@ async function connect(){
   prepared=true;
   wizard();
   status('请选择手台正常开机后的 USB 串口。');
-  const link=transport=await WebSerialTransport.request();
+  let link;
+  try{link=transport=await WebSerialTransport.request();}
+  catch(error){
+    if(error.code==='DISCONNECTED')throw Error('串口已断开。请确认手台已开机并重新连接 USB。');
+    if(error.name==='NetworkError')throw Error('无法打开串口。请检查 USB 连接，并关闭占用串口的软件。');
+    throw error;
+  }
   const client=installer=new AppInstaller(link);
   window.addEventListener('beforeunload',guardTransfer);
   try{
@@ -612,7 +618,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=workbench15';
+import { setupFirmware } from './firmware.mjs?v=serial-control';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=connected()?firmwareName(profile):null;
