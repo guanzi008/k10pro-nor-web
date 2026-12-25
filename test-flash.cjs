@@ -28,6 +28,7 @@ function reply(cmd,payload){
  const textProfile=profiles.main.aprsText;
  const textAsset=textProfile&&readFileSync(resolve(__dirname,'docs/resources',textProfile.asset+'.bin'));
  const controlAsset=readFileSync(resolve(__dirname,'docs/resources',profiles.mainWorkbench.control.asset+'.bin'));
+ const firstControl=readFileSync(resolve(__dirname,'docs/resources','c65f451c936cf3f36aa159874d2703d2aafc5da441b46a7cd08d9f0314c166cf.bin'));
  const completeSector=protocol=>appHash(Buffer.concat([assets[protocol],Buffer.alloc(4096-assets[protocol].length,255)]));
  const browser=await chromium.launch({args:['--no-sandbox']});
  try{
@@ -38,8 +39,8 @@ function reply(cmd,payload){
  let mode,seq,blocks,raw,connects,version,appProtocol=0;
  let partialApp=Buffer.alloc(0),oldSector,installedBlocks=0,resourcesWritten=0,eraseCount=0,resourceRequests=0;
  let textNor=Buffer.alloc(32768,255),textReads=0,textWrites=0;
- let controlNor=Buffer.alloc(8192,255),controlWrites=0,wrongIdentity=false;
- let systemNor,systemWrites,erasedFingerprints;
+ let controlNor=Buffer.alloc(8192,255),controlWrites=0,reportedSystem;
+ let systemNor,systemWrites,erasedFingerprints,erasedControl;
  function resourceState(sector=0,blocks=0){
    oldSector=sector;
    installedBlocks=blocks;
@@ -51,6 +52,7 @@ function reply(cmd,payload){
    if(appProtocol===15 && blocks)assets[15].copy(systemNor,0,0,blocks*256);
    systemWrites=0;
    erasedFingerprints=[];
+   erasedControl=[];
  }
  let updating=null;
  await p.exposeFunction('readyFrame',()=>{
@@ -83,16 +85,23 @@ function reply(cmd,payload){
      if(result[0]===254)result[4]=1; // prior OVK2 lacks slot inspection
      if(result[0]===255 && appProtocol===15){
        attachment=Buffer.alloc(8);
-       attachment.writeUInt32LE((appHash(assets[15])^(wrongIdentity?1:0))>>>0);
+       attachment.writeUInt32LE(reportedSystem??appHash(assets[15]));
        attachment.writeUInt32LE(appHash(controlAsset),4);
      }
      const eraseOp=appProtocol>=9?48:40;
      if(result[0]===eraseOp){
        assert([7,8,9,10,11,12,13,14,15].includes(appProtocol));
-       assert.equal(body.readUInt32LE(8),0x4e500304);
+       const address=body.readUInt32LE(8);
+       assert([0x4e500304,0x4e50030d,0x4e50030e].includes(address));
        const expected=body.readUInt32LE(12);
        assert.notEqual(expected,0);
-       if(expected!==(appProtocol===15?appHash(systemNor):oldSector))result[4]=4;
+       if(address!==0x4e500304){
+         assert.equal(appProtocol,15);
+         const offset=(address-0x4e50030d)*4096;
+         const sector=controlNor.subarray(offset,offset+4096);
+         if(expected!==appHash(sector))result[4]=4;
+         else {sector.fill(255);erasedControl.push(address);}
+       }else if(expected!==(appProtocol===15?appHash(systemNor):oldSector))result[4]=4;
        else {oldSector=0;systemNor.fill(255);eraseCount++;erasedFingerprints.push(expected);}
      }
      if(result[0]>=32 && result[0]<eraseOp){
@@ -387,7 +396,7 @@ function reply(cmd,payload){
  }
  await p.selectOption('#fw-version','mainWorkbench');
  assert(await p.isVisible('#workbench-link'));
- controlNor.fill(255);
+ controlNor=Buffer.from(firstControl);
  controlWrites=0;
  const connectWorkbench=async()=>{
    appProtocol=15;
@@ -396,12 +405,17 @@ function reply(cmd,payload){
    await p.waitForSelector('#led.on, #modal[open]',{timeout:60000});
  };
  resourceState(completeSector(14));
- wrongIdentity=true;
+ reportedSystem=profiles.mainWorkbench.olderSystem;
+ await connectWorkbench();
+ assert.match(await p.textContent('#details'),/早期工作台固件/);
+ assert.equal(resourceRequests+eraseCount+controlWrites,0);
+ await p.keyboard.press('Escape');
+ reportedSystem=(appHash(assets[15])^1)>>>0;
  await connectWorkbench();
  assert.match(await p.textContent('#details'),/NOR 资源与手台当前的工作台固件不匹配/);
  assert.equal(resourceRequests+eraseCount+controlWrites,0);
  await p.keyboard.press('Escape');
- wrongIdentity=false;
+ reportedSystem=undefined;
  await connectWorkbench();
  assert.match(await p.textContent('#device'),/工作台版/);
  assert.match(await p.textContent('#status'),/资源已就绪/);
@@ -409,6 +423,8 @@ function reply(cmd,payload){
  assert.deepEqual(erasedFingerprints,[completeSector(14)]);
  assert.deepEqual(systemNor,assets[15]);
  assert.deepEqual(controlNor,controlAsset);
+ assert.deepEqual(erasedControl,profiles.mainWorkbench.control.previousSectors
+   .flatMap((values,index)=>values.length?[0x4e50030d+index]:[]));
  assert(controlWrites>0);
  await p.click('#connect');
 
@@ -425,7 +441,7 @@ function reply(cmd,payload){
  await connectWorkbench();
  assert.match(await p.textContent('#status'),/蓝牙控制资源区有其他数据/);
  assert(await p.isVisible('#browse'));
- assert.equal(controlWrites+eraseCount,0);
+ assert.equal(controlWrites+eraseCount+erasedControl.length,0);
  await p.click('#connect');
  controlNor=controlBackup;
 
