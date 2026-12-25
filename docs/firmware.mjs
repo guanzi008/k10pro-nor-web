@@ -1,15 +1,19 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=aprs-text14';
-import {release} from './release.mjs?v=aprs-text14';
+import {identify,flash,BLOCK} from './boot.mjs?v=workbench15';
+import {release} from './release.mjs?v=workbench15';
 import {WebSerialTransport} from './protocol/transports.mjs';
 
 const $=key=>document.getElementById('fw-'+key);
 const dialog=document.getElementById('flasher');
 const notes={
+  mainWorkbenchDirect:'配套 K10 Pro 工作台。主屏数字键直接输入，按 # 后再按数字使用快捷键。',
+  mainWorkbench:'配套 K10 Pro 工作台。主屏按 # 后再按数字输入频率或信道号。',
   mainDirect:'在主屏直接按数字输入，按 # 后再按数字使用快捷键。',
   main:'在主屏按 # 后再按数字输入频率或信道号。',
   main49:'使用 8.01.49 的插件和图标。回退前检查 APRS 信道，旧版不识别 APRS 信道 A/B。',
   stock:'恢复原厂固件，保留外置 NOR 中的应用数据。'
 };
+const editions={mainWorkbench:' · 工作台标准版',mainWorkbenchDirect:' · 工作台数字直输版',
+  main:' · 标准版',mainDirect:' · 数字直输版'};
 let image=null,writing=false,request=0;
 function message(text,error=false){
   $('state').textContent=text;
@@ -21,7 +25,8 @@ function render(){
 }
 function guard(e){e.preventDefault();e.returnValue='';}
 function target(kind){
-  $('name').textContent=(kind.startsWith('main')?'安装 NOR 主固件 ':'恢复原厂中文 ')+release[kind].version+(kind==='mainDirect'?' · 数字直输版':kind==='main'?' · 标准版':'');
+  $('name').textContent=(kind.startsWith('main')?'安装 NOR 主固件 ':'恢复原厂中文 ')+
+    release[kind].version+(editions[kind]??'');
   $('note').textContent=notes[kind]??notes.stock;
   $('hash').textContent=release[kind].sha;
 }

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>K10 Pro 插件中心</title>
-<link rel="stylesheet" href="style.css?v=install-guide1"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="firmware.css?v=install-guide1"></head>
+<link rel="stylesheet" href="style.css?v=workbench15"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="firmware.css?v=install-guide1"></head>
 <body><header><nav><img src="mark.svg" width="32" height="32" alt=""><strong>K10 PRO</strong><span class="tag">NOR</span><i></i><a id="cps-link" href="https://guanzi008.github.io/k10pro-cps-web/" target="_blank" rel="noopener noreferrer">在线写频</a><button id="guide" type="button" aria-haspopup="dialog" aria-controls="guide-dialog">安装指南</button><a href="https://github.com/guanzi008/k10pro-nor-web">GitHub ↗</a>
 <button id="support" type="button" aria-haspopup="dialog" aria-controls="support-dialog" aria-label="赞赏支持">
 <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21S2 15 2 8.5A5.5 5.5 0 0 1 12 5.3 5.5 5.5 0 0 1 22 8.5C22 15 12 21 12 21Z"/></svg><span>赞赏</span></button>
@@ -25,9 +25,15 @@
 <p>首次使用请先备份手台，再安装扩展固件。适用于配有 4 MiB NOR 的中文版 UV-K10 Pro。</p>
 <div class="versions"><label for="fw-version">固件版本</label>
 <select id="fw-version" disabled>
-<option value="main">8.01.53 标准版（推荐）</option>
+<optgroup label="配套原生 App 与网页工作台">
+<option value="mainWorkbench">8.01.53 工作台标准版</option>
+<option value="mainWorkbenchDirect">8.01.53 工作台数字直输版</option>
+</optgroup>
+<optgroup label="扩展固件">
+<option value="main" selected>8.01.53 标准版</option>
 <option value="mainDirect">8.01.53 数字直输版</option>
 <option value="main49">8.01.49 历史版</option>
+</optgroup>
 <option value="local">本地 .bin 文件（含恢复原厂）</option>
 </select><button id="scroll-preview" type="button">滚动预览</button></div>
 <p id="version-help"></p>
@@ -38,7 +44,7 @@
 <h2 id="connection-title">连接手台</h2>
 <p id="connection-help">已刷过扩展固件，从这里开始。正常开机回到主屏，用机身 USB-C 连接电脑。</p>
 <div class="controls"><button class="primary" id="connect" disabled>连接手台</button><a class="primary" href="#catalog" id="browse" hidden>选择应用 ↓</a></div>
-<p id="status" role="status">连接后自动核对图标和运行库，缺少的资源会自动补装。</p>
+<p id="status" role="status">连接后自动检查并补装对应 NOR 资源。</p>
 <div id="inventory" hidden>
 <div class="device"><span id="led"></span><b id="device">未连接手台</b><i></i><button id="refresh" disabled>刷新</button></div>
 <div id="slots"></div>
@@ -53,6 +59,7 @@
 </div>
 <div class="wizard-footer">
 <span>用桌面版 Chrome 或 Edge 和 USB-C 数据线操作。</span>
+<a id="workbench-link" href="https://guanzi008.github.io/k10pro-nor-companion/" target="_blank" rel="noopener noreferrer" hidden>打开工作台 · 下载 Android App</a>
 <button id="watch-guide" type="button" aria-haspopup="dialog" aria-controls="guide-dialog">观看操作视频</button>
 </div>
 </section>
@@ -97,4 +104,4 @@
 <button id="transfer-close" class="primary" hidden>完成</button>
 </dialog>
 <dialog id="modal"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><h2 id="heading"></h2><div id="details"></div><div id="buttons" class="controls"></div></dialog>
-<script type="module" src="app.mjs?v=aprs-text14"></script></body></html>
+<script type="module" src="app.mjs?v=workbench15"></script></body></html>

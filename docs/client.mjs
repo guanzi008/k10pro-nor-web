@@ -143,8 +143,8 @@ export class AppInstaller {
     try{
       // The ARM handler checks the expected slot hash before every page.
       // Never replay delete or erase, and never repeat a pending port write.
-      const resourcePage=(this.version===14 && (operation===49 || operation===50)) ||
-        (this.version===15 && operation>=49 && operation<=52);
+      const resourcePage=(this.version>=14 && (operation===49 || operation===50)) ||
+        (this.version===15 && (operation===51 || operation===52));
       const canRetry=resourcePage || operation===0 || operation===254 || operation===255 ||
         (operation>=1 && operation<upperErase(this.version) && operation!==3);
       for(let attempt=0;;){
@@ -322,21 +322,30 @@ export class AppInstaller {
   }
 
   async installAprsText(data, progress) {
+    if(this.version<14 || data.length!==8*4096)throw Error('APRS 中文资源与固件版本不匹配');
+    await this.installResourcePages(data,49,progress);
+  }
+
+  async installWorkbench(data, progress) {
+    if(this.version!==15 || data.length!==2*4096)throw Error('工作台资源与固件版本不匹配');
+    await this.installResourcePages(data,51,progress);
+  }
+
+  async installResourcePages(data,operation,progress) {
     const pageSize=256, sectorSize=4096;
-    if(this.version!==14 || data.length!==8*sectorSize)throw Error('APRS 中文资源与固件版本不匹配');
     for(let start=0;start<data.length;start+=pageSize){
       const sector=Math.floor(start/sectorSize);
       const page=data.subarray(start,start+pageSize);
       const expected=appHash(page);
       const offset=new Uint8Array(4);
       view(offset).setUint32(0,start%sectorSize,true);
-      const check=await this.command(49,sector,offset);
-      if(check.length!==4)throw Error('APRS 中文资源校验回复长度错误');
+      const check=await this.command(operation,sector,offset);
+      if(check.length!==4)throw Error('NOR 资源校验回复长度错误');
       if(view(check).getUint32(0,true)!==expected){
         const block=new Uint8Array(4+pageSize);
         block.set(offset);
         block.set(page,4);
-        await this.command(50,sector,block);
+        await this.command(operation+1,sector,block);
       }
       progress?.(start/pageSize+1,data.length/pageSize);
     }

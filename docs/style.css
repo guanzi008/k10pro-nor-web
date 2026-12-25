@@ -60,6 +60,7 @@ dialog{border:none;border-radius:18px;padding:28px;width:min(92%,490px);color:in
 #inventory{margin-top:15px}
 .wizard-footer{border-top:1px solid #ffffff30;padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;color:#c5d9d6;font-size:14px}
 #watch-guide{color:#a0f6c8;padding:6px 10px;border:1px solid #628a80}
+#workbench-link{color:#a0f6c8;font-weight:600}
 #guide-dialog{width:min(94%,780px);max-height:92vh;padding:clamp(16px,4vw,28px)}
 #guide-video{display:block;width:100%;aspect-ratio:16 / 9;background:#103735;border-radius:10px;margin-top:14px}
 .guide-links{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:14px}

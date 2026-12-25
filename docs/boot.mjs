@@ -1,6 +1,6 @@
 // Application updates for the Chinese UV-K10 Pro.
 import { COMMAND, FrameStreamParser, encodeFrame, encodeMessage } from './protocol/frame.mjs?v=2';
-import { release, xorKey } from './release.mjs?v=aprs-text14';
+import { release, xorKey } from './release.mjs?v=workbench15';
 
 const fromHex = hex => Uint8Array.from(hex.match(/../g), x => parseInt(x,16));
 const view = bytes => new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
@@ -38,7 +38,7 @@ export async function identify(bytes) {
 
 async function verifyImage(kind,raw) {
   if (!Object.hasOwn(release,kind) || raw.length!==release[kind].size ||
-      raw.length>479*BLOCK || view(raw).getUint32(0,true)!==(kind==='stock'?0x20003f40:0x20003f20) ||
+      raw.length>479*BLOCK || view(raw).getUint32(0,true)!==(release[kind].stack??0x20003f20) ||
       view(raw).getUint32(4,true)!==0x080020d5 || await sha256(raw)!==release[kind].sha)
     throw Error('镜像校验失败，已停止操作。');
 }

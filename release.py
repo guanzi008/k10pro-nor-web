@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import struct
 import sys
 
 root = Path(__file__).resolve().parent
@@ -22,21 +23,33 @@ def sector_fingerprint(data):
 base = (OUT/'stock.raw').read_bytes()
 stock = Path(sys.argv[1]).read_bytes()
 assert digest(stock) == SHA and unpack_firmware(stock).raw == base
-release = {'stock':dict(cps=SHA,sha=digest(base),size=len(base))}
+release = {'stock':dict(cps=SHA,sha=digest(base),size=len(base),
+                        stack=struct.unpack_from('<I',base)[0])}
 folder = root/"docs"/"firmware"
 folder.mkdir(exist_ok=True)
-for stem in ('main','mainDirect'):
-    cps = (OUT/(stem+'-CPS.bin')).read_bytes()
+
+def verified_file(build, filename):
+    data = (build/filename).read_bytes()
+    assert digest(data)+'  '+filename in (build/'SHA256SUMS').read_text().splitlines(), filename
+    return data
+
+def export_firmware(build, kind, stem):
+    cps = verified_file(build, stem+'-CPS.bin')
     raw = unpack_firmware(cps).raw
-    assert raw == (OUT/(stem+'.raw')).read_bytes()
-    replay = json.loads((OUT/(stem+'-bl.json')).read_text())
+    assert raw == (build/(stem+'.raw')).read_bytes()
+    replay = json.loads((build/(stem+'-bl.json')).read_text())
     assert replay['installed_images_match'] and all(
         row['application_readback_matches'] and row['resident_bootloader_and_identity_unchanged']
         for row in replay['transports'])
-    assert digest(cps)+'  '+stem+'-CPS.bin' in (OUT/'SHA256SUMS').read_text()
-    release[stem] = dict(cps=digest(cps),sha=digest(raw),size=len(raw))
-    (folder/(digest(cps)+".bin")).write_bytes(cps)
-for item in release.values(): item['version']='8.01.53'
+    release[kind] = dict(cps=digest(cps),sha=digest(raw),size=len(raw),version='8.01.53',
+                         stack=struct.unpack_from('<I',raw)[0])
+    (folder/(digest(cps)+'.bin')).write_bytes(cps)
+
+release['stock']['version'] = '8.01.53'
+workbench = OUT/'companion'
+for stem, kind in (('main','mainWorkbench'), ('mainDirect','mainWorkbenchDirect')):
+    export_firmware(OUT, stem, stem)
+    export_firmware(workbench, kind, stem)
 legacy=json.loads((root/'legacy49.json').read_text())
 for name,info in legacy.items(): release[name+'49']=info
 old=legacy['main']['cps']
@@ -74,6 +87,7 @@ protocol13_asset = '6b21587a345e9eacc6f4d5439cc0a5fda28e73e99d3011d498881fb082d2
 protocol13_system = (resources/(protocol13_asset+'.bin')).read_bytes()
 assert digest(protocol13_system) == protocol13_asset
 packs = {
+    'mainWorkbench': (15, verified_file(workbench, 'system.bin')),
     'main': (14, system),
     'main53Protocol13': (13, protocol13_system),
     'main53Protocol12': (12, protocol12_system),
@@ -94,12 +108,21 @@ for key, (protocol, pack) in packs.items():
             value for name, value in fingerprints.items() if name != key
         ] + [0xf831e67c]
     profiles[key] = profile
-text = (OUT/'aprs-text.bin').read_bytes()
+text = verified_file(OUT, 'aprs-text.bin')
 assert len(text) == 32768
 text_asset = digest(text)
-assert text_asset+'  aprs-text.bin' in (OUT/'SHA256SUMS').read_text()
 (resources/(text_asset+'.bin')).write_bytes(text)
 profiles['main']['aprsText'] = dict(asset=text_asset, bytes=len(text))
+workbench_system = packs['mainWorkbench'][1]
+workbench_assets = verified_file(workbench, 'companion.bin')
+workbench_text = verified_file(workbench, 'aprs-text.bin')
+assert len(workbench_system) == 4096 and workbench_system.startswith(icons)
+assert len(workbench_assets) == 8192 and len(workbench_text) == 32768
+(resources/(digest(workbench_system)+'.bin')).write_bytes(workbench_system)
+(resources/(digest(workbench_assets)+'.bin')).write_bytes(workbench_assets)
+(resources/(digest(workbench_text)+'.bin')).write_bytes(workbench_text)
+profiles['mainWorkbench']['control'] = dict(asset=digest(workbench_assets), bytes=len(workbench_assets))
+profiles['mainWorkbench']['aprsText'] = dict(asset=digest(workbench_text), bytes=len(workbench_text))
 profiles['main49'] = dict(version='8.01.49', protocol=4, abi=1,
                           asset=digest(icons), bytes=len(icons), prefix='./')
 with (root/'docs'/'release.mjs').open('w') as f:

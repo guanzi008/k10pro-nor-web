@@ -1,10 +1,10 @@
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=aprs-text14';
+import {profiles} from './release.mjs?v=workbench15';
 import history49 from './catalog.mjs?v=rail-modes';
 import latest53 from './8.01.53/catalog.mjs?v=aprs-rx13';
-import { AppInstaller, readModule } from './client.mjs?v=aprs-text14';
+import { AppInstaller, appHash, readModule } from './client.mjs?v=workbench15';
 import { WebSerialTransport } from './protocol/transports.mjs';
 
 const $=id=>document.getElementById(id);
@@ -27,11 +27,12 @@ const icons={
 };
 const styles={发送:['#a24a18','#ffebdf','radio'],接收:['#006850','#def4e9','radio'],工具:['#375ab0','#eaf0ff','clock'],系统:['#465a64','#edf0f2','chip'],图形:['#74489a','#f2eafa','cube3d'],游戏:['#995217','#fff0de','game']};
 let transport,installer,slots=[],filter='全部',busy=false;
-const catalogs={main:latest53,main53Protocol13:latest53,main53Protocol12:latest53,main53Protocol11:latest53,main53Protocol10:latest53,
+const catalogs={mainWorkbench:latest53,main:latest53,main53Protocol13:latest53,main53Protocol12:latest53,main53Protocol11:latest53,main53Protocol10:latest53,
   main53Protocol9:latest53,main53Protocol8:latest53,main53Protocol7:latest53,
   main53Legacy:latest53.filter(app=>app.id!=='ble-report'),main49:history49};
 let profile=profiles.main,catalog=latest53;
-const profileKey=kind=>({mainDirect:'main',local:'main'})[kind]??kind;
+const profileKey=kind=>({mainWorkbenchDirect:'mainWorkbench',mainDirect:'main',local:'main'})[kind]??kind;
+const firmwareName=profile=>profile.version+(profile.control?' 工作台版':'');
 function selectCatalog(kind){
   kind=profileKey(kind);
   if(!Object.hasOwn(catalogs,kind))throw Error('不支持此固件的插件版本');
@@ -40,6 +41,8 @@ function selectCatalog(kind){
   filter='全部';
 }
 const versionHelp={
+  mainWorkbench:'配套 K10 Pro 工作台，支持蓝牙实时调频和接收音频。按 # 后输入频率或信道号。',
+  mainWorkbenchDirect:'配套 K10 Pro 工作台。数字键直接输入频率或信道号，按 # 后使用快捷键。',
   main:'支持 APRS 中文收件。主屏按 # 再按数字输入频率或信道号。',
   mainDirect:'支持 APRS 中文收件。主屏直接输入频率或信道号，按 # 再按数字使用快捷键。',
   main49:'配套使用 8.01.49 的应用。旧版不支持 APRS 信道 A/B。',
@@ -48,7 +51,7 @@ const versionHelp={
 function selectTarget(kind){
   $('fw-version').value=kind;
   if(!connected())selectCatalog(kind);
-  $('scroll-preview').hidden=kind!=='main' && kind!=='mainDirect';
+  $('scroll-preview').hidden=!['mainWorkbench','main'].includes(profileKey(kind));
   $('version-help').textContent=versionHelp[kind];
 }
 function moduleUrl(app){
@@ -104,7 +107,8 @@ async function refresh(){
   const records=await client.list();
   if(client!==installer || !client.transport.opened)throw Error('手台已断开，请重新连接。');
   slots=records;
-  if(client.resourcesReady && client.aprsTextConflict)status('应用资源已就绪。APRS 中文资源区有其他数据，已保留。',true);
+  const conflicts=[client.workbenchConflict?'蓝牙控制资源区':'',client.aprsTextConflict?'APRS 中文资源区':''].filter(Boolean);
+  if(client.resourcesReady && conflicts.length)status('应用资源已就绪。'+conflicts.join('、')+'有其他数据，已保留。',true);
   else if(client.resourcesReady)status('资源已就绪，可以安装或更新应用。');
   else status('资源区有其他数据，已保留。'+(client.inventory?'可在「存储维护」中查看清空选项。':''),true);
 }
@@ -118,7 +122,8 @@ async function connect(){
   window.addEventListener('beforeunload',guardTransfer);
   try{
     status('正在识别固件版本…');
-    try{await client.command(255);}
+    let identity;
+    try{identity=await client.command(255);}
     catch(e){
       if(e.code==='ACK_TIMEOUT')throw Error('未识别到 NOR 扩展固件。请确认已安装扩展固件，并选择正常开机后的串口。');
       throw e;
@@ -127,7 +132,25 @@ async function connect(){
     if(!detected)throw Error('当前固件没有对应的插件目录。');
     // Match the catalog to the connected ABI without changing the flash target.
     selectCatalog(detected);
-    client.resourcesReady=await ensureResources(client,profile);
+    const system=await downloadResources(profile.asset,profile.bytes);
+    let workbench;
+    if(profile.control){
+      const {asset,bytes}=profile.control;
+      workbench=await downloadResources(asset,bytes);
+      const fingerprint=new DataView(identity.buffer,identity.byteOffset,identity.byteLength);
+      if(identity.length!==8 || fingerprint.getUint32(0,true)!==appHash(system) ||
+         fingerprint.getUint32(4,true)!==appHash(workbench))
+        throw Error('NOR 资源与手台当前的工作台固件不匹配。请选用网页上的配套固件。');
+    }
+    client.resourcesReady=await ensureResources(client,profile,system);
+    if(client.resourcesReady && workbench){
+      try{
+        await client.installWorkbench(workbench,(n,total)=>status('正在核对蓝牙控制资源 · '+n+' / '+total));
+      }catch(error){
+        if(error.status!==3)throw error;
+        client.workbenchConflict=true;
+      }
+    }
     if(client.resourcesReady && profile.aprsText){
       const {asset,bytes}=profile.aprsText;
       status('正在校验 APRS 中文短信资源…');
@@ -157,30 +180,35 @@ async function downloadResources(asset,bytes){
   if(data.length!==bytes || sha!==asset)throw Error('NOR 资源校验失败。');
   return data;
 }
-async function ensureResources(client,{version,asset,bytes,previousSectors}){
+async function ensureResources(client,{version,protocol,previousSectors},data){
   status('正在核对 '+version+' 的图标和运行库…');
-  const data=await downloadResources(asset,bytes);
-  const chunkSize=257,total=bytes/chunkSize;
+  const workbench=protocol===15;
+  const chunkSize=workbench?256:257,total=data.length/chunkSize;
   const writeBlock=i=>{
     const chunk=new Uint8Array(4+chunkSize);
     chunk.set(data.subarray(i*chunkSize,(i+1)*chunkSize),4);
     return client.command(32+i,0,chunk);
   };
 
-  // The last block's handler checks the full sector. A complete sector returns
-  // OK without programming it. A matching prefix can safely finish that block.
-  try{
-    await writeBlock(total-1);
-    return true;
-  }catch(e){if(e.status!==3)throw e;}
+  // Only earlier firmware checks the entire sector using its last resource block.
+  if(!workbench){
+    try{
+      await writeBlock(total-1);
+      return true;
+    }catch(e){if(e.status!==3)throw e;}
+  }
 
-  for(let i=0;i<total;i++){
-    status('正在补装 NOR 资源 · '+(i+1)+' / '+total+' 块。请保持连接。');
-    try{await writeBlock(i);}
-    catch(e){
-      if(e.status!==3)throw e;
-      if(i!==0 || !await client.migrateSystemResources(previousSectors))return false;
+  let migrated=false;
+  for(let i=0;i<total;){
+    status('正在核对 NOR 图标和运行库 · '+(i+1)+' / '+total+' 块。请保持连接。');
+    try{
       await writeBlock(i);
+      i++;
+    }catch(e){
+      if(e.status!==3)throw e;
+      if(migrated || (!workbench && i!==0) || !await client.migrateSystemResources(previousSectors))return false;
+      migrated=true;
+      i=0;
     }
   }
   return true;
@@ -418,10 +446,11 @@ function render(){
   $('clear-upper').disabled=busy||!linked;
   if(!linked)$('maintenance').open=false;
   $('fw-version').disabled=busy;
-  $('catalog-version').textContent=(linked?'手台固件 · ':'当前目录 · ')+profile.version+' NOR  ·  '+(linked?'已匹配本机插件':'连接后自动匹配');
+  $('catalog-version').textContent=(linked?'手台固件 · ':'当前目录 · ')+firmwareName(profile)+' NOR  ·  '+(linked?'已匹配本机插件':'连接后自动匹配');
 
   wizard();
-  $('device').textContent=linked?'K10 Pro · '+profile.version:'未连接手台';
+  $('device').textContent=linked?'K10 Pro · '+firmwareName(profile):'未连接手台';
+  $('workbench-link').hidden=!(profiles[profileKey($('fw-version').value)]?.control || profile.control);
   $('led').className=linked?'on':'';
   $('used').textContent=linked?used+' / 16 已用':'16 个应用槽';
   const blocked=[];
@@ -583,11 +612,11 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=aprs-text14';
+import { setupFirmware } from './firmware.mjs?v=workbench15';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
-  const current=connected()?profile.version:null;
-  beforeFlash=current?{version:current,records:slots.slice()}:null;
+  const current=connected()?firmwareName(profile):null;
+  beforeFlash=current?{version:profile.version,records:slots.slice()}:null;
   if (transport) await disconnect();
   render();
   return current;
@@ -599,7 +628,10 @@ setupFirmware(async () => {
   render();
 });
 $('fw-version').onchange=()=>{selectTarget($('fw-version').value);render();};
-selectTarget(new URLSearchParams(location.search).get('layout')==='direct'?'mainDirect':'main');
+const query=new URLSearchParams(location.search);
+selectTarget(query.get('edition')==='workbench'
+  ? query.get('layout')==='direct'?'mainWorkbenchDirect':'mainWorkbench'
+  : query.get('layout')==='direct'?'mainDirect':'main');
 render();
 
 if(location.hash==='#lcd')compare();
