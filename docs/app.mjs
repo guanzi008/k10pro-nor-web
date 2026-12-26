@@ -613,7 +613,7 @@ $('support-dialog').onclick=e=>{
 };
 $('workbench-link').onclick=()=>run(async()=>{
   if(transport)await disconnect();
-  location.assign('https://guanzi008.github.io/k10pro-nor-companion/?v=ptt2');
+  location.assign('https://guanzi008.github.io/k10pro-nor-companion/ptt.html');
 });
 window.addEventListener('pagehide',()=>{
   if(transport && !busy)void disconnect().catch(()=>{});
