@@ -41,6 +41,7 @@ class ConnectionScope {
     if (owner) throw new ProtocolError(owner.active ? 'Device connection is already in use' : 'Device connection is still closing',
       owner.active ? busyCode : 'CONNECTION_CLOSING');
     this.resource = resource; this.cleanup = cleanup; this.onStop = onStop;
+    this.finished = new Promise(resolve => { this.finish = resolve; });
     this.retainPendingOpen = retainPendingOpen; this.pendingOpens = 0; this.cleaning = false; this.cleanupAgain = false;
     this.active = true; this.controller = new AbortController(); this.parentSignal = signal;
     owners.set(resource, this);
@@ -51,7 +52,10 @@ class ConnectionScope {
   guard() { if (!this.active) throw this.error ?? disconnected(); }
   canCleanNative() { const owner = owners.get(this.resource); return !owner || owner === this; }
   releaseOwner() {
-    if (!this.active && !this.cleaning && !this.pendingOpens && owners.get(this.resource) === this) owners.delete(this.resource);
+    if (!this.active && !this.cleaning && !this.pendingOpens && owners.get(this.resource) === this) {
+      owners.delete(this.resource);
+      this.finish();
+    }
   }
   cleanNative() {
     if (!this.canCleanNative()) return;
@@ -118,6 +122,7 @@ export class WebSerialTransport {
   async open(options = {}) {
     if (this.opened) return this;
     const scope = new ConnectionScope(this.port, { ...options, retainPendingOpen: true }, async record => {
+      if (!record.acquired) return;
       await Promise.allSettled([record.reader?.cancel(), record.writer?.abort()]);
       try { record.reader?.releaseLock(); } catch { /* Browser may release on removal. */ }
       try { record.writer?.releaseLock(); } catch { /* Browser may release on removal. */ }
@@ -127,11 +132,15 @@ export class WebSerialTransport {
           catch { /* The data port still needs closing if the line drops. */ }
         }
         await this.port.close();
+        record.released = true;
       }
     }, () => { if (this.scope === scope) this.opened = false; });
     this.scope = scope;
     try {
-      await scope.wait(() => this.port.open({ baudRate: this.baudRate, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none', bufferSize: 4096 }), { cleanLate: true });
+      await scope.wait(async () => {
+        await this.port.open({ baudRate: this.baudRate, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none', bufferSize: 4096 });
+        scope.acquired = true;
+      }, { cleanLate: true });
       // Request DTR for compatible adapters. Some drivers do not expose modem
       // controls even though the serial data streams are available.
       try {
@@ -159,7 +168,18 @@ export class WebSerialTransport {
     }
   }
   async write(value) { assertOpen(this); const scope = this.scope, data = bytes(value).slice(); await scope.wait(() => scope.writer.write(data)); }
-  async close() { this.scope?.close(); }
+  async close() {
+    const scope = this.scope;
+    if (!scope) return true;
+    scope.close();
+    // Navigation must not race native close. A stalled driver must not trap
+    // the UI either. Keep ownership until the actual cleanup has finished.
+    let timer;
+    try {
+      await Promise.race([scope.finished, new Promise(resolve => { timer = setTimeout(resolve, 2200); })]);
+      return Boolean(scope.released);
+    } finally { clearTimeout(timer); }
+  }
 }
 
 function usbResult(result, operation, expectedBytes) {

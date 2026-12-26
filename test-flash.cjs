@@ -28,7 +28,7 @@ function reply(cmd,payload){
  const textProfile=profiles.main.aprsText;
  const textAsset=textProfile&&readFileSync(resolve(__dirname,'docs/resources',textProfile.asset+'.bin'));
  const controlAsset=readFileSync(resolve(__dirname,'docs/resources',profiles.mainWorkbench.control.asset+'.bin'));
- const previousControl=readFileSync(resolve(__dirname,'docs/resources',profiles.mainWorkbench.previousControl.asset+'.bin'));
+ const previousControls=profiles.mainWorkbench.previousControls.map(({asset})=>readFileSync(resolve(__dirname,'docs/resources',asset+'.bin')));
  let targetControl=controlAsset;
  const firstControl=readFileSync(resolve(__dirname,'docs/resources','c65f451c936cf3f36aa159874d2703d2aafc5da441b46a7cd08d9f0314c166cf.bin'));
  const completeSector=protocol=>appHash(Buffer.concat([assets[protocol],Buffer.alloc(4096-assets[protocol].length,255)]));
@@ -229,7 +229,11 @@ function reply(cmd,payload){
          window.deniedSignals=(window.deniedSignals??0)+1;
          throw new DOMException("Failed to execute 'setSignals' on 'SerialPort': Failed to set control signals.", 'NetworkError');
        },
-       close:async()=>{window.serialOpen=false;},
+       close:async()=>{
+         if(window.delayClose)await new Promise(resolve=>setTimeout(resolve,300));
+         window.serialOpen=false;
+         if(window.delayClose)await window.captureClose();
+       },
        readable:new ReadableStream({start(c){input=c;}}),
        writable:new WritableStream({write:async bytes=>push(await window.writeFrame(Array.from(bytes)))})};
    };
@@ -428,7 +432,20 @@ function reply(cmd,payload){
  assert.deepEqual(erasedControl,profiles.mainWorkbench.control.previousSectors
    .flatMap((values,index)=>values.length?[0x4e50030d+index]:[]));
  assert(controlWrites>0);
- await p.click('#connect');
+ // Navigation must wait for completion of the browser's native port close.
+ let released=false;
+ await p.exposeFunction('captureClose',()=>{released=true;});
+ await p.evaluate(()=>window.delayClose=true);
+ const targetUrl='https://guanzi008.github.io/k10pro-nor-companion/?v=serial2';
+ await p.route(targetUrl,route=>route.fulfill({contentType:'text/html',body:'<title>USB handoff</title>'}));
+ assert.equal(await p.textContent('#workbench-link'),'断开并打开工作台');
+ await p.click('#workbench-link');
+ await p.waitForURL(targetUrl);
+ assert(released);
+ await p.goto(home);
+ await p.waitForSelector('#fw-main:enabled');
+ await p.selectOption('#fw-version','mainWorkbench');
+ console.log('installer USB release before navigation OK');
 
  resourceState(completeSector(15));
  controlWrites=0;
@@ -437,7 +454,7 @@ function reply(cmd,payload){
  assert.equal(resourceRequests,16);
  assert.equal(systemWrites+eraseCount+controlWrites,0);
  await p.click('#connect');
- for(const target of [previousControl,controlAsset]){
+ for(const target of [previousControls[0],previousControls[1],previousControls[0],controlAsset]){
    targetControl=target;
    resourceState(completeSector(15));
    controlWrites=0;

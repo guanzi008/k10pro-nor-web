@@ -1,11 +1,11 @@
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=panel1';
+import {profiles} from './release.mjs?v=serial2';
 import history49 from './catalog.mjs?v=rail-modes';
 import latest53 from './8.01.53/catalog.mjs?v=aprs-rx13';
-import { AppInstaller, appHash, readModule } from './client.mjs?v=panel1';
-import { WebSerialTransport } from './protocol/transports.mjs?v=serial-control';
+import { AppInstaller, appHash, readModule } from './client.mjs?v=serial2';
+import { WebSerialTransport } from './protocol/transports.mjs?v=serial2';
 
 const $=id=>document.getElementById(id);
 const icons={
@@ -109,7 +109,7 @@ async function refresh(){
   slots=records;
   const conflicts=[client.workbenchConflict?'蓝牙控制资源区':'',client.aprsTextConflict?'APRS 中文资源区':''].filter(Boolean);
   if(client.resourcesReady && conflicts.length)status('应用资源已就绪。'+conflicts.join('、')+'有其他数据，已保留。',true);
-  else if(client.resourcesReady && client.previousWorkbench)status('当前工作台资源已就绪。使用网页读屏和按键请先更新工作台固件。');
+  else if(client.resourcesReady && client.previousWorkbench)status('当前工作台资源已就绪。使用新版网页工作台请先更新工作台固件。');
   else if(client.resourcesReady)status('资源已就绪，可以安装或更新应用。');
   else status('资源区有其他数据，已保留。'+(client.inventory?'可在「存储维护」中查看清空选项。':''),true);
 }
@@ -141,14 +141,14 @@ async function connect(){
     // Match the catalog to the connected ABI without changing the flash target.
     selectCatalog(detected);
     const system=await downloadResources(profile.asset,profile.bytes);
-    let workbench;
+    let workbench,control;
     if(profile.control){
       const fingerprint=new DataView(identity.buffer,identity.byteOffset,identity.byteLength);
-      const previous=profile.previousControl;
-      const oldFirmware=identity.length===8 && previous && fingerprint.getUint32(4,true)===previous.hash;
-      const asset=oldFirmware?previous.asset:profile.control.asset;
-      workbench=await downloadResources(asset,profile.control.bytes);
-      client.previousWorkbench=oldFirmware;
+      const previous=identity.length===8 && profile.previousControls.find(
+        item=>item.hash===fingerprint.getUint32(4,true));
+      control=previous || profile.control;
+      workbench=await downloadResources(control.asset,profile.control.bytes);
+      client.previousWorkbench=Boolean(previous);
       if(identity.length===8 && fingerprint.getUint32(0,true)===profile.olderSystem)
         throw Error('手台是早期工作台固件。请重新刷入新版工作台固件，正常开机后再连接。');
       if(identity.length!==8 || fingerprint.getUint32(0,true)!==appHash(system) ||
@@ -162,7 +162,7 @@ async function connect(){
       try{
         status('正在核对蓝牙控制资源 · 1 / '+workbench.length/256);
         await client.installWorkbench(workbench,(n,total)=>status('正在核对蓝牙控制资源 · '+n+' / '+total),
-          (client.previousWorkbench?profile.previousControl:profile.control).previousSectors);
+          control.previousSectors);
       }catch(error){
         if(error.status!==3)throw error;
         client.workbenchConflict=true;
@@ -237,8 +237,10 @@ async function disconnect(){
   const old=transport;
   transport=installer=null;slots=[];
   selectCatalog($('fw-version').value);
+  status('正在释放 USB 串口…');
+  const released=await old?.close();
+  if(released===false)throw Error('串口尚未释放，请关闭此页面后重新连接。');
   status('已断开连接。');
-  await old?.close();
 }
 function download(app){
   const link=document.createElement('a');link.href=moduleUrl(app);link.download=app.id+'-'+profile.version+'.k10app';link.click();
@@ -470,7 +472,9 @@ function render(){
 
   wizard();
   $('device').textContent=linked?'K10 Pro · '+firmwareName(profile):'未连接手台';
-  $('workbench-link').hidden=!(profiles[profileKey($('fw-version').value)]?.control || profile.control);
+  $('workbench-link').disabled=busy;
+  $('workbench-link').textContent=linked?'断开并打开工作台':'打开工作台';
+  $('workbench-apk').hidden=$('workbench-link').hidden=!(profiles[profileKey($('fw-version').value)]?.control || profile.control);
   $('led').className=linked?'on':'';
   $('used').textContent=linked?used+' / 16 已用':'16 个应用槽';
   const blocked=[];
@@ -607,6 +611,13 @@ $('support-dialog').onclick=e=>{
   if(e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom)
     e.currentTarget.close();
 };
+$('workbench-link').onclick=()=>run(async()=>{
+  if(transport)await disconnect();
+  location.assign('https://guanzi008.github.io/k10pro-nor-companion/?v=serial2');
+});
+window.addEventListener('pagehide',()=>{
+  if(transport && !busy)void disconnect().catch(()=>{});
+});
 $('connect').onclick=()=>run(connected()?disconnect:connect);
 $('refresh').onclick=()=>run(refresh);
 $('search').oninput=render;
@@ -632,7 +643,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=panel1';
+import { setupFirmware } from './firmware.mjs?v=serial2';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=connected()?firmwareName(profile):null;

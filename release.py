@@ -135,10 +135,14 @@ assert len(workbench_assets) == 8192 and len(workbench_text) == 32768
 (resources/(digest(workbench_assets)+'.bin')).write_bytes(workbench_assets)
 (resources/(digest(workbench_text)+'.bin')).write_bytes(workbench_text)
 profiles['mainWorkbench']['control'] = dict(asset=digest(workbench_assets), bytes=len(workbench_assets))
-previous_id = '49fb815ca3fb7e607351812d973bbc0c1bbf2519752071dba7e36c7a32566aa9'
-previous_control = (resources/(previous_id+'.bin')).read_bytes()
-assert digest(previous_control) == previous_id and len(previous_control) == 8192
-profiles['mainWorkbench']['previousControl'] = dict(asset=previous_id, hash=sector_fingerprint(previous_control))
+previous_controls = []
+for asset in ('a168f3d4c99e6199c2e842d0139b1607a803cd2d8cbec7b653c84ca7d1dff497',
+              '49fb815ca3fb7e607351812d973bbc0c1bbf2519752071dba7e36c7a32566aa9'):
+    data = (resources/(asset+'.bin')).read_bytes()
+    assert digest(data) == asset and len(data) == 8192
+    previous_controls.append(data)
+
+
 def control_migrations(target, *sources):
     sectors = []
     for offset in (0, 4096):
@@ -150,10 +154,12 @@ def control_migrations(target, *sources):
         sectors.append(list(dict.fromkeys(known)))
     return sectors
 
-profiles['mainWorkbench']['control']['previousSectors'] = control_migrations(
-    workbench_assets, previous_control, older_control)
-profiles['mainWorkbench']['previousControl']['previousSectors'] = control_migrations(
-    previous_control, workbench_assets, older_control)
+all_controls = [workbench_assets, *previous_controls, older_control]
+profiles['mainWorkbench']['control']['previousSectors'] = control_migrations(workbench_assets, *all_controls)
+profiles['mainWorkbench']['previousControls'] = [
+    dict(asset=digest(data), hash=sector_fingerprint(data), previousSectors=control_migrations(data, *all_controls))
+    for data in previous_controls
+]
 profiles['mainWorkbench']['aprsText'] = dict(asset=digest(workbench_text), bytes=len(workbench_text))
 profiles['mainWorkbench']['olderSystem'] = sector_fingerprint(older_workbench_system)
 profiles['main49'] = dict(version='8.01.49', protocol=4, abi=1,
