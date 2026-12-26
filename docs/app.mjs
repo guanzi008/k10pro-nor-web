@@ -1,7 +1,7 @@
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=serial2';
+import {profiles} from './release.mjs?v=ptt1';
 import history49 from './catalog.mjs?v=rail-modes';
 import latest53 from './8.01.53/catalog.mjs?v=aprs-rx13';
 import { AppInstaller, appHash, readModule } from './client.mjs?v=serial2';
@@ -41,8 +41,8 @@ function selectCatalog(kind){
   filter='全部';
 }
 const versionHelp={
-  mainWorkbench:'支持 USB 和蓝牙同步屏幕、操作按键。按 # 后输入频率或信道号。',
-  mainWorkbenchDirect:'支持 USB 和蓝牙同步屏幕、操作按键。数字键直接输入频率或信道号，按 # 后使用快捷键。',
+  mainWorkbench:'支持 USB 和蓝牙读屏、按键和按住 PTT 讲话。按 # 后输入频率或信道号。',
+  mainWorkbenchDirect:'支持 USB 和蓝牙读屏、按键和按住 PTT 讲话。数字键直接输入频率或信道号，按 # 后使用快捷键。',
   main:'支持 APRS 中文收件。主屏按 # 再按数字输入频率或信道号。',
   mainDirect:'支持 APRS 中文收件。主屏直接输入频率或信道号，按 # 再按数字使用快捷键。',
   main49:'配套使用 8.01.49 的应用。旧版不支持 APRS 信道 A/B。',
@@ -613,7 +613,7 @@ $('support-dialog').onclick=e=>{
 };
 $('workbench-link').onclick=()=>run(async()=>{
   if(transport)await disconnect();
-  location.assign('https://guanzi008.github.io/k10pro-nor-companion/?v=serial2');
+  location.assign('https://guanzi008.github.io/k10pro-nor-companion/?v=ptt1');
 });
 window.addEventListener('pagehide',()=>{
   if(transport && !busy)void disconnect().catch(()=>{});
@@ -643,7 +643,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=serial2';
+import { setupFirmware } from './firmware.mjs?v=ptt1';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=connected()?firmwareName(profile):null;

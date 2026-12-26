@@ -436,7 +436,7 @@ function reply(cmd,payload){
  let released=false;
  await p.exposeFunction('captureClose',()=>{released=true;});
  await p.evaluate(()=>window.delayClose=true);
- const targetUrl='https://guanzi008.github.io/k10pro-nor-companion/?v=serial2';
+ const targetUrl='https://guanzi008.github.io/k10pro-nor-companion/?v=ptt1';
  await p.route(targetUrl,route=>route.fulfill({contentType:'text/html',body:'<title>USB handoff</title>'}));
  assert.equal(await p.textContent('#workbench-link'),'断开并打开工作台');
  await p.click('#workbench-link');
@@ -454,7 +454,7 @@ function reply(cmd,payload){
  assert.equal(resourceRequests,16);
  assert.equal(systemWrites+eraseCount+controlWrites,0);
  await p.click('#connect');
- for(const target of [previousControls[0],previousControls[1],previousControls[0],controlAsset]){
+ for(const target of [...previousControls,previousControls[0],controlAsset]){
    targetControl=target;
    resourceState(completeSector(15));
    controlWrites=0;

@@ -1,12 +1,12 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=serial2';
-import {release} from './release.mjs?v=serial2';
+import {identify,flash,BLOCK} from './boot.mjs?v=ptt1';
+import {release} from './release.mjs?v=ptt1';
 import {WebSerialTransport} from './protocol/transports.mjs?v=serial2';
 
 const $=key=>document.getElementById('fw-'+key);
 const dialog=document.getElementById('flasher');
 const notes={
-  mainWorkbenchDirect:'支持 USB 和蓝牙同步屏幕、操作按键。主屏数字键直接输入，按 # 后再按数字使用快捷键。',
-  mainWorkbench:'支持 USB 和蓝牙同步屏幕、操作按键。主屏按 # 后再按数字输入频率或信道号。',
+  mainWorkbenchDirect:'支持 USB 和蓝牙读屏、按键和按住 PTT 讲话。主屏数字键直接输入，按 # 后再按数字使用快捷键。',
+  mainWorkbench:'支持 USB 和蓝牙读屏、按键和按住 PTT 讲话。主屏按 # 后再按数字输入频率或信道号。',
   mainDirect:'在主屏直接按数字输入，按 # 后再按数字使用快捷键。',
   main:'在主屏按 # 后再按数字输入频率或信道号。',
   main49:'使用 8.01.49 的插件和图标。回退前检查 APRS 信道，旧版不识别 APRS 信道 A/B。',
