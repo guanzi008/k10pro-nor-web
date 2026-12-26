@@ -1,5 +1,5 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=ptt1';
-import {release} from './release.mjs?v=ptt1';
+import {identify,flash,BLOCK} from './boot.mjs?v=ptt2';
+import {release} from './release.mjs?v=ptt2';
 import {WebSerialTransport} from './protocol/transports.mjs?v=serial2';
 
 const $=key=>document.getElementById('fw-'+key);

@@ -436,7 +436,7 @@ function reply(cmd,payload){
  let released=false;
  await p.exposeFunction('captureClose',()=>{released=true;});
  await p.evaluate(()=>window.delayClose=true);
- const targetUrl='https://guanzi008.github.io/k10pro-nor-companion/?v=ptt1';
+ const targetUrl='https://guanzi008.github.io/k10pro-nor-companion/?v=ptt2';
  await p.route(targetUrl,route=>route.fulfill({contentType:'text/html',body:'<title>USB handoff</title>'}));
  assert.equal(await p.textContent('#workbench-link'),'断开并打开工作台');
  await p.click('#workbench-link');

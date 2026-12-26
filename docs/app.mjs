@@ -1,7 +1,7 @@
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=ptt1';
+import {profiles} from './release.mjs?v=ptt2';
 import history49 from './catalog.mjs?v=rail-modes';
 import latest53 from './8.01.53/catalog.mjs?v=aprs-rx13';
 import { AppInstaller, appHash, readModule } from './client.mjs?v=serial2';
@@ -613,7 +613,7 @@ $('support-dialog').onclick=e=>{
 };
 $('workbench-link').onclick=()=>run(async()=>{
   if(transport)await disconnect();
-  location.assign('https://guanzi008.github.io/k10pro-nor-companion/?v=ptt1');
+  location.assign('https://guanzi008.github.io/k10pro-nor-companion/?v=ptt2');
 });
 window.addEventListener('pagehide',()=>{
   if(transport && !busy)void disconnect().catch(()=>{});
@@ -643,7 +643,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=ptt1';
+import { setupFirmware } from './firmware.mjs?v=ptt2';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=connected()?firmwareName(profile):null;
