@@ -1,10 +1,10 @@
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=workbench-usb';
+import {profiles} from './release.mjs?v=panel1';
 import history49 from './catalog.mjs?v=rail-modes';
 import latest53 from './8.01.53/catalog.mjs?v=aprs-rx13';
-import { AppInstaller, appHash, readModule } from './client.mjs?v=workbench-usb';
+import { AppInstaller, appHash, readModule } from './client.mjs?v=panel1';
 import { WebSerialTransport } from './protocol/transports.mjs?v=serial-control';
 
 const $=id=>document.getElementById(id);
@@ -41,8 +41,8 @@ function selectCatalog(kind){
   filter='全部';
 }
 const versionHelp={
-  mainWorkbench:'配套 K10 Pro 工作台，支持蓝牙实时调频和接收音频。按 # 后输入频率或信道号。',
-  mainWorkbenchDirect:'配套 K10 Pro 工作台。数字键直接输入频率或信道号，按 # 后使用快捷键。',
+  mainWorkbench:'支持 USB 和蓝牙同步屏幕、操作按键。按 # 后输入频率或信道号。',
+  mainWorkbenchDirect:'支持 USB 和蓝牙同步屏幕、操作按键。数字键直接输入频率或信道号，按 # 后使用快捷键。',
   main:'支持 APRS 中文收件。主屏按 # 再按数字输入频率或信道号。',
   mainDirect:'支持 APRS 中文收件。主屏直接输入频率或信道号，按 # 再按数字使用快捷键。',
   main49:'配套使用 8.01.49 的应用。旧版不支持 APRS 信道 A/B。',
@@ -109,6 +109,7 @@ async function refresh(){
   slots=records;
   const conflicts=[client.workbenchConflict?'蓝牙控制资源区':'',client.aprsTextConflict?'APRS 中文资源区':''].filter(Boolean);
   if(client.resourcesReady && conflicts.length)status('应用资源已就绪。'+conflicts.join('、')+'有其他数据，已保留。',true);
+  else if(client.resourcesReady && client.previousWorkbench)status('当前工作台资源已就绪。使用网页读屏和按键请先更新工作台固件。');
   else if(client.resourcesReady)status('资源已就绪，可以安装或更新应用。');
   else status('资源区有其他数据，已保留。'+(client.inventory?'可在「存储维护」中查看清空选项。':''),true);
 }
@@ -142,9 +143,12 @@ async function connect(){
     const system=await downloadResources(profile.asset,profile.bytes);
     let workbench;
     if(profile.control){
-      const {asset,bytes}=profile.control;
-      workbench=await downloadResources(asset,bytes);
       const fingerprint=new DataView(identity.buffer,identity.byteOffset,identity.byteLength);
+      const previous=profile.previousControl;
+      const oldFirmware=identity.length===8 && previous && fingerprint.getUint32(4,true)===previous.hash;
+      const asset=oldFirmware?previous.asset:profile.control.asset;
+      workbench=await downloadResources(asset,profile.control.bytes);
+      client.previousWorkbench=oldFirmware;
       if(identity.length===8 && fingerprint.getUint32(0,true)===profile.olderSystem)
         throw Error('手台是早期工作台固件。请重新刷入新版工作台固件，正常开机后再连接。');
       if(identity.length!==8 || fingerprint.getUint32(0,true)!==appHash(system) ||
@@ -158,7 +162,7 @@ async function connect(){
       try{
         status('正在核对蓝牙控制资源 · 1 / '+workbench.length/256);
         await client.installWorkbench(workbench,(n,total)=>status('正在核对蓝牙控制资源 · '+n+' / '+total),
-          profile.control.previousSectors);
+          (client.previousWorkbench?profile.previousControl:profile.control).previousSectors);
       }catch(error){
         if(error.status!==3)throw error;
         client.workbenchConflict=true;
@@ -628,7 +632,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=workbench-usb';
+import { setupFirmware } from './firmware.mjs?v=panel1';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=connected()?firmwareName(profile):null;

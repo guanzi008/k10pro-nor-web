@@ -135,12 +135,25 @@ assert len(workbench_assets) == 8192 and len(workbench_text) == 32768
 (resources/(digest(workbench_assets)+'.bin')).write_bytes(workbench_assets)
 (resources/(digest(workbench_text)+'.bin')).write_bytes(workbench_text)
 profiles['mainWorkbench']['control'] = dict(asset=digest(workbench_assets), bytes=len(workbench_assets))
-control_migrations = []
-for offset in (0, 4096):
-    old_sector = older_control[offset:offset+4096]
-    control_migrations.append([] if old_sector == workbench_assets[offset:offset+4096]
-                              else partial_workbench_sectors(old_sector))
-profiles['mainWorkbench']['control']['previousSectors'] = control_migrations
+previous_id = '49fb815ca3fb7e607351812d973bbc0c1bbf2519752071dba7e36c7a32566aa9'
+previous_control = (resources/(previous_id+'.bin')).read_bytes()
+assert digest(previous_control) == previous_id and len(previous_control) == 8192
+profiles['mainWorkbench']['previousControl'] = dict(asset=previous_id, hash=sector_fingerprint(previous_control))
+def control_migrations(target, *sources):
+    sectors = []
+    for offset in (0, 4096):
+        known = []
+        for pack in sources:
+            old_sector = pack[offset:offset+4096]
+            if old_sector != target[offset:offset+4096]:
+                known.extend(reversed(partial_workbench_sectors(old_sector)))
+        sectors.append(list(dict.fromkeys(known)))
+    return sectors
+
+profiles['mainWorkbench']['control']['previousSectors'] = control_migrations(
+    workbench_assets, previous_control, older_control)
+profiles['mainWorkbench']['previousControl']['previousSectors'] = control_migrations(
+    previous_control, workbench_assets, older_control)
 profiles['mainWorkbench']['aprsText'] = dict(asset=digest(workbench_text), bytes=len(workbench_text))
 profiles['mainWorkbench']['olderSystem'] = sector_fingerprint(older_workbench_system)
 profiles['main49'] = dict(version='8.01.49', protocol=4, abi=1,

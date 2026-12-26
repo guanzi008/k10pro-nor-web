@@ -28,6 +28,8 @@ function reply(cmd,payload){
  const textProfile=profiles.main.aprsText;
  const textAsset=textProfile&&readFileSync(resolve(__dirname,'docs/resources',textProfile.asset+'.bin'));
  const controlAsset=readFileSync(resolve(__dirname,'docs/resources',profiles.mainWorkbench.control.asset+'.bin'));
+ const previousControl=readFileSync(resolve(__dirname,'docs/resources',profiles.mainWorkbench.previousControl.asset+'.bin'));
+ let targetControl=controlAsset;
  const firstControl=readFileSync(resolve(__dirname,'docs/resources','c65f451c936cf3f36aa159874d2703d2aafc5da441b46a7cd08d9f0314c166cf.bin'));
  const completeSector=protocol=>appHash(Buffer.concat([assets[protocol],Buffer.alloc(4096-assets[protocol].length,255)]));
  const browser=await chromium.launch({args:['--no-sandbox']});
@@ -86,7 +88,7 @@ function reply(cmd,payload){
      if(result[0]===255 && appProtocol===15){
        attachment=Buffer.alloc(8);
        attachment.writeUInt32LE(reportedSystem??appHash(assets[15]));
-       attachment.writeUInt32LE(appHash(controlAsset),4);
+       attachment.writeUInt32LE(appHash(targetControl),4);
      }
      const eraseOp=appProtocol>=9?48:40;
      if(result[0]===eraseOp){
@@ -150,7 +152,7 @@ function reply(cmd,payload){
          attachment.writeUInt32LE(appHash(page));
        }else{
          const next=body.subarray(12,-2);
-         assert.deepEqual(next,controlAsset.subarray(offset,offset+256));
+         assert.deepEqual(next,targetControl.subarray(offset,offset+256));
          if(page.some((byte,i)=>(byte&next[i])!==next[i]))result[4]=3;
          else {next.copy(page);controlWrites++;}
        }
@@ -435,6 +437,18 @@ function reply(cmd,payload){
  assert.equal(resourceRequests,16);
  assert.equal(systemWrites+eraseCount+controlWrites,0);
  await p.click('#connect');
+ for(const target of [previousControl,controlAsset]){
+   targetControl=target;
+   resourceState(completeSector(15));
+   controlWrites=0;
+   await connectWorkbench();
+   assert.match(await p.textContent('#status'),/资源已就绪/);
+   assert.equal(systemWrites+eraseCount,0);
+   assert.deepEqual(controlNor,targetControl);
+   assert(controlWrites>0);
+   await p.click('#connect');
+ }
+ controlWrites=0;
  const controlBackup=Buffer.from(controlNor);
  controlNor.fill(0);
  resourceState(completeSector(15));
