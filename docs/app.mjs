@@ -512,6 +512,7 @@ function render(){
   $('workbench-link').disabled=busy;
   $('workbench-link').textContent=linked?'断开并打开工作台':'打开工作台';
   $('workbench-apk').hidden=$('workbench-link').hidden=!(profiles[profileKey($('fw-version').value)]?.control || profile.control);
+  $('workbench-ipa').hidden=$('workbench-apk').hidden;
   $('led').className=linked?'on':'';
   $('used').textContent=linked?used+' / 16 已用':'16 个应用槽';
   const blocked=[];
