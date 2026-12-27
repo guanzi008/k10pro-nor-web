@@ -136,7 +136,8 @@ assert len(workbench_assets) == 8192 and len(workbench_text) == 32768
 (resources/(digest(workbench_text)+'.bin')).write_bytes(workbench_text)
 profiles['mainWorkbench']['control'] = dict(asset=digest(workbench_assets), bytes=len(workbench_assets))
 previous_controls = []
-for asset in ('fb296a3a789d10ae1ceea87e88e8a900534861841fe0a5ef295c40584b4d07d0',
+for asset in ('74c8428e3f6c0a97586870363e4e611dd6c688d1768919a5e162978b7a4ae191',
+              'fb296a3a789d10ae1ceea87e88e8a900534861841fe0a5ef295c40584b4d07d0',
               '11adc85e749d49699c031cf35b6064ae35e27e0896b2e240ff25152e98886c48',
               'db1fdd3aa94825427609a18aea3fb656996a900b8c6f1c9883a0d496ae3e2b12',
               '86353718809acde788c8b2cc452e4ca357ea2048a58e5288197a87aeae7e5cb4',
