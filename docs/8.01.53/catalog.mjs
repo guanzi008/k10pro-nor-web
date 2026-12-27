@@ -30,6 +30,16 @@ export default [
     "sha": "a17bd4d82885aecac9907ae782bbce38df9f2727ee1f1b28a7748837a1699091"
   },
   {
+    "id": "gnsstest",
+    "category": "工具",
+    "name": "GNSS 测试",
+    "title": "GNSS Test",
+    "desc": "查看 GPS、北斗、GLONASS、Galileo、QZSS 和 SBAS 的卫星数、信号强度与峰值，支持开阔天空测试、芯片查询和 NMEA 终端。",
+    "keys": "长按 8 选择 GNSS Test，再按 MENU 开始。MENU 或上下键翻页。总览按 * 查看 30 秒测试，0 重测。信号条和终端按 # 切换星座，终端按 * 暂停或继续。芯片页按 8 重新查询，读到启动模式后按 1–7 或 9 试切星座。0 冷启动定位模块会清除星历缓存，切换过星座后请重新进入再操作。按 MENU 确认，* 取消。测试期间暂停主界面与后台上报，EXIT 返回。",
+    "bytes": 7392,
+    "sha": "b400b9ffd83bb4875172b6ceafbee00e29f09411985b461c1b71d6ea49c3afa6"
+  },
+  {
     "id": "aisrx",
     "category": "接收",
     "name": "AIS 船舶接收",

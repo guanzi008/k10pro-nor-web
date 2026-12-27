@@ -4,6 +4,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parent
 plugins=root.parent/'plugins'
 apps={
+    'gnsstest': ('GNSS Test',['gnsstest','gnss-signal','gnss-sky','gnss-pass','gnss-bars','gnss-chip','gnss-terminal','gnss-mode','gnss-cold']),
     'ovital': ('Ovital',['ov-kiss','ov-gps','ov-test','ov-disabled']),
     'aisrx': ('AIS RX',['aisrx','ais-report']),
     'lbj-rx': ('LBJ RX',['lbj-rx','lbj-live','lbj-report','lbj-weak','lbj-raw','lbj-old','lbj-pause','lbj-paired','lbj-detail','lbj-position','lbj-time','lbj-range','lbj-codes','lbj-alone']),
@@ -32,6 +33,7 @@ for prefix,src,abi in [('8.01.53',plugins/f'host/examples/{key}.k10app',2),('',p
         shot=root.parent/'firmware/build'/('main' if abi==2 else 'main49')/(stem+'.png')
         if key=='ovital' and abi==2:
             shot=root.parent/'firmware/build/after'/(stem+'.png')
+        if key=='gnsstest' and not shot.exists(): raise FileNotFoundError(shot)
         if shot.exists():shutil.copyfile(shot,folder/'lcd'/shot.name)
 
 if key=='lbj-rx':
