@@ -512,9 +512,7 @@ function render(){
   wizard();
   $('device').textContent=linked?'K10 Pro · '+firmwareName(profile):'未连接手台';
   $('workbench-link').disabled=busy;
-  $('workbench-link').textContent=linked?'断开并打开工作台':'打开工作台';
-  $('workbench-apk').hidden=$('workbench-link').hidden=!(profiles[profileKey($('fw-version').value)]?.control || profile.control);
-  $('workbench-ipa').hidden=$('workbench-apk').hidden;
+  $('workbench-link').textContent=linked?'断开并打开网页工作台':'打开网页工作台';
   $('led').className=linked?'on':'';
   $('used').textContent=linked?used+' / 16 已用':'16 个应用槽';
   const blocked=[];
@@ -653,7 +651,7 @@ $('support-dialog').onclick=e=>{
 };
 $('workbench-link').onclick=()=>run(async()=>{
   if(transport)await disconnect();
-  location.assign('https://guanzi008.github.io/k10pro-nor-companion/ptt.html');
+  location.assign($('workbench-link').dataset.url);
 });
 window.addEventListener('pagehide',()=>{
   if(transport && !busy)void disconnect().catch(()=>{});

@@ -261,6 +261,11 @@ function reply(cmd,payload){
  });
  await p.goto(url);
  const home=p.url();
+ for (const selector of ['#workbench-link','#workbench-apk','#workbench-ipa','#workbench-sim'])
+   assert(await p.isVisible(selector),selector);
+ assert.match(await p.getAttribute('#workbench-apk','href'),/\/download\/v([\d.]+)\/K10Pro-Companion-\1\.apk$/);
+ assert.match(await p.getAttribute('#workbench-ipa','href'),/\/download\/ios-v([\d.]+)\/K10Pro-Companion-\1-unsigned\.ipa$/);
+ assert.equal(await p.getAttribute('#workbench-sim','href'),'https://guanzi008.github.io/k10pro-nor-companion/');
  await p.waitForSelector('#fw-main:enabled');
  assert.equal(await p.locator('#firmware').getByRole('button',{name:'安装固件',exact:true}).count(),1);
  assert.equal(await p.getByRole('button',{name:'连接手台',exact:true}).count(),1);
@@ -457,9 +462,9 @@ function reply(cmd,payload){
  let released=false;
  await p.exposeFunction('captureClose',()=>{released=true;});
  await p.evaluate(()=>window.delayClose=true);
- const targetUrl='https://guanzi008.github.io/k10pro-nor-companion/ptt.html';
+ const targetUrl='https://guanzi008.github.io/k10pro-workbench-web/?v=101';
  await p.route(targetUrl,route=>route.fulfill({contentType:'text/html',body:'<title>USB handoff</title>'}));
- assert.equal(await p.textContent('#workbench-link'),'断开并打开工作台');
+ assert.equal(await p.textContent('#workbench-link'),'断开并打开网页工作台');
  await p.click('#workbench-link');
  await p.waitForURL(targetUrl);
  assert(released);
