@@ -55,9 +55,9 @@ export default [
     "name": "铁路报文接收",
     "title": "RAILRX",
     "desc": "RAILRX 软件解码。LBJ 显示车次、速度、公里标和机车详情。TDCS 还可查看重量、计长、辆数、车站和信号等。",
-    "keys": "打开即接收。3 切换 LBJ／TDCS，1 开关扬声器，4 或方向键翻历史，6／9 翻 TDCS 字段，0 清空当前模式记录，MENU 暂停或继续，EXIT 返回主屏。每种模式保留两条历史。已通过录波和合成帧回放。",
-    "bytes": 7524,
-    "sha": "00ad43447d1deca48df026ba40f5870a42c2e131ad9abe66702337929d6c8a65"
+    "keys": "打开即接收。使用期间暂停主信道接收、双守听和侧键监听。按 1 开关扬声器，3 切换 LBJ／TDCS，4 或方向键翻历史，6／9 翻 TDCS 字段，0 清空当前模式记录。每种模式保留两条。MENU 暂停或继续，EXIT 退出并恢复原信道。",
+    "bytes": 7392,
+    "sha": "9d8a1fe458be2ba7e062c775432f9faf6d8fa519ea4bead7634fed1bfa4e0aec"
   },
   {
     "id": "pocsagtx",

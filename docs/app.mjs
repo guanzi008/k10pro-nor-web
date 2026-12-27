@@ -2,8 +2,8 @@ import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=usb51';
-import history49 from './catalog.mjs?v=rail-modes';
-import latest53 from './8.01.53/catalog.mjs?v=aprs-rx13';
+import history49 from './catalog.mjs?v=rail-keys2';
+import latest53 from './8.01.53/catalog.mjs?v=rail-keys2';
 import { AppInstaller, appHash, readModule } from './client.mjs?v=usb51';
 import { WebSerialTransport } from './protocol/transports.mjs?v=serial2';
 
