@@ -1,10 +1,10 @@
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=ptt2';
+import {profiles} from './release.mjs?v=ble38';
 import history49 from './catalog.mjs?v=rail-modes';
 import latest53 from './8.01.53/catalog.mjs?v=aprs-rx13';
-import { AppInstaller, appHash, readModule } from './client.mjs?v=serial2';
+import { AppInstaller, appHash, readModule } from './client.mjs?v=ble38';
 import { WebSerialTransport } from './protocol/transports.mjs?v=serial2';
 
 const $=id=>document.getElementById(id);
@@ -113,6 +113,44 @@ async function refresh(){
   else if(client.resourcesReady)status('资源已就绪，可以安装或更新应用。');
   else status('资源区有其他数据，已保留。'+(client.inventory?'可在「存储维护」中查看清空选项。':''),true);
 }
+function confirmResource(client,name,sector){
+  const first=sector*4096;
+  const hex=value=>'0x'+value.toString(16).toUpperCase();
+  return new Promise(resolve=>{
+    const dialog=$('modal');
+    let yes=false;
+    $('heading').textContent=name+'区域有其他数据';
+    $('details').replaceChildren(
+      node('p','是否强制写入'+name+'？'),
+      node('p','将擦除并重写 '+hex(first)+'–'+hex(first+4095)+'（4 KiB）。此处原有的第三方数据会丢失。'),
+      node('p','不会清空整个 NOR，也不会擦除原厂信道、设置或应用槽。'));
+    const cancel=node('button','保留数据'), replace=node('button','强制写入','danger');
+    cancel.type=replace.type='button';
+    cancel.onclick=()=>dialog.close();
+    replace.onclick=()=>{yes=true;dialog.close();};
+    $('buttons').replaceChildren(cancel,replace);
+    dialog.addEventListener('close',()=>resolve(yes && installer===client && client.transport.opened),{once:true});
+    dialog.showModal();
+    cancel.focus();
+  });
+}
+
+async function installWithConfirmation(client,name,base,count,write){
+  const retried=new Set();
+  for(;;){
+    try{await write();return true;}
+    catch(e){
+      if(e.status!==3 || !Number.isInteger(e.slot) || e.slot<0 || e.slot>=count)throw e;
+      const sector=base+e.slot;
+      if(retried.has(sector))throw Error(name+'写入后校验失败，请重新连接。');
+      if(!await confirmResource(client,name,sector))return false;
+      retried.add(sector);
+      status('正在覆盖'+name+'，请保持连接…');
+      await client.replaceResourceSector(sector);
+    }
+  }
+}
+
 async function connect(){
   if(!navigator.serial)throw Error('当前浏览器不支持 Web Serial，请使用桌面 Chrome 或 Edge。');
   prepared=true;
@@ -159,26 +197,18 @@ async function connect(){
     client.resourcesReady=await ensureResources(client,profile,system);
     if(client.resourcesReady && workbench){
       transferStep='核对蓝牙控制资源';
-      try{
-        status('正在核对蓝牙控制资源 · 1 / '+workbench.length/256);
-        await client.installWorkbench(workbench,(n,total)=>status('正在核对蓝牙控制资源 · '+n+' / '+total),
-          control.previousSectors);
-      }catch(error){
-        if(error.status!==3)throw error;
-        client.workbenchConflict=true;
-      }
+      status('正在核对工作台运行库…');
+      client.workbenchConflict=!await installWithConfirmation(client,'工作台运行库',0x30d,2,()=>
+        client.installWorkbench(workbench,(n,total)=>status('正在核对工作台运行库 · '+n+' / '+total),
+          control.previousSectors));
     }
     if(client.resourcesReady && profile.aprsText){
       transferStep='核对 APRS 中文资源';
       const {asset,bytes}=profile.aprsText;
       status('正在校验 APRS 中文短信资源…');
       const data=await downloadResources(asset,bytes);
-      try{
-        await client.installAprsText(data,(n,total)=>status('正在核对 APRS 中文短信资源 · '+n+' / '+total));
-      }catch(error){
-        if(error.status!==3)throw error;
-        client.aprsTextConflict=true;
-      }
+      client.aprsTextConflict=!await installWithConfirmation(client,'APRS 中文资源',0x305,8,()=>
+        client.installAprsText(data,(n,total)=>status('正在核对 APRS 中文短信资源 · '+n+' / '+total)));
     }
     transferStep='读取应用槽';
     await refresh();
@@ -218,7 +248,7 @@ async function ensureResources(client,{version,protocol,previousSectors},data){
     }catch(e){if(e.status!==3)throw e;}
   }
 
-  let migrated=false;
+  let migrated=false,forced=false;
   for(let i=0;i<total;){
     status('正在核对 NOR 图标和运行库 · '+(i+1)+' / '+total+' 块。请保持连接。');
     try{
@@ -226,8 +256,15 @@ async function ensureResources(client,{version,protocol,previousSectors},data){
       i++;
     }catch(e){
       if(e.status!==3)throw e;
-      if(migrated || (!workbench && i!==0) || !await client.migrateSystemResources(previousSectors))return false;
-      migrated=true;
+      if(!migrated && (workbench || i===0) && await client.migrateSystemResources(previousSectors)){
+        migrated=true;
+      }else{
+        if(protocol<6)return false;
+        if(forced)throw Error('图标和运行库写入后校验失败，请重新连接。');
+        if(!await confirmResource(client,'图标和运行库',0x304))return false;
+        await client.replaceResourceSector(0x304);
+        forced=migrated=true;
+      }
       i=0;
     }
   }
@@ -643,7 +680,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=ptt2';
+import { setupFirmware } from './firmware.mjs?v=ble38';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=connected()?firmwareName(profile):null;

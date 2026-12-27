@@ -302,6 +302,18 @@ export class AppInstaller {
     }
   }
 
+  // A confirmed replacement can erase only a named resource sector.
+  // Operation 48/40 verifies NOR geometry and the erased sector on the radio.
+  async replaceResourceSector(sector) {
+    if (!Number.isInteger(sector) || appABI[this.version]!==2 ||
+        !(sector===0x304 || (this.version>=14 && sector>=0x305 && sector<=0x30c) ||
+          (this.version===15 && (sector===0x30d || sector===0x30e))))
+      throw Error('只能覆盖当前固件的资源扇区');
+    const payload=new Uint8Array(this.version>=7?8:4);
+    view(payload).setUint32(0,0x4e500000|sector,true);
+    await this.command(upperErase(this.version),0,payload);
+  }
+
   async migrateSystemResources(fingerprints) {
     if(appABI[this.version]!==2 || this.version<7 || !fingerprints?.length)return false;
     return this.migrateResourceSector(0x304,fingerprints);

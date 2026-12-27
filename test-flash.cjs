@@ -43,6 +43,15 @@ function reply(cmd,payload){
  let textNor=Buffer.alloc(32768,255),textReads=0,textWrites=0;
  let controlNor=Buffer.alloc(8192,255),controlWrites=0,reportedSystem;
  let systemNor,systemWrites,erasedFingerprints,erasedControl;
+ const forced=[];
+ let approved=null;
+ async function decideResource(sector,write=false){
+   await p.waitForSelector('#modal[open] #buttons .danger');
+   assert.match(await p.textContent('#heading'),/区域有其他数据/);
+   assert((await p.textContent('#details')).includes('0x'+(sector*4096).toString(16).toUpperCase()));
+   if(write)approved=0x4e500000+sector;
+   await p.getByRole('button',{name:write?'强制写入':'保留数据',exact:true}).click();
+ }
  function resourceState(sector=0,blocks=0){
    oldSector=sector;
    installedBlocks=blocks;
@@ -94,10 +103,21 @@ function reply(cmd,payload){
      if(result[0]===eraseOp){
        assert([7,8,9,10,11,12,13,14,15].includes(appProtocol));
        const address=body.readUInt32LE(8);
-       assert([0x4e500304,0x4e50030d,0x4e50030e].includes(address));
        const expected=body.readUInt32LE(12);
-       assert.notEqual(expected,0);
-       if(address!==0x4e500304){
+       if(!expected){
+         assert.equal(address,approved);
+         approved=null;
+         forced.push(address);
+         if(address===0x4e500304){systemNor.fill(255);oldSector=0;installedBlocks=0;}
+         else if(address>=0x4e500305 && address<0x4e50030d){
+           const offset=(address-0x4e500305)*4096;
+           textNor.fill(255,offset,offset+4096);
+         }else{
+           assert([0x4e50030d,0x4e50030e].includes(address));
+           const offset=(address-0x4e50030d)*4096;
+           controlNor.fill(255,offset,offset+4096);
+         }
+       }else if(address!==0x4e500304){
          assert.equal(appProtocol,15);
          const offset=(address-0x4e50030d)*4096;
          const sector=controlNor.subarray(offset,offset+4096);
@@ -381,6 +401,7 @@ function reply(cmd,payload){
    resourceState(initialSector,initialBlocks);
    await p.evaluate(()=>window.normalMode=true);
    await p.click('#connect');
+   if(!accepted && protocol>=6)await decideResource(0x304);
    await p.waitForSelector('#led.on');
    assert.equal(await p.getByRole('heading',{name:'蓝牙上报',exact:true}).count(),protocol>=7?1:0);
    if(accepted){
@@ -470,6 +491,8 @@ function reply(cmd,payload){
  controlNor.fill(0);
  resourceState(completeSector(15));
  await connectWorkbench();
+ await decideResource(0x30d);
+ await p.waitForSelector('#led.on');
  assert.match(await p.textContent('#status'),/蓝牙控制资源区有其他数据/);
  assert(await p.isVisible('#browse'));
  assert.equal(controlWrites+eraseCount+erasedControl.length,0);
@@ -478,8 +501,24 @@ function reply(cmd,payload){
 
  resourceState(0x12345678);
  await connectWorkbench();
+ await p.waitForSelector('#modal[open] #buttons .danger');
+ await p.keyboard.press('Escape');
+ await p.waitForSelector('#led.on');
  assert.match(await p.textContent('#status'),/资源区有其他数据/);
  assert.equal(systemWrites+eraseCount,0);
+ await p.click('#connect');
+ assert.deepEqual(forced,[]);
+ controlNor=Buffer.from(controlAsset);
+ controlNor.fill(0,4096);
+ resourceState(0x12345678);
+ await connectWorkbench();
+ await decideResource(0x304,true);
+ await decideResource(0x30e,true);
+ await p.waitForSelector('#led.on');
+ assert.deepEqual(forced,[0x4e500304,0x4e50030e]);
+ assert.deepEqual(systemNor,assets[15]);
+ assert.deepEqual(controlNor,controlAsset);
+ assert.match(await p.textContent('#status'),/资源已就绪/);
  await p.click('#connect');
  console.log('workbench resource identity, migration, idempotent reconnect and occupied NOR checks OK');
  if(textAsset){
@@ -491,12 +530,18 @@ function reply(cmd,payload){
    appProtocol=14;
    resourceState(0,assets[14].length/257);
    await p.click('#connect');
+   await decideResource(0x305);
    await p.waitForSelector('#led.on');
    assert.match(await p.textContent('#status'),/APRS 中文资源区有其他数据/);
    assert.equal(textWrites,0);
    assert(await p.isVisible('#browse'));
    await p.click('#connect');
-   textNor=Buffer.from(textAsset);
+   await p.click('#connect');
+   await decideResource(0x305,true);
+   await p.waitForSelector('#led.on');
+   assert.deepEqual(forced,[0x4e500304,0x4e50030e,0x4e500305]);
+   assert.deepEqual(textNor,textAsset);
+   await p.click('#connect');
    console.log('APRS Chinese resource installed, skipped on reconnect, conflict preserved');
  }
  // Replay the released package that exposed the 192-byte request.
