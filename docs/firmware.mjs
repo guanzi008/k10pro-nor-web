@@ -1,5 +1,5 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=mirror6';
-import {release} from './release.mjs?v=mirror6';
+import {identify,flash,BLOCK} from './boot.mjs?v=usbptt61';
+import {release} from './release.mjs?v=usbptt61';
 import {WebSerialTransport} from './protocol/transports.mjs?v=serial2';
 
 const $=key=>document.getElementById('fw-'+key);
