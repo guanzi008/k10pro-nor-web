@@ -1,5 +1,5 @@
-import {identify,flash,BLOCK} from './boot.mjs?v=audio41';
-import {release} from './release.mjs?v=audio41';
+import {identify,flash,BLOCK} from './boot.mjs?v=usb51';
+import {release} from './release.mjs?v=usb51';
 import {WebSerialTransport} from './protocol/transports.mjs?v=serial2';
 
 const $=key=>document.getElementById('fw-'+key);

@@ -1,10 +1,10 @@
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=audio41';
+import {profiles} from './release.mjs?v=usb51';
 import history49 from './catalog.mjs?v=rail-modes';
 import latest53 from './8.01.53/catalog.mjs?v=aprs-rx13';
-import { AppInstaller, appHash, readModule } from './client.mjs?v=audio41';
+import { AppInstaller, appHash, readModule } from './client.mjs?v=usb51';
 import { WebSerialTransport } from './protocol/transports.mjs?v=serial2';
 
 const $=id=>document.getElementById(id);
@@ -681,7 +681,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=audio41';
+import { setupFirmware } from './firmware.mjs?v=usb51';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=connected()?firmwareName(profile):null;
