@@ -112,12 +112,15 @@ export async function verifyBundle(index,bytes){
 // interrupted download cannot replace just part of the previous release.
 function storage(write){
   return new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(Error('缓存超时')),1400);
+    let expired=false;
+    const timer=setTimeout(()=>{expired=true;reject(Error('缓存超时'));},1800);
     const open=indexedDB.open('k10pro-nor-installer',1);
     open.onupgradeneeded=()=>open.result.createObjectStore('snapshots');
     open.onerror=()=>{clearTimeout(timer);reject(open.error);};
     open.onsuccess=()=>{
-      const db=open.result,tx=db.transaction('snapshots',write?'readwrite':'readonly');
+      const db=open.result;
+      if(expired){db.close();return;}
+      const tx=db.transaction('snapshots',write?'readwrite':'readonly');
       const store=tx.objectStore('snapshots'),read=store.get('active');
       read.onsuccess=()=>{
         if(write && !(read.result?.index?.revision>write.index.revision))store.put(write,'active');
@@ -135,7 +138,10 @@ export async function chooseRelease(progress){
     const index=parse(await download('distribution.json?t='+Date.now(),2048,4000));
     validateIndex(index);
     const saved=await local;
-    if(saved?.index?.revision>index.revision)throw Error('在线版本较旧');
+    if(saved?.index?.revision>index.revision){
+      try{return {set:await verifyBundle(saved.index,saved.bytes),source:'缓存',index:saved.index,error:Error('在线版本较旧')};}
+      catch{/* Invalid cached revision cannot veto the online release. */}
+    }
     if(saved?.index?.sha===index.sha){
       try{return {set:await verifyBundle(index,saved.bytes),source:'在线',index};}
       catch{/* Discard unreadable cache and fetch a fresh copy. */}

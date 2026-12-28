@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: MIT
 import {chooseRelease} from './distribution.mjs?v=sync105';
 
+const tab=window.parent===window?new URLSearchParams(location.search).get('tab'):window.parent.workbenchInstaller?.tab();
+if(['slots','fw','updates'].includes(tab))document.body.dataset.tab=tab;
+if(tab==='fw' && new URLSearchParams(location.search).get('edition')==='workbench')
+  document.getElementById('fw-version').value='mainWorkbench';
 const bar=document.createElement('div');
 bar.className='release-bar';
 const status=document.createElement('span'),refresh=document.createElement('button');
 status.id='release-source';
 status.setAttribute('role','status');
-refresh.textContent='检查更新';
+refresh.textContent='同步资源';
 refresh.type='button';
 refresh.id='release-refresh';
 refresh.disabled=true;
@@ -48,11 +52,21 @@ export async function readFile(key,path){
 // A loaded set remains pinned for the whole USB session and all dialogs.
 // Reloading only the installer leaves an unrelated radio session alone.
 export function enableRefresh(locked){
-  const update=()=>{const off=!!locked() || !!document.querySelector('dialog[open]');if(refresh.disabled!==off)refresh.disabled=off;};
+  const update=()=>{
+    const off=!!locked() || !!document.querySelector('dialog[open]');
+    if(refresh.disabled!==off)refresh.disabled=off;
+  };
   new MutationObserver(update).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','disabled']});
   refresh.onclick=()=>{
     if(locked()||document.querySelector('dialog[open]'))return;
     try{sessionStorage.setItem('installer-target',document.getElementById('fw-version').value);}catch{}
+    refresh.disabled=true;
+    show('正在检查固件和应用…');
+    if(window.parent===window && location.hostname==='appassets.androidplatform.net'){
+      window.K10Installer.action('syncResources');
+      return;
+    }
+    if(window.parent!==window)window.parent.workbenchInstaller?.action('reloading');
     location.reload();
   };
   update();
