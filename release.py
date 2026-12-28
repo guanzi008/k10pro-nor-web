@@ -174,3 +174,6 @@ profiles['main49'] = dict(version='8.01.49', protocol=4, abi=1,
 with (root/'docs'/'release.mjs').open('w') as f:
     for var,obj in [('profiles',profiles),('xorKey',XOR_TABLE.hex()),('release',release)]:
         f.write('export const '+var+' = '+json.dumps(obj,indent=2)+';\n')
+
+from distribution import build as export_distribution
+export_distribution()

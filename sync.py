@@ -46,3 +46,6 @@ for f in ['LICENSE','NOTICE','lib/DOPPLER-LICENSE','lib/qr.inc']:
     shutil.copyfile(src/'ports'/f,dest/'licenses'/(Path(f).name+'.txt'))
 (target/'catalog.mjs').write_text('export default '+json.dumps(items,ensure_ascii=False,indent=2)+';\n')
 print(len(items),'plugins')
+
+from distribution import build as export_distribution
+export_distribution()

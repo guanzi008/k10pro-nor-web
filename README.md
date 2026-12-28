@@ -122,3 +122,9 @@
 在 [LBJ 预览](https://guanzi008.github.io/k10pro-nor-web/?v=lbjext1#lbj-rx) 手动输入机车型号原码与编号，或完整客运车次与日期。网页在本地匹配，不读取手台历史，不上传查询内容。机务段为历史资料，存在调拨和重复编号。型号、配属数据来自 [LBJ Console](https://github.com/undef-i/LBJ_Console/tree/2686d50ef33a1ffc35a465666d65a7f4c025bf22/app/src/main/assets)，对应 CSV 和 GPL-3.0 许可保存在 docs/licenses/lbj。用 `python3 sync_ais.py lbj-rx` 更新两版包、预览和历史配属索引。
 
 车次索引来自 [Jeremy Gao 的中国铁路 GTFS 数据，2026-12-18 版](https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261218-083251)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授权。用 `python3 lbj_routes.py output_gtfs.zip` 提取服务日期与首末站，省略站点坐标和中间停站。换版时同步修改 lbj.mjs 的来源、日期和缓存参数。数据快照不反映实时调整，未收录的车次请以铁路部门为准。测试使用 `node test-lbj.cjs 站点根地址`。
+
+## 工作台在线资源包
+
+Android 0.7.2 和网页工作台 1.0.5 起，在打开安装器时读取 [发布清单](https://k10.mm.md/distribution.json)。清单提供修订号、长度和 SHA-256，指向包含固件、NOR 资源、插件目录、应用和预览的单个 JSON 文件。客户端只读取数据，界面和设备通信代码随客户端发布。
+
+运行 `release.py`、`sync.py` 或 `sync_ais.py` 后会自动生成清单。手工更新资源时，在提交前运行 `python3 distribution.py`，将 `docs/distribution.json` 和 `docs/distribution/` 一同提交。内容不变时修订号不变。新增固件型号、安装协议、资源布局或插件 ABI 时需更新安装器。

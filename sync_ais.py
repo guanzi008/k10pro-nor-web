@@ -47,3 +47,6 @@ if key=='lbj-rx':
     assert len(types)==143 and len(rows)==430
     (root/'docs/lbj-data.json').write_text(json.dumps(dict(types=types,rows=rows),ensure_ascii=False,indent=1)+'\n')
     shutil.copytree(data_root,root/'docs/licenses/lbj',dirs_exist_ok=True)
+
+from distribution import build as export_distribution
+export_distribution()
