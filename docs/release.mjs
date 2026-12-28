@@ -2540,8 +2540,8 @@ export const release = {
     "stack": 536887072
   },
   "mainWorkbench": {
-    "cps": "91a3672da199a2445e1642bb1ad260e04f7cf7f7767addac980e856f87f48753",
-    "sha": "56d045440a0a7f5c4659e2492724edf40d59a7856789ebebf669b7b028767bed",
+    "cps": "8824a3130bcb299c44cf620f8d4341b0bcbf8e48cdf0b7863c42cadb1c5a1191",
+    "sha": "79d88dfb60aa26b6c2ea6a631f2294f937549d59759155dffc1c33a17633593e",
     "size": 122624,
     "version": "8.01.53",
     "stack": 536887072
@@ -2554,8 +2554,8 @@ export const release = {
     "stack": 536887072
   },
   "mainWorkbenchDirect": {
-    "cps": "e42ba23f4b05084bc75a8252f48461dde53bf1b84f37a8f503f35034cdbf5ed0",
-    "sha": "b2e2f5e8114f3b8f674489bffbfaeb117b634894716b7ed4f866fea97e6dfdeb",
+    "cps": "1b1510ff4ea721463e765b78890d36df34028a13cfa476376d99d6d5ddc4c45f",
+    "sha": "88bcd2a4b66da6f7dc2386541a09236a445a7c4b55c3ef897171eed5a90de20d",
     "size": 122624,
     "version": "8.01.53",
     "stack": 536887072
