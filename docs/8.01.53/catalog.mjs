@@ -40,6 +40,16 @@ export default [
     "sha": "b400b9ffd83bb4875172b6ceafbee00e29f09411985b461c1b71d6ea49c3afa6"
   },
   {
+    "id": "acarsrx",
+    "category": "接收",
+    "name": "ACARS 航空报文",
+    "title": "ACARS RX",
+    "desc": "单频接收 VHF ACARS 航空报文。显示机号、航班号、标签、上下行和正文，保留最近两条。仅接收 AM-MSK，不支持 VDL Mode 2。",
+    "keys": "长按 8 选择 ACARS RX，按 MENU 打开，再按 MENU 开始。默认 131.450 MHz，主信道在航空频段时沿用其频率。2／3 减加 25 kHz，5 回默认频率，换频清空历史。1 切换报文监听，4 翻历史，上下键翻页，6 切换正文与原文，0 清空。MENU 暂停或继续，EXIT 恢复原信道。FIX 表示经过纠错并通过校验。",
+    "bytes": 7392,
+    "sha": "f4cb2dbae6593f138a61abc1d7483acbeb0cb3748cf4826a1fc72d517f659c1d"
+  },
+  {
     "id": "aisrx",
     "category": "接收",
     "name": "AIS 船舶接收",

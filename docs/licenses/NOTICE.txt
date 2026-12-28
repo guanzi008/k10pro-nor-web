@@ -129,3 +129,9 @@ The new minigames have independent graphics and layouts. They are not Olafi .app
 AIS RX: Copyright 2026 Armel F4HWN, Apache 2.0. Adapted from Olafi
 App/apps/aisrx for stock 8.01.49 and 8.01.53, with a new ADC capture loop,
 bounded dynamic report decoder, history and display.
+
+ACARS RX: Copyright 2026 Armel F4HWN, Apache 2.0. The integer carrier
+and timing recovery loops in ports/lib/acars_msk.h are adapted from
+App/apps/acarsrx/acarsrx_app.c in iittu/uvk10pro-Olafi-firmware
+(4ec8f66933c22b82787f0c1bbaabef831f012013). This port replaces the
+capture, radio control, framing and verification, history and screen.

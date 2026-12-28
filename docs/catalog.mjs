@@ -40,6 +40,16 @@ export default [
     "sha": "06f8ad4ad26876ed396a806e0af97b5c80ad70d3840258631cb7a7cc13e07dad"
   },
   {
+    "id": "acarsrx",
+    "category": "接收",
+    "name": "ACARS 航空报文",
+    "title": "ACARS RX",
+    "desc": "单频接收 VHF ACARS 航空报文。显示机号、航班号、标签、上下行和正文，保留最近两条。仅接收 AM-MSK，不支持 VDL Mode 2。",
+    "keys": "长按 8 选择 ACARS RX，按 MENU 打开，再按 MENU 开始。默认 131.450 MHz，主信道在航空频段时沿用其频率。2／3 减加 25 kHz，5 回默认频率，换频清空历史。1 切换报文监听，4 翻历史，上下键翻页，6 切换正文与原文，0 清空。MENU 暂停或继续，EXIT 恢复原信道。FIX 表示经过纠错并通过校验。",
+    "bytes": 7392,
+    "sha": "560e0f6d86f10ead5c2415054a2cb083db8ca85c0265eb389abac238f60e5d08"
+  },
+  {
     "id": "lbj-rx",
     "category": "接收",
     "name": "LBJ 列车报文接收",

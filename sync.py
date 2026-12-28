@@ -33,7 +33,10 @@ for row in (root/'catalog.txt').read_text().splitlines():
     if stem=='gnsstest':
         for image in (firmware_build/'main').glob('gnss-*.png'):
             shutil.copyfile(image,lcd/image.name)
-    if stem in ('railrx','gnsstest'):
+    if stem=='acarsrx':
+        for image in (firmware_build/'main').glob('acars-*.png'):
+            shutil.copyfile(image,lcd/image.name)
+    if stem in ('railrx','gnsstest','acarsrx'):
         replay=firmware_build/'main'/preview.name
         preview=replay if replay.is_file() else lcd/preview.name
     if preview!=lcd/preview.name:

@@ -2,14 +2,15 @@ import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=sync105';
-import history49 from './catalog.mjs?v=gnss05a';
-import latest53 from './8.01.53/catalog.mjs?v=gnss05a';
+import history49 from './catalog.mjs?v=acars1';
+import latest53 from './8.01.53/catalog.mjs?v=acars1';
 import { AppInstaller, appHash, readModule } from './client.mjs?v=sync105';
 import { WebSerialTransport } from './protocol/transports.mjs?v=serial2';
 
 const $=id=>document.getElementById(id);
 const icons={
   gnsstest:'M3 20h18 M5 17v-4 M10 17V9 M15 17V6 M20 17V3 M3 4a7 7 0 0 1 5 5 M3 8l1 1',
+  acarsrx:'M12 2q2 0 2 4v3l8 5v2l-8-2v4l3 2v2l-5-1-5 1v-2l3-2v-4l-8 2v-2l8-5V6q0-4 2-4Z',
   aisrx:'M3 15l9-4 9 4-3 5H6z M6 13V7h12v6 M12 7V2 M8 4h8 M2 22h20',
   gpsinfo:'M12 1v4 M12 19v4 M1 12h4 M19 12h4 M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16 M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6',
   ovital:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -304,6 +305,7 @@ const screenSets = {
   gnsstest:[['gnsstest','开始'],['gnss-signal','星座总览'],['gnss-sky','弱信号'],['gnss-pass','开阔测试'],['gnss-bars','卫星信号'],['gnss-chip','模块信息'],['gnss-terminal','报文终端'],['gnss-mode','切换星座'],['gnss-cold','冷启动']],
   railrx:[['railrx','等待报文'],['railrx-lbj','LBJ 车次'],['railrx-tdcs','TDCS 车次'],['railrx-consist','机车与编组'],['railrx-station','站点与区段'],['railrx-signal','司机与信号']],
   'lbj-rx':[['lbj-rx','待机'],['lbj-live','监听中'],['lbj-report','基础报文'],['lbj-paired','完整车次'],['lbj-detail','机车线路'],['lbj-position','列车位置'],['lbj-time','广播时间'],['lbj-range','距离方位'],['lbj-codes','原始编号'],['lbj-alone','未配对'],['lbj-weak','双位纠错'],['lbj-raw','数字原文'],['lbj-old','旧报'],['lbj-pause','已暂停']],
+  acarsrx:[['acarsrx','开始'],['acars-wait','等待'],['acars-msg','下行报文'],['acars-raw','原文'],['acars-up','上行报文'],['acars-page','翻页'],['acars-pause','暂停']],
   aisrx:[['aisrx','选择信道'],['ais-report','船舶位置示例']],
   gpsinfo:[['gpsinfo','时间与坐标'],['gps-stats','卫星与速度'],['gps-search','搜星中'],['gps-off','未开启']],
   ovital:[['ovital','等待连接'],['ov-kiss','APRS 台站'],['ov-gps','本机定位'],['ov-test','只收测试'],['ov-disabled','接收未开']],
