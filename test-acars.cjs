@@ -1,0 +1,49 @@
+// Local catalog and download verification. No physical serial port is opened.
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const {readFileSync}=require('node:fs');
+const {createHash}=require('node:crypto');
+(async()=>{
+ const root=process.argv[2]||'http://127.0.0.1:18751/';
+ const browser=await chromium.launch({args:['--no-sandbox']});
+ try{
+  for(const width of [320,412,1280]){
+   const page=await browser.newPage({viewport:{width,height:840}});
+   const errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   page.setDefaultTimeout(12000);
+   await page.goto(root+'#acarsrx');
+   await page.waitForSelector('#modal[open]');
+   assert.match(await page.innerText('#heading'),/ACARS 航空报文/);
+   await page.click('#modal .close');
+   for(const [kind,version,abi] of [['main49','8.01.49',1],['main','8.01.53',2],['mainWorkbenchDirect','8.01.53',2]]){
+    await page.selectOption('#fw-version',kind);
+    await page.getByRole('button',{name:'接收',exact:true}).click();
+    await page.fill('#search','acars');
+    const cards=page.locator('#cards .card');
+    assert.equal(await cards.count(),1);
+    await cards.getByText('预览与用法').click();
+    assert.match(await page.innerText('#heading'),new RegExp(version));
+    const tabs=page.locator('.bp-tabs button');
+    assert.equal(await tabs.count(),7);
+    for(const tab of await tabs.all()){
+     await tab.click();
+     await page.waitForFunction(()=>document.querySelector('#details img')?.naturalWidth===128);
+     assert.equal(await page.locator('#details img').evaluate(i=>i.naturalHeight),64);
+     assert(await page.locator('#modal').evaluate(m=>m.scrollWidth<=m.clientWidth+1));
+    }
+    const [download]=await Promise.all([page.waitForEvent('download'),page.click('#buttons .primary')]);
+    const bytes=readFileSync(await download.path());
+    assert.equal(bytes.readUInt16LE(4),abi);
+    const folder=abi===1?'./docs/':'./docs/8.01.53/';
+    const list=(await import(folder+'catalog.mjs')).default;
+    const entry=list.find(a=>a.id==='acarsrx');
+    assert.equal(bytes.length,entry.bytes);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha);
+    assert.deepEqual(errors,[]);
+   }
+   console.log(width,'ACARS, 7 previews, 49/53 versioned downloads OK');
+   await page.close();
+  }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
