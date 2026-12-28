@@ -13,7 +13,7 @@ async function sha256(data) {
     b=>b.toString(16).padStart(2,'0')).join('');
 }
 
-export async function identify(bytes) {
+export async function identify(bytes,releaseTable=release) {
   if (bytes.length < 8214 || bytes.length > 479*BLOCK+18)
     throw Error('文件大小不符合要求，请选择 CPS 程序包。');
   const body=bytes.subarray(0,-2);
@@ -25,18 +25,18 @@ export async function identify(bytes) {
   if (crc!==view(bytes).getUint16(body.length,true))
     throw Error('CPS 校验失败。请检查文件完整性，不能使用裸镜像。');
   const hash=await sha256(bytes);
-  const kind=Object.keys(release).find(k=>release[k].cps===hash);
+  const kind=Object.keys(releaseTable).find(k=>releaseTable[k].cps===hash);
   if (!kind) throw Error('文件与已验证版本不匹配，请使用支持的中文 8.01.53 或 8.01.49 原厂包或 NOR 包。');
   const decoded=body.map((b,i)=>b^key[i%key.length]);
-  if (ascii(decoded.slice(8192,8208))!==release[kind].version) throw Error('错误的 APP 版本');
+  if (ascii(decoded.slice(8192,8208))!==releaseTable[kind].version) throw Error('错误的 APP 版本');
   const raw=new Uint8Array(decoded.length-16);
   raw.set(decoded.subarray(0,8192));
   raw.set(decoded.subarray(8208),8192);
-  await verifyImage(kind,raw);
+  await verifyImage(kind,raw,releaseTable);
   return {kind,raw};
 }
 
-async function verifyImage(kind,raw) {
+async function verifyImage(kind,raw,release) {
   if (!Object.hasOwn(release,kind) || raw.length!==release[kind].size ||
       raw.length>479*BLOCK || view(raw).getUint32(0,true)!==(release[kind].stack??0x20003f20) ||
       view(raw).getUint32(4,true)!==0x080020d5 || await sha256(raw)!==release[kind].sha)
@@ -49,9 +49,9 @@ function timed(promise,ms,message) {
   return Promise.race([promise,timeout]).finally(()=>clearTimeout(timer));
 }
 
-export async function flash(transport,image,progress) {
+export async function flash(transport,image,progress,releaseTable=release) {
   const raw=image.raw.slice();
-  await verifyImage(image.kind,raw);
+  await verifyImage(image.kind,raw,releaseTable);
   const parser=new FrameStreamParser({direction:'response',wireMode:'xor',
     responseChecksum:'crc16-x25-or-placeholder',maxFrameLength:72});
   const send=(command,payload,length)=>timed(transport.write(encodeFrame(
