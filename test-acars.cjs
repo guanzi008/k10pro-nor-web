@@ -21,6 +21,8 @@ const {createHash}=require('node:crypto');
    assert.doesNotMatch(await page.innerText('#details'),/换频清空/);
    assert(await page.locator('#modal').evaluate(m=>m.scrollWidth<=m.clientWidth+1));
    const tool=page.locator('.acars-tools');
+   await tool.getByText('位置报 17',{exact:true}).click();
+   for(const phrase of ['15:24','北纬30.532°','东经115.117°','98800/A5064'])assert((await tool.innerText()).includes(phrase));
    await tool.getByText('起降',{exact:true}).click();
    assert.match(await tool.innerText(),/上海浦东/);
    assert.match(await tool.innerText(),/次日 01:05/);
@@ -38,7 +40,7 @@ const {createHash}=require('node:crypto');
     await cards.getByText('预览与用法').click();
     assert.match(await page.innerText('#heading'),new RegExp(version));
     const tabs=page.locator('.bp-tabs button');
-    assert.equal(await tabs.count(),15);
+    assert.equal(await tabs.count(),19);
     for(const tab of await tabs.all()){
      await tab.click();
      await page.waitForFunction(()=>document.querySelector('#details img')?.naturalWidth===128);
@@ -55,7 +57,7 @@ const {createHash}=require('node:crypto');
     assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha);
     assert.deepEqual(errors,[]);
    }
-   console.log(width,'ACARS, 15 previews, 49/53 versioned downloads OK');
+   console.log(width,'ACARS, 19 previews, 49/53 versioned downloads OK');
    await page.close();
   }
  }finally{await browser.close()}
