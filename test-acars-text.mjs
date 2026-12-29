@@ -17,6 +17,7 @@ check('QP ZUTFZBAD1620','成都天府','北京大兴','次日 00:20');
 check('QQ ZSSSZGGG0000','起飞','08:00');
 check('Q2 ZGSZ0515','深圳宝安','预计到达','13:15');
 check('17 ETA 2359,ZBAA,ZSPD','次日 07:59','上海浦东');
+assert.equal(interpret('17 ETA 2359,ZBAA,ZSPD').filter(([tag])=>tag==='预计到达').length,1);
 check('20 POSN31235E121805,,083010,350,ABCD,084010','北纬31.235°','东经121.805°','16:30:10','10668 米','ABCD','16:40:10');
 check('H1 #DFB/ETA 08:30Z/FOB 1000 LB/ALT 35000FT/GS 432KT/WD 285/TAT -26C/MACH .78',
   '#DFB','16:30','453.6 千克','10668 米','800.1 千米/小时','285°','-26 摄氏度','0.78');
@@ -33,6 +34,38 @@ for(const bad of ['Q1 ZBAD','ETA 9999Z','Q2 ZGGG2361','20 POSN99999E181010,,1234
   assert(!JSON.stringify(interpret(bad)).includes('UTC '));
 }
 const slash='POS290724/N 30.532/E115.117/98800/A5064';
+const origin='2.B12345\x15176\x02M11AO30157';
+for(const s of [origin+slash+'\x03',origin+slash,(origin+slash).match(/.{1,20}/g).join('\n')]){
+  check(s,'顺丰航空','余油（推定）','98800 磅 ≈ 44814.9 千克','高度（推定）','5064 英尺 ≈ 1543.5 米','98800/A5064');
+}
+check('17 '+slash,'缺少航班号','RAW');
+check(origin+slash+'/M 734','马赫数（推定）','0.734');
+for(const bad of [slash,'17 '+slash,origin+slash+'\x17',origin.replace('176','17A')+slash,
+  origin.replace('176','206')+slash,origin.replace('O30157','CA1234')+slash,origin.replace('O30157','O3AB12')+slash,
+  ...['292424','000724','310860'].map(t=>origin+slash.replace('290724',t)),
+  ...['/N 91.222/E115.117','/N 30.532/E181.000','/N 30.532/N 10.500','/N 30.532,E115.117'].map(c=>origin+'POS290724'+c+'/98800/A5064'),
+  ...['KG','/','/M 7','/BAD'].map(t=>origin+slash+t)]){
+  assert(!JSON.stringify(interpret(bad)).includes('（推定）'),bad);
+}
+const csv='17 172436,32800,2105, 12500,N 30.532,E 115.117,29DEC26,27450, 32,- 45';
+check(csv,'2026 年 12 月 29 日','次日 01:24:36','UTC 17:24:36','北纬30.532°','东经115.117°','32800 英尺 ≈ 9997.4 米',
+  '预计到达','次日 05:05','第 4 项原值 12500','274.5°','32 节 ≈ 59.3 千米/小时','静温 -45 摄氏度');
+check(csv.replace('29DEC26','29FEB24'),'2024 年 2 月 29 日');
+check(csv.replace('27450','270'),'风向风速原值','270 / 32');
+check(csv.replace('2105','2500'),'时间原值');
+for(const invalid of [csv+'\x17',csv.replace('17 ','20 '),csv.replace('29DEC26','29FEB26'),
+    csv.replace('172436','240001'),csv.replace('115.117','185.117'),csv.slice(0,-4)]){
+  assert(!JSON.stringify(interpret(invalid)).includes('32800 英尺'),invalid);
+}
+check('ALT FL320/SAT -40 F/FF 1000 LB/H/FF 2200KG/HR/QNH 29.92 INHG/GS 100 KM/H/WS 30 M/S/HDG 999/VS -1000 FPM',
+  '32000 英尺','9753.6 米','-40 摄氏度','453.6 千克/小时','2200 千克/小时','1013.2 百帕','100 千米/小时',
+  '108 千米/小时','角度超出范围','-5.1 米/秒');
+check('ALT 350/FOB 4500/GS 300/WD 070','350（原报未注明单位）','4500（原报未注明单位）','300（原报未注明单位）','70°');
+check('WIND 270/50 KTS','270°','50 节 ≈ 92.6 千米/小时');
+for(const bad of ['ALT 320KM/H','FOB 100KT','HDG 150LB','VS 1200KG','FF 4000FT','SAT 30M']){
+  check(bad,'单位与字段不匹配或未知');
+  assert(!JSON.stringify(interpret(bad)).includes('≈'));
+}
 for(const input of [slash,'17 '+slash,'H1 #DFB'+slash,'2.B12345 176 M11ACA1234'+slash,
           ('2.B12345 176 M11ACA1234'+slash).match(/.{1,20}/g).join('\n')]){
   check(input,'位置报告','北京 15:24','UTC 07:24','北纬30.532°','东经115.117°','98800/A5064');
