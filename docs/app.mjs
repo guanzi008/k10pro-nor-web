@@ -558,7 +558,16 @@ function install(app,local){
 function remove(index){
   const old=slots[index];
   modal('删除 '+old.name+'？',['第 '+(index+1)+' 槽将被释放。扩展数据区保留至下次复用。'],'确认删除',()=>run(async()=>{
-    await installer.remove(index,old);await refresh();status('已删除 '+old.name);
+    await installer.remove(index,old);
+    await refresh();
+    if(filter==='已安装'){
+      const search=$('search');
+      const item=catalog.find(app=>app.title===old.name);
+      // A slot shortcut selects the installed list and fills in its title.
+      if([old.name,item?.name,item?.id].includes(search.value))search.value='';
+      if(!slots.some(Boolean) && !planned().length)filter='全部';
+    }
+    status('已删除 '+old.name);
   }),'danger');
 }
 function render(){
