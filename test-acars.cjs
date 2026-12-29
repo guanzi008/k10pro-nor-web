@@ -15,6 +15,14 @@ const {createHash}=require('node:crypto');
    await page.goto(root+'#acarsrx');
    await page.waitForSelector('#modal[open]');
    assert.match(await page.innerText('#heading'),/ACARS 航空报文/);
+   const tool=page.locator('.acars-tools');
+   await tool.getByText('起降',{exact:true}).click();
+   assert.match(await tool.innerText(),/上海浦东/);
+   assert.match(await tool.innerText(),/次日 01:05/);
+   await tool.getByText('气象',{exact:true}).click();
+   assert.match(await tool.innerText(),/1018 百帕/);
+   await tool.locator('textarea').fill('ZBAD');
+   assert.match(await tool.innerText(),/北京大兴/);
    await page.click('#modal .close');
    for(const [kind,version,abi] of [['main49','8.01.49',1],['main','8.01.53',2],['mainWorkbenchDirect','8.01.53',2]]){
     await page.selectOption('#fw-version',kind);
@@ -25,7 +33,7 @@ const {createHash}=require('node:crypto');
     await cards.getByText('预览与用法').click();
     assert.match(await page.innerText('#heading'),new RegExp(version));
     const tabs=page.locator('.bp-tabs button');
-    assert.equal(await tabs.count(),7);
+    assert.equal(await tabs.count(),12);
     for(const tab of await tabs.all()){
      await tab.click();
      await page.waitForFunction(()=>document.querySelector('#details img')?.naturalWidth===128);
@@ -42,7 +50,7 @@ const {createHash}=require('node:crypto');
     assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha);
     assert.deepEqual(errors,[]);
    }
-   console.log(width,'ACARS, 7 previews, 49/53 versioned downloads OK');
+   console.log(width,'ACARS, 12 previews, 49/53 versioned downloads OK');
    await page.close();
   }
  }finally{await browser.close()}

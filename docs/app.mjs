@@ -1,9 +1,10 @@
+import {acarsTools} from './acars.mjs?v=2';
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=sync105';
-import history49 from './catalog.mjs?v=acars1';
-import latest53 from './8.01.53/catalog.mjs?v=acars1';
+import history49 from './catalog.mjs?v=acars2';
+import latest53 from './8.01.53/catalog.mjs?v=acars2';
 import { AppInstaller, appHash, readModule } from './client.mjs?v=sync105';
 import { WebSerialTransport } from './protocol/transports.mjs?v=serial2';
 
@@ -305,7 +306,7 @@ const screenSets = {
   gnsstest:[['gnsstest','开始'],['gnss-signal','星座总览'],['gnss-sky','弱信号'],['gnss-pass','开阔测试'],['gnss-bars','卫星信号'],['gnss-chip','模块信息'],['gnss-terminal','报文终端'],['gnss-mode','切换星座'],['gnss-cold','冷启动']],
   railrx:[['railrx','等待报文'],['railrx-lbj','LBJ 车次'],['railrx-tdcs','TDCS 车次'],['railrx-consist','机车与编组'],['railrx-station','站点与区段'],['railrx-signal','司机与信号']],
   'lbj-rx':[['lbj-rx','待机'],['lbj-live','监听中'],['lbj-report','基础报文'],['lbj-paired','完整车次'],['lbj-detail','机车线路'],['lbj-position','列车位置'],['lbj-time','广播时间'],['lbj-range','距离方位'],['lbj-codes','原始编号'],['lbj-alone','未配对'],['lbj-weak','双位纠错'],['lbj-raw','数字原文'],['lbj-old','旧报'],['lbj-pause','已暂停']],
-  acarsrx:[['acarsrx','开始'],['acars-wait','等待'],['acars-msg','下行报文'],['acars-raw','原文'],['acars-up','上行报文'],['acars-page','翻页'],['acars-pause','暂停']],
+  acarsrx:[['acarsrx','开始'],['acars-wait','等待'],['acars-msg','航班机号'],['acars-fields','预达高度'],['acars-units','油量地速'],['acars-route','起降机场'],['acars-times','北京时间'],['acars-body','正文'],['acars-raw','原文'],['acars-up','上行报文'],['acars-page','翻页'],['acars-pause','暂停']],
   aisrx:[['aisrx','选择信道'],['ais-report','船舶位置示例']],
   gpsinfo:[['gpsinfo','时间与坐标'],['gps-stats','卫星与速度'],['gps-search','搜星中'],['gps-off','未开启']],
   ovital:[['ovital','等待连接'],['ov-kiss','APRS 台站'],['ov-gps','本机定位'],['ov-test','只收测试'],['ov-disabled','接收未开']],
@@ -361,6 +362,7 @@ function info(app){
   modal(app.name+' · '+profile.version,[app.desc,app.keys,app.title+' · '+app.bytes+' B','SHA-256 '+app.sha],'下载插件',()=>download(app));
   $('details').prepend(screenSets[app.id]?screenPreview(app):preview(app.id,'128 × 64 · 手台屏幕仿真'));
   if(app.id==='ovital')$('details').append(helperRow());
+  if(app.id==='acarsrx')$('details').children[1].after(acarsTools());
   if(app.id==='lbj-rx')$('details').append(lbjTools());
   if(app.id==='pocsagtx')$('details').append(exportForm());
 }
