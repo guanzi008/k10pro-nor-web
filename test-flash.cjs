@@ -529,6 +529,31 @@ function reply(cmd,payload){
  if(textAsset){
    assert.deepEqual(textNor,textAsset);
    assert(textReads>=128 && textWrites>0 && textWrites<=128);
+   // The old 32 KiB runtime only differs in the last seven pages.
+   textNor=Buffer.from(textAsset);
+   textNor.fill(255,0x7900);
+   textReads=textWrites=0;
+   appProtocol=14;
+   resourceState(0,assets[14].length/257);
+   textNor[0x7fff]=0;
+   await p.click('#connect');
+   await decideResource(0x30c);
+   await p.waitForSelector('#led.on');
+   assert.equal(textWrites,0);
+   assert.equal(textNor[0x7fff],0);
+   await p.click('#connect');
+   textNor[0x7fff]=255;
+   await p.click('#connect');
+   await p.waitForSelector('#led.on');
+   assert.equal(textWrites,7);
+   assert.deepEqual(textNor,textAsset);
+   await p.click('#connect');
+   textWrites=0;
+   await p.click('#connect');
+   await p.waitForSelector('#led.on');
+   assert.equal(textWrites,0);
+   await p.click('#connect');
+   console.log('ACARS runtime filled 7 empty pages, no writes on reconnect');
    textReads=textWrites=0;
    textNor=Buffer.from(textAsset);
    textNor[0]=0;
@@ -540,6 +565,14 @@ function reply(cmd,payload){
    assert.match(await p.textContent('#status'),/APRS 中文资源区有其他数据/);
    assert.equal(textWrites,0);
    assert(await p.isVisible('#browse'));
+   await p.fill('#search','acars');
+   await p.locator('#cards .card').getByText('预览与用法').click();
+   assert.match(await p.innerText('#details'),/独立版/);
+   assert.equal(await p.locator('.bp-tabs button').count(),19);
+   const [standalone]=await Promise.all([p.waitForEvent('download'),p.click('#buttons .primary')]);
+   assert.deepEqual(readFileSync(await standalone.path()),readFileSync(resolve(__dirname,'docs/8.01.53/compat/acarsrx.k10app')));
+   assert(!(await p.isVisible('#modal')));
+   await p.fill('#search','');
    await p.click('#connect');
    await p.click('#connect');
    await decideResource(0x305,true);

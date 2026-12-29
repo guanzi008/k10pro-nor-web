@@ -34,6 +34,8 @@ for row in (root/'catalog.txt').read_text().splitlines():
         for image in (firmware_build/'main').glob('gnss-*.png'):
             shutil.copyfile(image,lcd/image.name)
     if stem=='acarsrx':
+        from acars_runtime import check_runtime
+        check_runtime(src,dest)
         for image in (firmware_build/'main').glob('acars-*.png'):
             shutil.copyfile(image,lcd/image.name)
     if stem in ('railrx','gnsstest','acarsrx'):

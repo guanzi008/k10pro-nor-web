@@ -344,6 +344,19 @@ export class AppInstaller {
 
   async installAprsText(data, progress) {
     if(this.version<14 || data.length!==8*4096)throw Error('APRS 中文资源与固件版本不匹配');
+    // The previous pack left these seven pages erased. Check all seven
+    // before installing the first one. A compatible bit pattern alone
+    // does not establish that an occupied page belongs to this package.
+    const blank=appHash(new Uint8Array(256).fill(255));
+    for(let pos=0x7900;pos<data.length;pos+=256){
+      const offset=new Uint8Array(4);
+      view(offset).setUint32(0,pos%4096,true);
+      const check=await this.command(49,7,offset);
+      if(check.length!==4)throw Error('NOR 资源校验回复长度错误');
+      const stored=view(check).getUint32(0,true);
+      if(stored!==blank && stored!==appHash(data.subarray(pos,pos+256)))
+        throw Object.assign(Error('航空运行库区域有其他数据'),{status:3,slot:7});
+    }
     await this.installResourcePages(data,49,progress);
   }
 

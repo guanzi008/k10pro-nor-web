@@ -1,11 +1,11 @@
-import {acarsTools} from './acars.mjs?v=5';
+import {acarsTools} from './acars.mjs?v=6';
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=sync105';
-import history49 from './catalog.mjs?v=acars5';
-import latest53 from './8.01.53/catalog.mjs?v=acars5';
-import { AppInstaller, appHash, readModule } from './client.mjs?v=sync105';
+import {profiles} from './release.mjs?v=acars6';
+import history49 from './catalog.mjs?v=acars6';
+import latest53 from './8.01.53/catalog.mjs?v=acars6';
+import { AppInstaller, appHash, readModule } from './client.mjs?v=acars6';
 import { WebSerialTransport } from './protocol/transports.mjs?v=serial2';
 
 const $=id=>document.getElementById(id);
@@ -33,6 +33,16 @@ let transport,installer,slots=[],filter='全部',busy=false;
 const catalogs={mainWorkbench:latest53,main:latest53,main53Protocol13:latest53,main53Protocol12:latest53,main53Protocol11:latest53,main53Protocol10:latest53,
   main53Protocol9:latest53,main53Protocol8:latest53,main53Protocol7:latest53,
   main53Legacy:latest53.filter(app=>app.id!=='ble-report'),main49:history49};
+// Protocols 6–13 predate the paged shared runtime. Keep their original
+// ABI 2 standalone decoder and resolve it by the same title during migration.
+const standaloneAcars={
+  ...latest53.find(app=>app.id==='acarsrx'),
+  bytes:7514,sha:'a7bb4b61b520f8c2b94a14079f0dc8cd7fab82628c020980042d3006fc8fe0e7',
+  desc:'独立版，适用于未安装共享运行库的 8.01.53。支持 POS 日时分位置报。16 号时间开头的位置报可在下方粘贴 RAW 译读。'
+};
+function useStandaloneAcars(){
+  catalog=catalog.map(item=>item.id==='acarsrx'?standaloneAcars:item);
+}
 let profile=profiles.main,catalog=latest53;
 const profileKey=kind=>({mainWorkbenchDirect:'mainWorkbench',mainDirect:'main',local:'main'})[kind]??kind;
 const firmwareName=profile=>profile.version+(profile.control?' 工作台版':'');
@@ -41,6 +51,7 @@ function selectCatalog(kind){
   if(!Object.hasOwn(catalogs,kind))throw Error('不支持此固件的插件版本');
   profile=profiles[kind];
   catalog=catalogs[kind];
+  if(profile.abi===2 && !profile.aprsText)useStandaloneAcars();
   filter='全部';
 }
 const versionHelp={
@@ -59,7 +70,7 @@ function selectTarget(kind){
 }
 function moduleUrl(app){
   if(!catalog.includes(app) && !catalog.some(a=>a.id===app.id && a.sha===app.sha))throw Error('目录已切换，请重新选择插件');
-  return profile.prefix+'examples/'+app.id+'.k10app?v='+app.sha;
+  return profile.prefix+(app.sha===standaloneAcars.sha?'compat/':'examples/')+app.id+'.k10app?v='+app.sha;
 }
 const connected=()=>transport?.opened && slots.length===16;
 const ready=()=>connected() && installer.resourcesReady;
@@ -208,11 +219,12 @@ async function connect(){
     if(client.resourcesReady && profile.aprsText){
       transferStep='核对 APRS 中文资源';
       const {asset,bytes}=profile.aprsText;
-      status('正在校验 APRS 中文短信资源…');
+      status('正在校验 APRS 中文和 ACARS 运行库…');
       const data=await downloadResources(asset,bytes);
       client.aprsTextConflict=!await installWithConfirmation(client,'APRS 中文资源',0x305,8,()=>
-        client.installAprsText(data,(n,total)=>status('正在核对 APRS 中文短信资源 · '+n+' / '+total)));
+        client.installAprsText(data,(n,total)=>status('正在核对 APRS 中文和 ACARS 运行库 · '+n+' / '+total)));
     }
+    if(client.aprsTextConflict)useStandaloneAcars();
     transferStep='读取应用槽';
     await refresh();
   }catch(e){
@@ -319,7 +331,9 @@ const screenSets = {
 function screenPreview(app){
   const box=node('div','','bp-preview');
   const tabs=node('div','','bp-tabs');
-  const shots=screenSets[app.id];
+  const shots=app.id==='acarsrx'&&app.sha!==standaloneAcars.sha&&profile.aprsText
+    ? [['acars-time16','16 时间与坐标'],['acars-alt16','16 高度与预达'],...screenSets[app.id]]
+    : screenSets[app.id];
   let frame=preview(shots[0][0],shots[0][1]+' · 128 × 64 仿真',app.sha);
   for(const [key,title] of shots){
     const tab=button(title,()=>{
@@ -371,6 +385,7 @@ function info(app){
       ['2 / 3 / 5','只改频率，不清记录。频率范围为 118.000–136.975 MHz，越界循环。主信道在范围内时沿用其频率。'],
       ['4','1/2 是最新一条，2/2 是另一条。切换记录后保留视图，从第一页看起。只有一条时按 4 不跳页。'],
       ['6 和 ↑ ↓','6 依次查看中文、正文 MSG、原始块 RAW。方向键在当前视图循环翻页。无正文时再按 6 看原始块。'],
+      ...(app.sha!==standaloneAcars.sha&&profile.aprsText?[['16 号位置报','部分时间开头的位置报按时分秒读取，第二页显示英尺高度、预达时间和第 4 项。余油后的问号表示含义待确认。']]:[]),
       ['位置报告','收到 POS 日时分和小数坐标后，第一页显示北京时间、纬度和经度。往下翻看机号和航班。顺丰 O3 部分位置报第三页显示余油和高度。问号表示单位为推定，按 6 核对原文。'],
       ['连续收报','停在最新中文首页会跟随新报文。翻到后续页、查看正文或历史时，保留正在看的记录和最新一条，中间的报文可能被替换。按 4 选第一条再切回中文首页即可恢复跟随。'],
       ['时间与单位','标准起降时刻和四位 Z 时间显示北京时间，+1 是相对 UTC 日期的次日。其他格式请对照原文。'],
@@ -457,6 +472,9 @@ async function transfer(app,local,index,op){
   window.addEventListener('beforeunload',guardTransfer);
   try{
     const mod=await checkedModule(app,local);
+    if(mod.name==='ACARS RX' && mod.abi===2 && app.sha===latest53.find(a=>a.id==='acarsrx')?.sha &&
+       (!profile.aprsText || client.aprsTextConflict))
+      throw Error('请先连接 8.01.53 的新版扩展固件，完成 APRS 中文和 ACARS 运行库安装。');
     if(!ready()||client!==installer)throw Error('设备已断开，请重新连接。');
     transferStage('核对目标槽位');
     const result=await client.install(index,mod,previous,(phase,done,total,retry)=>{

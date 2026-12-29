@@ -15,13 +15,18 @@ key=sys.argv[1] if len(sys.argv)>1 else 'aisrx'
 title,shots=apps[key]
 catalog=(root/'catalog.txt').read_text().splitlines()
 index=next(i for i,line in enumerate(catalog) if line.startswith(key+'|'))
-_,category,name,desc,keys=catalog[index].split('|')
 for prefix,src,abi in [('8.01.53',plugins/f'host/examples/{key}.k10app',2),('',plugins/f'build/{key}-49.k10app',1)]:
     folder=root/'docs'/prefix
+    _,category,name,desc,keys=catalog[index].split('|')
     data=src.read_bytes()
     assert data[:6]==b'K10A'+bytes([abi,0]) and data[16:32].split(b'\0')[0].decode()==title
     if key=='ovital' and abi==1:
         desc=desc.replace('OVK2','OVK1')
+    if key=='acarsrx' and abi==2:
+        from acars_runtime import check_runtime
+        check_runtime(plugins,root/'docs')
+    if key=='acarsrx' and abi==1:
+        desc='单频接收 VHF AM-MSK。位置报首页显示北京时间和经纬度，部分顺丰位置报还能看余油和高度，问号表示单位由报文格式推定。换频保留记录，翻页时新报文不打断阅读。仅接收，不支持 VDL Mode 2。'
     path=folder/'catalog.mjs'
     rows=json.loads(path.read_text().split('export default ')[1].rstrip(';\n'))
     position=next((i for i,row in enumerate(rows) if row['id']==key),index)
@@ -30,7 +35,8 @@ for prefix,src,abi in [('8.01.53',plugins/f'host/examples/{key}.k10app',2),('',p
                            bytes=len(data),sha=hashlib.sha256(data).hexdigest()))
     path.write_text('export default '+json.dumps(rows,ensure_ascii=False,indent=2)+';\n')
     shutil.copyfile(src,folder/f'examples/{key}.k10app')
-    for stem in shots:
+    extra=['acars-time16','acars-alt16'] if key=='acarsrx' and abi==2 else []
+    for stem in shots+extra:
         shot=root.parent/'firmware/build'/('main' if abi==2 else 'main49')/(stem+'.png')
         if key=='ovital' and abi==2:
             shot=root.parent/'firmware/build/after'/(stem+'.png')

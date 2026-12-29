@@ -2209,7 +2209,7 @@ export const profiles = {
       }
     ],
     "aprsText": {
-      "asset": "38a0430afe5b10ba1022e2981f862432813929462b0d99357bd38d1962b03ad3",
+      "asset": "aaaf913050853ba5d1fc34e059a04a9d9042dc08be01237031db509f54dbd483",
       "bytes": 32768
     },
     "olderSystem": 1513848498
@@ -2250,7 +2250,7 @@ export const profiles = {
       1513848498
     ],
     "aprsText": {
-      "asset": "38a0430afe5b10ba1022e2981f862432813929462b0d99357bd38d1962b03ad3",
+      "asset": "aaaf913050853ba5d1fc34e059a04a9d9042dc08be01237031db509f54dbd483",
       "bytes": 32768
     }
   },
