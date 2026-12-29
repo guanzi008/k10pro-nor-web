@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Only data comes from the release server. All JS, USB and flash logic stays local.
-import {release as bundledRelease,profiles as bundledProfiles} from './release.mjs?v=sync107';
-import bundled49 from './catalog.mjs?v=sync107';
-import bundled53 from './8.01.53/catalog.mjs?v=sync107';
-import {identify} from './boot.mjs?v=sync107';
-import {readModule,appHash} from './client.mjs?v=sync107';
-import floor from './distribution-version.mjs?v=sync107';
+import {release as bundledRelease,profiles as bundledProfiles} from './release.mjs?v=sync108';
+import bundled49 from './catalog.mjs?v=sync108';
+import bundled53 from './8.01.53/catalog.mjs?v=sync108';
+import {identify} from './boot.mjs?v=sync108';
+import {readModule,appHash} from './client.mjs?v=sync108';
+import floor from './distribution-version.mjs?v=sync108';
 
 const base='https://k10.mm.md/';
 const hash=value=>typeof value==='string' && /^[a-f0-9]{64}$/.test(value);
@@ -71,10 +71,15 @@ export async function verifyBundle(index,bytes){
   for(const [kind,local] of Object.entries(bundledProfiles)){
     const p=profiles[kind];
     for(const field of ['version','protocol','abi','prefix'])check(p?.[field]===local[field]);
-    check(p.bytes>0 && p.bytes<=4096 && p.bytes%(p.protocol===15?256:257)===0);
+    check(p.bytes>0 && p.bytes<=4096 && p.bytes%(p.control?256:257)===0);
     get(p.asset,p.bytes);
     if(local.previousSectors)check(validList(p.previousSectors));
     check(!!p.control===!!local.control && !!p.aprsText===!!local.aprsText);
+    check(!!p.flight===!!local.flight);
+    if(p.flight){
+      check(p.flight.bytes===8192);
+      get(p.flight.asset,p.flight.bytes);
+    }
     if(p.aprsText){
       check(p.aprsText.bytes===local.aprsText.bytes);
       get(p.aprsText.asset,p.aprsText.bytes);
@@ -88,6 +93,10 @@ export async function verifyBundle(index,bytes){
         if(c!==p.control)check(appHash(file)===c.hash);
       }
     }
+  }
+  for(const sha of ['8dcd6e4e6b76350f8b9dd311057ad18b5158f0c04f35356b3f325fbc28e656f0',
+                   'a7bb4b61b520f8c2b94a14079f0dc8cd7fab82628c020980042d3006fc8fe0e7']){
+    check(readModule(get(sha,7514)).name==='ACARS RX');
   }
   for(const p of [profiles.main,profiles.main49]){
     const apps=catalogs[p.prefix],ids=new Set(),titles=new Set();

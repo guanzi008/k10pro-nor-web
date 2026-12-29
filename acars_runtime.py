@@ -6,6 +6,11 @@ def check_runtime(plugins, docs):
     bank = (plugins / 'build/acars-runtime.bin').read_bytes()
     profiles = json.JSONDecoder().raw_decode((docs / 'release.mjs').read_text().split('export const profiles = ',1)[1])[0]
     for key in ('main','mainWorkbench'):
+        flight = (plugins/'build/acars-flight.bin').read_bytes()
+        asset = profiles[key]['flight']['asset']
+        if (len(flight)!=8192 or hashlib.sha256(flight).hexdigest()!=asset or
+                (docs/'resources'/(asset+'.bin')).read_bytes()!=flight):
+            raise ValueError('ACARS flight parser and dictionary mismatch')
         sha = profiles[key]['aprsText']['asset']
         pack = (docs / 'resources' / (sha+'.bin')).read_bytes()
         if (hashlib.sha256(pack).hexdigest()!=sha or len(pack)!=32768 or

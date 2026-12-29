@@ -86,9 +86,16 @@ assert digest(protocol12_system) == protocol12_asset
 protocol13_asset = '6b21587a345e9eacc6f4d5439cc0a5fda28e73e99d3011d498881fb082d2cc27'
 protocol13_system = (resources/(protocol13_asset+'.bin')).read_bytes()
 assert digest(protocol13_system) == protocol13_asset
+def old_system(sha):
+    data = (resources/(sha+'.bin')).read_bytes()
+    assert digest(data) == sha
+    return data
+
 packs = {
-    'mainWorkbench': (15, verified_file(workbench, 'system.bin')),
-    'main': (14, system),
+    'mainWorkbench': (17, verified_file(workbench, 'system.bin')),
+    'main': (16, system),
+    'main53Protocol15': (15, old_system('a2de4a2ce2b129236422cc8a14d466767ab8c304220a921e99463509bf043704')),
+    'main53Protocol14': (14, old_system('749a17177b11217d0b4afdb89665cd5c388872c198805e89886d5b2ba48e1edb')),
     'main53Protocol13': (13, protocol13_system),
     'main53Protocol12': (12, protocol12_system),
     'main53Protocol11': (11, protocol11_system),
@@ -169,6 +176,14 @@ profiles['mainWorkbench']['previousControls'] = [
 ]
 profiles['mainWorkbench']['aprsText'] = dict(asset=digest(workbench_text), bytes=len(workbench_text))
 profiles['mainWorkbench']['olderSystem'] = sector_fingerprint(older_workbench_system)
+flight = verified_file(OUT, 'acars-flight.bin')
+assert len(flight)==8192 and flight==verified_file(workbench, 'acars-flight.bin')
+(resources/(digest(flight)+'.bin')).write_bytes(flight)
+for new,old in [('main','main53Protocol14'),('mainWorkbench','main53Protocol15')]:
+    for field in ('control','previousControls','olderSystem','aprsText'):
+        if field in profiles[new]:
+            profiles[old][field]=profiles[new][field]
+    profiles[new]['flight']=dict(asset=digest(flight),bytes=len(flight))
 profiles['main49'] = dict(version='8.01.49', protocol=4, abi=1,
                           asset=digest(icons), bytes=len(icons), prefix='./')
 with (root/'docs'/'release.mjs').open('w') as f:

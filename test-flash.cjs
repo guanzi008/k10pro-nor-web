@@ -40,6 +40,8 @@ function reply(cmd,payload){
  p.on('pageerror',e=>errors.push(e.message));
  let mode,seq,blocks,raw,connects,version,appProtocol=0;
  let partialApp=Buffer.alloc(0),oldSector,installedBlocks=0,resourcesWritten=0,eraseCount=0,resourceRequests=0;
+ const flightAsset=readFileSync(resolve(__dirname,'docs/resources',profiles.main.flight.asset+'.bin'));
+ let flightNor=Buffer.alloc(8192,255),flightWrites=0;
  let textNor=Buffer.alloc(32768,255),textReads=0,textWrites=0;
  let controlNor=Buffer.alloc(8192,255),controlWrites=0,reportedSystem;
  let systemNor,systemWrites,erasedFingerprints,erasedControl;
@@ -60,7 +62,7 @@ function reply(cmd,payload){
    const previous=Object.keys(assets).find(version=>completeSector(version)===sector);
    if(previous)assets[previous].copy(systemNor);
    else if(sector)systemNor.fill(0);
-   if(appProtocol===15 && blocks)assets[15].copy(systemNor,0,0,blocks*256);
+   if([15,17].includes(appProtocol) && blocks)assets[appProtocol].copy(systemNor,0,0,blocks*256);
    systemWrites=0;
    erasedFingerprints=[];
    erasedControl=[];
@@ -94,14 +96,14 @@ function reply(cmd,payload){
      body.copy(result,0,4,8);
      let attachment=Buffer.alloc(0);
      if(result[0]===254)result[4]=1; // prior OVK2 lacks slot inspection
-     if(result[0]===255 && appProtocol===15){
+     if(result[0]===255 && [15,17].includes(appProtocol)){
        attachment=Buffer.alloc(8);
-       attachment.writeUInt32LE(reportedSystem??appHash(assets[15]));
+       attachment.writeUInt32LE(reportedSystem??appHash(assets[appProtocol]));
        attachment.writeUInt32LE(appHash(targetControl),4);
      }
      const eraseOp=appProtocol>=9?48:40;
      if(result[0]===eraseOp){
-       assert([7,8,9,10,11,12,13,14,15].includes(appProtocol));
+       assert([7,8,9,10,11,12,13,14,15,16,17].includes(appProtocol));
        const address=body.readUInt32LE(8);
        const expected=body.readUInt32LE(12);
        if(!expected){
@@ -112,29 +114,31 @@ function reply(cmd,payload){
          else if(address>=0x4e500305 && address<0x4e50030d){
            const offset=(address-0x4e500305)*4096;
            textNor.fill(255,offset,offset+4096);
+         }else if(address===0x4e500331){
+           flightNor.fill(255,4096);
          }else{
            assert([0x4e50030d,0x4e50030e].includes(address));
            const offset=(address-0x4e50030d)*4096;
            controlNor.fill(255,offset,offset+4096);
          }
        }else if(address!==0x4e500304){
-         assert.equal(appProtocol,15);
+         assert([15,17].includes(appProtocol));
          const offset=(address-0x4e50030d)*4096;
          const sector=controlNor.subarray(offset,offset+4096);
          if(expected!==appHash(sector))result[4]=4;
          else {sector.fill(255);erasedControl.push(address);}
-       }else if(expected!==(appProtocol===15?appHash(systemNor):oldSector))result[4]=4;
+       }else if(expected!==([15,17].includes(appProtocol)?appHash(systemNor):oldSector))result[4]=4;
        else {oldSector=0;systemNor.fill(255);eraseCount++;erasedFingerprints.push(expected);}
      }
      if(result[0]>=32 && result[0]<eraseOp){
        const index=result[0]-32;
        const resource=assets[appProtocol];
        resourceRequests++;
-       const size=appProtocol===15?256:257;
+       const size=[15,17].includes(appProtocol)?256:257;
        const incoming=body.subarray(12,-2);
        assert(index<resource.length/size);
        assert.deepEqual(incoming,resource.subarray(index*size,(index+1)*size));
-       if(appProtocol===15){
+       if([15,17].includes(appProtocol)){
          const page=systemNor.subarray(index*size,(index+1)*size);
          if(page.some((byte,i)=>(byte&incoming[i])!==incoming[i]))result[4]=3;
          else if(!page.equals(incoming)){incoming.copy(page);systemWrites++;}
@@ -145,24 +149,27 @@ function reply(cmd,payload){
        }
      }
      if(result[0]===49 || result[0]===50){
-       assert([14,15].includes(appProtocol));
-       const offset=result[1]*4096+body.readUInt32LE(8);
+       assert([14,15,16,17].includes(appProtocol));
+       const flight=result[1]>=14;
+       if(flight)assert(appProtocol>=16);
+       const offset=(result[1]-(flight?14:0))*4096+body.readUInt32LE(8);
+       const nor=flight?flightNor:textNor;
        assert.equal(offset%256,0);
-       assert(offset+256<=textNor.length);
-       const page=textNor.subarray(offset,offset+256);
+       assert(offset+256<=nor.length);
+       const page=nor.subarray(offset,offset+256);
        if(result[0]===49){
          attachment=Buffer.alloc(4);
          attachment.writeUInt32LE(appHash(page));
          textReads++;
        }else{
          const next=body.subarray(12,-2);
-         assert.deepEqual(next,textAsset.subarray(offset,offset+256));
+         assert.deepEqual(next,(flight?flightAsset:textAsset).subarray(offset,offset+256));
          if(page.some((byte,i)=>(byte&next[i])!==next[i]))result[4]=3;
-         else {next.copy(page);textWrites++;}
+         else {next.copy(page);if(flight)flightWrites++;else textWrites++;}
        }
      }
      if(result[0]===51 || result[0]===52){
-       assert.equal(appProtocol,15);
+       assert([15,17].includes(appProtocol));
        const offset=result[1]*4096+body.readUInt32LE(8);
        assert.equal(offset%256,0);
        assert(offset+256<=controlNor.length);
@@ -328,7 +335,7 @@ function reply(cmd,payload){
    const switching=mode==='ok' && extended;
    if(switching){
      appProtocol=old?15:target.startsWith('mainWorkbench')?14:target==='mainDirect'?6:4;
-     resourceState(0,assets[appProtocol].length/(appProtocol===15?256:257));
+     resourceState(0,assets[appProtocol].length/([15,17].includes(appProtocol)?256:257));
      await p.evaluate(()=>window.normalMode=true);
      await p.click('#connect');
      await p.waitForSelector('#led.on',{timeout:60000});
@@ -582,6 +589,37 @@ function reply(cmd,payload){
    await p.click('#connect');
    console.log('APRS Chinese resource installed, skipped on reconnect, conflict preserved');
  }
+ // Unknown data in the last page must block even the very first write.
+ flightNor[8191]=0;
+ appProtocol=16;
+ resourceState(completeSector(14));
+ await p.click('#connect');
+ await decideResource(0x331);
+ await p.waitForSelector('#led.on');
+ assert.equal(flightWrites,0);
+ assert.equal(flightNor[8191],0);
+ await p.fill('#search','acars');
+ await p.locator('#cards .card').getByText('预览与用法').click();
+ assert.match(await p.innerText('#details'),/兼容版/);
+ const [v6]=await Promise.all([p.waitForEvent('download'),p.click('#buttons .primary')]);
+ assert.deepEqual(readFileSync(await v6.path()),readFileSync(resolve(__dirname,'docs/8.01.53/compat/acarsrx-v6.k10app')));
+ await p.fill('#search','');
+ await p.click('#connect');
+ await p.click('#connect');
+ await decideResource(0x331,true);
+ await p.waitForSelector('#led.on');
+ assert.deepEqual(flightNor,flightAsset);
+ assert(flightWrites>0);
+ await p.click('#connect');
+ flightWrites=0;
+ appProtocol=17;
+ resourceState(completeSector(15));
+ await p.click('#connect');
+ await p.waitForSelector('#led.on');
+ assert.deepEqual(systemNor,assets[17]);
+ assert.equal(flightWrites,0);
+ await p.click('#connect');
+ console.log('Flight runtime 14 to 16, 15 to 17, conflict, compat download, reconnect OK');
  // Replay the released package that exposed the 192-byte request.
  const packagePath='docs/8.01.53/examples/ble-report.k10app';
  const fixture=require('node:child_process').execFileSync('git',['show','1627262:'+packagePath],{cwd:__dirname});
@@ -608,7 +646,7 @@ function reply(cmd,payload){
    [11,current,false],[12,current,false],
    ...(assets[13] ? [[13,current,false]] : []),
    ...(assets[14] ? [[14,current,false]] : []),
-   [15,current,false],
+   [15,current,false],[16,current,false],[17,current,false],
  ]){
    if(plugin===current && protocol===7){
      await p.unroute(catalogRoute);
@@ -616,7 +654,7 @@ function reply(cmd,payload){
      await p.reload();
    }
    appProtocol=protocol;
-   resourceState(0,assets[protocol].length/(protocol===15?256:257));
+   resourceState(0,assets[protocol].length/([15,17].includes(protocol)?256:257));
    const header=Buffer.from(previous.header);
    const oldChecksum=shortTail?(previous.checksum^1)>>>0:previous.checksum;
    header.writeUInt32LE(oldChecksum,12);
