@@ -32,4 +32,22 @@ assert(!JSON.stringify(interpret('GS432')).includes('天津航空'));
 for(const bad of ['Q1 ZBAD','ETA 9999Z','Q2 ZGGG2361','20 POSN99999E181010,,123456,350']){
   assert(!JSON.stringify(interpret(bad)).includes('UTC '));
 }
+const slash='POS290724/N 30.532/E115.117/98800/A5064';
+for(const input of [slash,'17 '+slash,'H1 #DFB'+slash,'2.B12345 176 M11ACA1234'+slash,
+          ('2.B12345 176 M11ACA1234'+slash).match(/.{1,20}/g).join('\n')]){
+  check(input,'位置报告','北京 15:24','UTC 07:24','北纬30.532°','东经115.117°','98800/A5064');
+  assert(!interpret(input).some(([name,v])=>name==='位置'&&v==='290724'));
+}
+check('17 POS312359/S 08.125/W 003.044','次日 07:59','南纬08.125°','西经003.044°');
+check('17 POS041216/N  3.234/E102.727/46240/A26846/M 734','20:16','东经102.727°','46240/A26846/M 734');
+check('17 POS 010000,N 0.000,E 000.000','北京 08:00','北纬0.000°');
+check('17 POS292495/N 30.532/E115.117','无效','北纬30.532°');
+check('17 POS290724/N 91.532/E185.117','超出范围');
+check('2.B00001G_ 5 S82AMU0001','通用应答','MU0001');
+assert.deepEqual(interpret('POS290724'),[]);
+check('2.B12345 176 M11AO30\n157POS290724/N 30.53\n2/E115.117/98800/A50\n64','O30157','顺丰航空','北京 15:24','北纬30.532°','东经115.117°');
+check('17 POS290724/N 30.532/E115.','北纬30.532°','北京 15:24','未识别原值','E115.');
+check('17 POS290724/S 08.127/W003.102/FOB 3100KG','南纬08.127°','西经003.102°','3100 千克');
+assert(!JSON.stringify(interpret('17 ETA 0830Z')).includes('位置报告'));
+assert(!JSON.stringify(interpret('17 POS290724/N 30.532/E115.')).includes('东经'));
 console.log(airportCount,'airports,',Object.keys(labels).length,'labels, ACARS operational, position, weather and fallback checks passed');
