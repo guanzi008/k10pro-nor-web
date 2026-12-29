@@ -3,8 +3,8 @@ import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
 import {profiles} from './release.mjs?v=sync105';
-import history49 from './catalog.mjs?v=acars2';
-import latest53 from './8.01.53/catalog.mjs?v=acars2';
+import history49 from './catalog.mjs?v=acars3';
+import latest53 from './8.01.53/catalog.mjs?v=acars3';
 import { AppInstaller, appHash, readModule } from './client.mjs?v=sync105';
 import { WebSerialTransport } from './protocol/transports.mjs?v=serial2';
 
@@ -306,7 +306,7 @@ const screenSets = {
   gnsstest:[['gnsstest','开始'],['gnss-signal','星座总览'],['gnss-sky','弱信号'],['gnss-pass','开阔测试'],['gnss-bars','卫星信号'],['gnss-chip','模块信息'],['gnss-terminal','报文终端'],['gnss-mode','切换星座'],['gnss-cold','冷启动']],
   railrx:[['railrx','等待报文'],['railrx-lbj','LBJ 车次'],['railrx-tdcs','TDCS 车次'],['railrx-consist','机车与编组'],['railrx-station','站点与区段'],['railrx-signal','司机与信号']],
   'lbj-rx':[['lbj-rx','待机'],['lbj-live','监听中'],['lbj-report','基础报文'],['lbj-paired','完整车次'],['lbj-detail','机车线路'],['lbj-position','列车位置'],['lbj-time','广播时间'],['lbj-range','距离方位'],['lbj-codes','原始编号'],['lbj-alone','未配对'],['lbj-weak','双位纠错'],['lbj-raw','数字原文'],['lbj-old','旧报'],['lbj-pause','已暂停']],
-  acarsrx:[['acarsrx','开始'],['acars-wait','等待'],['acars-msg','航班机号'],['acars-fields','预达高度'],['acars-units','油量地速'],['acars-route','起降机场'],['acars-times','北京时间'],['acars-body','正文'],['acars-raw','原文'],['acars-up','上行报文'],['acars-page','翻页'],['acars-pause','暂停']],
+  acarsrx:[['acarsrx','开始'],['acars-wait','等待'],['acars-msg','航班机号'],['acars-fields','预达高度'],['acars-units','油量地速'],['acars-route','起降机场'],['acars-times','北京时间'],['acars-body','正文'],['acars-raw','原文'],['acars-up','上行报文'],['acars-page','翻页'],['acars-pause','暂停'],['acars-retune','换频保留'],['acars-clear','清空确认'],['acars-empty','无正文']],
   aisrx:[['aisrx','选择信道'],['ais-report','船舶位置示例']],
   gpsinfo:[['gpsinfo','时间与坐标'],['gps-stats','卫星与速度'],['gps-search','搜星中'],['gps-off','未开启']],
   ovital:[['ovital','等待连接'],['ov-kiss','APRS 台站'],['ov-gps','本机定位'],['ov-test','只收测试'],['ov-disabled','接收未开']],
@@ -362,7 +362,24 @@ function info(app){
   modal(app.name+' · '+profile.version,[app.desc,app.keys,app.title+' · '+app.bytes+' B','SHA-256 '+app.sha],'下载插件',()=>download(app));
   $('details').prepend(screenSets[app.id]?screenPreview(app):preview(app.id,'128 × 64 · 手台屏幕仿真'));
   if(app.id==='ovital')$('details').append(helperRow());
-  if(app.id==='acarsrx')$('details').children[1].after(acarsTools());
+  if(app.id==='acarsrx'){
+    const guide=node('details','','acars-keys');
+    guide.append(node('summary','按键、屏幕和连续收报说明'));
+    for(const [key,help] of [
+      ['MENU','暂停显示 STOP，保留当前页。暂停时可换频，继续后才调谐。采样或调谐失败时按 MENU 重试。'],
+      ['1','SPK 表示已开启报文监听。同步成功才出声，暂停时静音。静音仍能解码。'],
+      ['2 / 3 / 5','只改频率，不清记录。频率范围为 118.000–136.975 MHz，越界循环。主信道在范围内时沿用其频率。'],
+      ['4','1/2 是最新一条，2/2 是另一条。切换记录后保留视图，从第一页看起。只有一条时按 4 不跳页。'],
+      ['6 和 ↑ ↓','6 依次查看中文、正文 MSG、原始块 RAW。方向键在当前视图循环翻页。无正文时再按 6 看原始块。'],
+      ['连续收报','停在最新中文首页会跟随新报文。翻到后续页、查看正文或历史时，保留正在看的记录和最新一条，中间的报文可能被替换。按 4 选第一条再切回中文首页即可恢复跟随。'],
+      ['时间与单位','标准起降时刻和四位 Z 时间显示北京时间，+1 是相对 UTC 日期的次日。其他格式请对照原文。'],
+      ['0 / EXIT','按 0 后松开，再按 0 才清空记录和统计。MENU 取消确认，不会改变暂停状态。EXIT 回原信道。']
+    ]){
+      const row=node('p');row.append(node('strong',key+'　'),help);guide.append(row);
+    }
+    const keys=$('details').children[2];
+    keys.after(guide,acarsTools());
+  }
   if(app.id==='lbj-rx')$('details').append(lbjTools());
   if(app.id==='pocsagtx')$('details').append(exportForm());
 }

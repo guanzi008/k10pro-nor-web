@@ -4,7 +4,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parent
 plugins=root.parent/'plugins'
 apps={
-    'acarsrx': ('ACARS RX',['acarsrx','acars-wait','acars-msg','acars-fields','acars-units','acars-route','acars-times','acars-body','acars-raw','acars-up','acars-page','acars-pause']),
+    'acarsrx': ('ACARS RX',['acarsrx','acars-wait','acars-msg','acars-fields','acars-units','acars-route','acars-times','acars-body','acars-raw','acars-up','acars-page','acars-pause','acars-retune','acars-clear','acars-empty']),
     'gnsstest': ('GNSS Test',['gnsstest','gnss-signal','gnss-sky','gnss-pass','gnss-bars','gnss-chip','gnss-terminal','gnss-mode','gnss-cold']),
     'ovital': ('Ovital',['ov-kiss','ov-gps','ov-test','ov-disabled']),
     'aisrx': ('AIS RX',['aisrx','ais-report']),
