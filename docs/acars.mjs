@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Local reference and text decoder. Never contacts the receiver or a server.
-import airportRows from './airports.mjs?v=1';
+import airportRows from './airports.mjs?v=2';
 
 const airports=new Map();
 for(const row of airportRows.split('\n')){
@@ -12,7 +12,9 @@ const airlines={O3:'顺丰航空',CA:'中国国际航空',CZ:'中国南方航空
   MF:'厦门航空',ZH:'深圳航空',SC:'山东航空',FM:'上海航空',KN:'中国联合航空','9C':'春秋航空',
   HO:'吉祥航空',GS:'天津航空',EU:'成都航空',JD:'首都航空',G5:'华夏航空',NS:'河北航空',
   BK:'奥凯航空',KY:'昆明航空','8L':'祥鹏航空',PN:'西部航空',GJ:'长龙航空',QW:'青岛航空',
-  Y8:'金鹏航空',GX:'北部湾航空',DR:'瑞丽航空',AQ:'九元航空',TV:'西藏航空',OQ:'重庆航空',EU:'成都航空',
+  Y8:'金鹏航空',GX:'北部湾航空',DR:'瑞丽航空',AQ:'九元航空',TV:'西藏航空',OQ:'重庆航空',
+  VJ:'越捷航空',VN:'越南航空',TG:'泰国国际航空',SQ:'新加坡航空',MH:'马来西亚航空',AK:'亚洲航空',
+  EK:'阿联酋航空',QR:'卡塔尔航空',KE:'大韩航空',OZ:'韩亚航空',NH:'全日空',JL:'日本航空',
   CX:'国泰航空',HX:'香港航空',NX:'澳门航空',BR:'长荣航空',CI:'中华航空'};
 export const labels={
   Q0:'链路测试',Q1:'起降时刻汇总',Q2:'预计到达',Q3:'校时',Q7:'延误',QA:'滑出',QB:'起飞',QC:'落地',QD:'滑入',
@@ -387,6 +389,81 @@ function decodePosition(text,add,context){
   return true;
 }
 
+// A label identifies a service. It does not determine the airline's layout.
+// Parse structured slash reports before the general free-text field scanner.
+function flightReport(body,label,flight,registration,add){
+  const header=/^(?:([A-Z0-9]{4})\s+)?(POSRPT|INRANG|DEPDLY|OUTRP|OFFRP|ONRP|INRP|SUMMRY|FUELRP)\b\s*\/?\s*([A-Z0-9]{1,8})\s*\/(?:ORGDATE(\d{4})\/)?(?:(\d{2})\s+)?([A-Z]{4})\s*\/\s*([A-Z]{4})(?=\s|\/|$)/.exec(body);
+  if(!header)return false;
+  const [,code,type,num,org,day,dep,dest]=header;
+  const types={POSRPT:'位置报告',INRANG:'进近报告',DEPDLY:'离场延误',OUTRP:'滑出报告',
+    OFFRP:'起飞报告',ONRP:'落地报告',INRP:'滑入报告',SUMMRY:'航班汇总',FUELRP:'燃油报告'};
+  const tail=body.slice(header[0].length).trim().split('/').map(v=>v.trim());
+  const reg=tail.shift().replace(/^\.+/,'');
+  const id=flight||num;
+  add('航班号',id);
+  if(airlines[id.slice(0,2)]&&/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(id))add('航空公司',airlines[id.slice(0,2)]);
+  if(!flight&&/^\d+$/.test(num))add('航班说明','正文只有数字，需粘贴 RAW 报头确认航司前缀');
+  if(flight&&flight!==num&&flight.slice(2).replace(/^0+/,'')!==num.replace(/^0+/,''))
+    add('航班号不一致','报头 '+flight+'，正文 '+num);
+  add('始发机场',airports.get(dep)||dep);
+  add('目的机场',airports.get(dest)||dest);
+  add(label?'标签 '+label:'报文类型',types[type]+'（'+type+'）');
+  if(day)add('报头日号',+day>0&&+day<=31?day+' 日':day+'（无效）');
+  if(code)add('报头代码',code);
+  if(org)add('ORGDATE 原值',org);
+  if(reg){
+    const r=/^([A-Z0-9-]{3,8})(?:\s+(.*))?$/.exec(reg);
+    if(r){
+      add(registration&&registration!==r[1]?'正文机号':'飞机注册号',r[1]);
+      if(r[2])add('报头附项',r[2]);
+    }else add('报头附项',reg);
+  }
+  for(const part of tail){
+    if(!part)continue;
+    let m=/^POS\s*([NS])\s*(\d+(?:\.\d+)?)[ ,]*([EW])\s*(\d+(?:\.\d+)?)$/.exec(part);
+    if(m){
+      const [,ns,a,ew,b]=m;
+      let mode;
+      if(/^\d{6}$/.test(a)&&/^\d{7}$/.test(b))mode='dms';
+      else if(/^\d{5}$/.test(a)&&/^\d{6}$/.test(b))mode='thousandths';
+      else if(a.indexOf('.')===4&&b.indexOf('.')===5)mode='minutes';
+      else if(/^\d{1,2}\.\d+$/.test(a)&&/^\d{1,3}\.\d+$/.test(b))mode='decimal';
+      const lat=mode&&coordinate(ns,a,mode),lon=mode&&coordinate(ew,b,mode);
+      if(lat&&lon){
+        const display=(n,v)=>mode==='dms'?v.slice(0,2)+n.slice(0,-4)+'°'+n.slice(-4,-2)+'′'+n.slice(-2)+'″（'+v.slice(2)+'）':v;
+        add('纬度',display(a,lat));add('经度',display(b,lon));
+      }else add('坐标原值',part);
+      continue;
+    }
+    m=/^([A-Z]{2,6})[ :=]*(.*)$/.exec(part);
+    if(!m){add('附加原值',part);continue}
+    const [,key,original]=m;
+    const val=original.replace(/\s/g,'');
+    if(!val||/^[*-]+$/.test(val)){add(fields[key]||times[key]||key,'原报未提供');continue}
+    if(times[key]&&key!=='EET'){
+      const clock=val.replace(/Z$/,'').replaceAll(':','');
+      add(times[key],localTime(clock)||original+'（时刻原值）');
+    }else if((key==='ALT'||key==='FL')&&/^[+-]?\d{4,5}$/.test(val)){
+      add('报告高度',amount('ALT',Number(val)+'FT'));
+    }else if(key==='FL'&&/^\d{2,3}$/.test(val)){
+      add(fields.FL,amount('FL',val));
+    }else if(key==='MCH'||key==='MACH'){
+      const mach=/^0?[1-9]\d\d$/.test(val)?Number(val)/1000:/^0?\.\d{2,3}$/.test(val)?Number(val):0;
+      add(mach?'马赫数':'马赫原值',mach?'M '+mach.toFixed(3)+'（当地声速的 '+metric(mach,100)+'%）':val);
+    }else if(key==='WYP'||key==='NWYP'||key==='NEXT'){
+      add(key==='WYP'?'当前航路点':'下一航路点',original);
+    }else if(['TAS','GS','SPD','CAS','IAS','WS'].includes(key)&&/^\d{1,3}$/.test(val)){
+      const k=key==='SPD'?'GS':key;add(fields[k],amount(k,val+'KT'));
+    }else if(['TAT','SAT','OAT'].includes(key)&&/^[+-]?\d{1,2}$/.test(val)){
+      add(fields[key],amount(key,val+'C'));
+    }else if(['WND','WIND'].includes(key)&&(m=/^(\d{3})[,-]?(\d{2,3})$/.exec(val))){
+      add(fields.WD,amount('WD',m[1]));add(fields.WS,amount('WS',m[2]+'KT'));
+    }else if(fields[key]&&/^[+-]?\d/.test(val))add(fields[key],amount(key,val));
+    else add('附加原值',part);
+  }
+  return true;
+}
+
 export function interpret(source){
   const text=unwrap(source.slice(0,2048).trim()).toUpperCase();
   const rows=[],seen=new Set();
@@ -403,7 +480,8 @@ export function interpret(source){
   if(text==='M')add('气温前缀','负温度，例如 M04 表示零下 4 °C');
   let body=text,label='',flight='';
   const raw=/^([A-Z0-9])([A-Z0-9.-]{7})([A-Z0-9 \x15])([A-Z0-9]{2}|_[\x7F D])([A-Z0-9])(?:\x02| )([\s\S]*)$/.exec(text);
-  if(raw&&(/^[.B]/.test(raw[2])||raw[3]==='\x15')){
+  const framed=raw&&(/^[.B]/.test(raw[2])||raw[3]==='\x15'||raw[2].includes('-')||/^\d$/.test(raw[1])&&/^[A-Z]\d{2}[A-Z]/.test(raw[6]));
+  if(framed){
     const down=/\d/.test(raw[5]);
     add('传输方向',down?services.DN:services.UP);
     add('飞机注册号',raw[2].replace(/^\.+/,''));
@@ -419,7 +497,7 @@ export function interpret(source){
     }
   }else{
     const tag=/^(?:LABEL[ :=]+)?([A-Z0-9]{2})(?:[ :\t]+|$)/.exec(text);
-    if(tag&&(labels[tag[1]]||['20','12','1G','83','15','16','17'].includes(tag[1]))){
+    if(tag&&(labels[tag[1]]||['20','12','1G','83','15','16','17','28'].includes(tag[1]))){
       label=tag[1];body=text.slice(tag[0].length);
     }
   }
@@ -427,8 +505,11 @@ export function interpret(source){
   if(more)add('分块',services.ETB);
   body=body.replace(/[\x03\x17]$/,'').trim();
   if(airlines[flight.slice(0,2)])add('航班代码',flight+' · '+airlines[flight.slice(0,2)]);
-  if(!more&&(!raw||flight)&&(!label||label==='16')&&position16(body,add,label))return rows;
-  if(label==='17'&&!more&&(!raw||flight)&&csvPosition(body,add))return rows;
+  if(!more&&(!framed||flight)){
+    if(flightReport(body,label,flight,framed?raw[2].replace(/^\.+/,''):'',add))return rows;
+    if((!label||label==='16')&&position16(body,add,label))return rows;
+    if(label==='17'&&csvPosition(body,add))return rows;
+  }
   if(label==='_d'||text==='_D')add('标签 _d','通用应答');
   else if(label==='17'&&/^POS(?:\s|\d|[NS]\d)/.test(body))add('标签 17','位置报告');
   else if(label==='17'&&/^ETA\b/.test(body))add('标签 17','预计到达');
@@ -500,6 +581,7 @@ export function acarsTools(){
     if(!rows.length&&input.value.trim())results.append(make('dd','未识别，请核对标签和正文。'));
   }
   for(const [label,text] of [['位置报 16','2.B12345 161 M70AEU2773101438,22605,1110,   7.4,N 30.402 E115.368'],['位置报 17','2.B12345 176 M11AO30157POS290724/N 30.532/E115.117/98800/A5064'],
+    ['航班位置报','2VN-A663 801 M01AVJ50183N01 POSRPT 5018/29 VVTS/ZBAD VN-A663  /POS N304804E1135743/ALT +33081/MCH 768/FOB 07310/ETA 1651'],
     ['位置报含风温','17 172436,32800,2105, 12500,N 30.532,E 115.117,29DEC26,27450, 32,- 45'],
     ['起降','Q1 ZBAA15001525170517150000ZSPD'],['位置','20 POSN31235E121805,,083010,350,ABCD,084010'],
     ['气象','METAR ZSPD 291600Z 03005G09MPS 5000 -RA SCT020 08/04 Q1018 NOSIG'],

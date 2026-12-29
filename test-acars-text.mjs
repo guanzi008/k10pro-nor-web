@@ -5,7 +5,7 @@ function check(input,...values){
   const rows=interpret(input).flat().join(' ');
   for(const value of values)assert(rows.includes(value),input+' -> '+rows+' lacks '+value);
 }
-assert.equal(airportCount,270);
+assert.equal(airportCount,285);
 for(const row of db.split('\n')){
   const [icao,iata,name]=row.split(' ');
   check(icao,iata,name);
@@ -111,4 +111,25 @@ check('17 POS290724/N 30.532/E115.','北纬30.532°','北京 15:24','未识别�
 check('17 POS290724/S 08.127/W003.102/FOB 3100KG','南纬08.127°','西经003.102°','3100 千克');
 assert(!JSON.stringify(interpret('17 ETA 0830Z')).includes('位置报告'));
 assert(!JSON.stringify(interpret('17 POS290724/N 30.532/E115.')).includes('东经'));
+
+const f80='3N01 POSRPT 5018/29 VVTS/ZBAD VN-A663  /POS N304804E1135743/ALT +33081/MCH 768/FOB 07310/ETA 1651';
+const raw80='2VN-A663 801 M01AVJ5018'+f80;
+for(const msg of [raw80,raw80.match(/.{1,20}/g).join('\n'),raw80.replace(' 801 ','\x15801\x02')+'\x03']){
+  check(msg,'VJ5018','越捷航空','位置报告','VN-A663','胡志明市新山一','北京大兴','29 日','3N01',
+    '北纬30°48′04″','30.80111°','东经113°57′43″','113.96194°','33081 英尺 ≈ 10083.1 米',
+    'M 0.768','07310（原报未注明单位）','次日 00:51','UTC 16:51');
+}
+check(f80.match(/.{1,20}/g).join('\n'),'航班号 5018','需粘贴 RAW','07310');
+assert(!JSON.stringify(interpret(f80)).includes('越捷航空'));
+check(raw80.replace('VJ5018','VJ5001'),'航班号不一致','正文 5018');
+for(const [kind,name] of Object.entries({INRANG:'进近',DEPDLY:'延误',OUTRP:'滑出',OFFRP:'起飞',ONRP:'落地',INRP:'滑入',SUMMRY:'汇总',FUELRP:'燃油'})){
+  check(raw80.replace('POSRPT',kind),name,'北京大兴');
+}
+check(raw80.replace('N304804E1135743','S3048.0 W11357.0'),'南纬30.80000°','西经113.95000°');
+check(raw80.replace('N304804E1135743','N30.801,E113.962'),'北纬30.801°','东经113.962°');
+check(raw80.replace('N304804E1135743','N30801E113962'),'北纬30.801°','东经113.962°');
+check(raw80.replace('1651','2460').replace('304804','306004'),'坐标原值','时刻原值');
+check(raw80+'/TAS 440/GS 451/WND 230045/SAT -48/XABC XYZ','440 节','451 节','230°','45 节','-48 摄氏度','XABC XYZ');
+check(raw80.replace('07310','7310KG'),'7310 千克');
+assert(!JSON.stringify(interpret(raw80+'\x17')).includes('马赫数'));
 console.log(airportCount,'airports,',Object.keys(labels).length,'labels, ACARS operational, position, weather and fallback checks passed');
