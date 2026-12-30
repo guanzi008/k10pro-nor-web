@@ -7,6 +7,9 @@ def check_runtime(plugins, docs):
     profiles = json.JSONDecoder().raw_decode((docs / 'release.mjs').read_text().split('export const profiles = ',1)[1])[0]
     for key in ('main','mainWorkbench'):
         asset=profiles[key]['detail']['asset']
+        routes=(plugins/'build/acars-routes.bin').read_bytes()
+        if len(routes)!=32768 or hashlib.sha256(routes).hexdigest()!=profiles[key]['routes']['asset']:
+            raise ValueError('ACARS routes mismatch')
         detail=(plugins/'build/acars-detail.bin').read_bytes()
         if len(detail)!=16384 or hashlib.sha256(detail).hexdigest()!=asset or (docs/'resources'/(asset+'.bin')).read_bytes()!=detail:
             raise ValueError('ACARS extension mismatch')

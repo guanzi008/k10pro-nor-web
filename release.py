@@ -92,8 +92,10 @@ def old_system(sha):
     return data
 
 packs = {
-    'mainWorkbench': (19, verified_file(workbench, 'system.bin')),
-    'main': (18, system),
+    'mainWorkbench': (21, verified_file(workbench, 'system.bin')),
+    'main': (20, system),
+    'main53Protocol19': (19, old_system('afafd84cb48530e57482c61654781cd28e6c448b30f573fe1af4492a3a02f9c3')),
+    'main53Protocol18': (18, old_system('39c380262c9e6a378543032314dc690b391202d072c9516101f5e1d6fd0b65a0')),
     'main53Protocol17': (17, old_system('a0ed329dee4b18deabedd94b0ba3f1fa31e0433650cad0de2be65b5fbb933223')),
     'main53Protocol16': (16, old_system('3fb7328973b9bc574a1f6253e603c106a1d967cbe02f6100ddc9f73e330831a1')),
     'main53Protocol15': (15, old_system('a2de4a2ce2b129236422cc8a14d466767ab8c304220a921e99463509bf043704')),
@@ -194,6 +196,13 @@ for new,old in [('main','main53Protocol16'),('mainWorkbench','main53Protocol17')
         if field in profiles[new]:
             profiles[old][field]=profiles[new][field]
     profiles[new]['detail']=dict(asset=digest(detail),bytes=len(detail))
+routes=verified_file(OUT,'acars-routes.bin')
+assert len(routes)==32768 and routes==verified_file(workbench,'acars-routes.bin')
+(resources/(digest(routes)+'.bin')).write_bytes(routes)
+for new,old in [('main','main53Protocol18'),('mainWorkbench','main53Protocol19')]:
+    for field in ('control','previousControls','olderSystem','aprsText','flight','detail'):
+        if field in profiles[new]:profiles[old][field]=profiles[new][field]
+    profiles[new]['routes']=dict(asset=digest(routes),bytes=len(routes))
 profiles['main49'] = dict(version='8.01.49', protocol=4, abi=1,
                           asset=digest(icons), bytes=len(icons), prefix='./')
 with (root/'docs'/'release.mjs').open('w') as f:

@@ -1,11 +1,11 @@
-import {acarsTools} from './acars.mjs?v=9';
+import {acarsTools} from './acars.mjs?v=10';
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=acars9';
-import history49 from './catalog.mjs?v=acars9';
-import latest53 from './8.01.53/catalog.mjs?v=acars9';
-import { AppInstaller, appHash, readModule } from './client.mjs?v=acars9';
+import {profiles} from './release.mjs?v=acars10';
+import history49 from './catalog.mjs?v=acars10';
+import latest53 from './8.01.53/catalog.mjs?v=acars10';
+import { AppInstaller, appHash, readModule } from './client.mjs?v=acars10';
 import { WebSerialTransport } from './protocol/transports.mjs?v=serial2';
 
 const $=id=>document.getElementById(id);
@@ -30,7 +30,7 @@ const icons={
 };
 const styles={发送:['#a24a18','#ffebdf','radio'],接收:['#006850','#def4e9','radio'],工具:['#375ab0','#eaf0ff','clock'],系统:['#465a64','#edf0f2','chip'],图形:['#74489a','#f2eafa','cube3d'],游戏:['#995217','#fff0de','game']};
 let transport,installer,slots=[],filter='全部',busy=false;
-const catalogs={main53Protocol16:latest53,main53Protocol17:latest53,main53Protocol14:latest53,main53Protocol15:latest53,mainWorkbench:latest53,main:latest53,main53Protocol13:latest53,main53Protocol12:latest53,main53Protocol11:latest53,main53Protocol10:latest53,
+const catalogs={main53Protocol18:latest53,main53Protocol19:latest53,main53Protocol16:latest53,main53Protocol17:latest53,main53Protocol14:latest53,main53Protocol15:latest53,mainWorkbench:latest53,main:latest53,main53Protocol13:latest53,main53Protocol12:latest53,main53Protocol11:latest53,main53Protocol10:latest53,
   main53Protocol9:latest53,main53Protocol8:latest53,main53Protocol7:latest53,
   main53Legacy:latest53.filter(app=>app.id!=='ble-report'),main49:history49};
 // Protocols 6–13 predate the paged shared runtime. Keep their original
@@ -48,6 +48,13 @@ const flightAcars={
   ...standaloneAcars,bytes:7530,sha:'d6511696b4bf2e6c92c35767ce994de1e954ca113d80d8f7b31305016eb14ba8',
   desc:'航班位置报兼容版。需要机场通播、气象与扩展位置报时，请更新 8.01.53 主固件并连接安装资源。'
 };
+const metricAcars={
+  ...standaloneAcars,bytes:7532,sha:'fd55d44b3acd2d21f97f5f0d043d1930bf79f267decbbaabc2ce11396817e2dc',
+  desc:'ACARS RX 9，公制摘要版。手台蓝牙上报需要 8.01.53 新版固件和航空译读资源。'
+};
+function useMetricAcars(){
+  catalog=catalog.map(item=>item.id==='acarsrx'?metricAcars:item);
+}
 function useFlightAcars(){
   catalog=catalog.map(item=>item.id==='acarsrx'?flightAcars:item);
 }
@@ -68,6 +75,7 @@ function selectCatalog(kind){
   if(profile.abi===2 && !profile.aprsText)useStandaloneAcars();
   else if(profile.aprsText && !profile.flight)usePositionAcars();
   else if(profile.flight && !profile.detail)useFlightAcars();
+  else if(profile.detail && !profile.routes)useMetricAcars();
   filter='全部';
 }
 const versionHelp={
@@ -86,7 +94,7 @@ function selectTarget(kind){
 }
 function moduleUrl(app){
   if(!catalog.includes(app) && !catalog.some(a=>a.id===app.id && a.sha===app.sha))throw Error('目录已切换，请重新选择插件');
-  const path=app.sha===flightAcars.sha?'compat/acarsrx-v7':app.sha===positionAcars.sha?'compat/acarsrx-v6':app.sha===standaloneAcars.sha?'compat/acarsrx':'examples/'+app.id;
+  const path=app.sha===metricAcars.sha?'compat/acarsrx-v9':app.sha===flightAcars.sha?'compat/acarsrx-v7':app.sha===positionAcars.sha?'compat/acarsrx-v6':app.sha===standaloneAcars.sha?'compat/acarsrx':'examples/'+app.id;
   return profile.prefix+path+'.k10app?v='+app.sha;
 }
 const connected=()=>transport?.opened && slots.length===16;
@@ -255,6 +263,13 @@ async function connect(){
         client.installDetail(data,(step,n,total)=>status('正在'+step+'航空扩展 · '+n+' / '+total)));
       if(client.detailConflict)useFlightAcars();
     }
+    if(client.resourcesReady && !client.aprsTextConflict && !client.flightConflict && !client.detailConflict && profile.routes){
+      transferStep='核对航空译读和蓝牙上报';
+      const data=await downloadResources(profile.routes.asset,profile.routes.bytes);
+      client.routesConflict=!await installWithConfirmation(client,'航空译读',0x336,8,()=>
+        client.installRoutes(data,(step,n,total)=>status('正在'+step+'航空译读 · '+n+' / '+total)));
+      if(client.routesConflict)useMetricAcars();
+    }
     if(client.aprsTextConflict)useStandaloneAcars();
     transferStep='读取应用槽';
     await refresh();
@@ -278,7 +293,7 @@ async function downloadResources(asset,bytes){
 }
 async function ensureResources(client,{version,protocol,previousSectors},data){
   status('正在核对 '+version+' 的图标和运行库…');
-  const workbench=[15,17,19].includes(protocol);
+  const workbench=[15,17,19,21].includes(protocol);
   const chunkSize=workbench?256:257,total=data.length/chunkSize;
   const writeBlock=i=>{
     const chunk=new Uint8Array(4+chunkSize);
@@ -363,7 +378,7 @@ function screenPreview(app){
   const box=node('div','','bp-preview');
   const tabs=node('div','','bp-tabs');
   const shots=app.id==='acarsrx'&&app.sha!==standaloneAcars.sha&&profile.aprsText
-    ? [...(profile.detail && app.sha===latest53.find(a=>a.id==='acarsrx')?.sha ? [
+    ? [...(profile.detail && (app.sha===metricAcars.sha || app.sha===latest53.find(a=>a.id==='acarsrx')?.sha) ? [
         ['acars-atis','进场通播'],['acars-atisid','报头与机号'],['acars-atisapp','航电标识'],['acars-atiscrc','应用校验'],
         ['acars-sfpos','顺丰位置'],['acars-sfid','顺丰航班'],['acars-sfalt','高度与余油'],['acars-sfutc','换算与原时刻'],
         ['acars-runway','通播跑道'],['acars-weather','风速与气压'],['acars-posa1','紧凑位置'],
@@ -423,7 +438,10 @@ function info(app){
       ['6 和 ↑ ↓','6 依次查看中文、正文 MSG、原始块 RAW。方向键在当前视图循环翻页。无正文时再按 6 看原始块。'],
       ...(app.sha!==standaloneAcars.sha&&profile.aprsText?[['16 号位置报','部分时间开头的位置报按时分秒读取，第二页显示高度、预达时间和第 4 项。余油后的问号表示含义待确认。']]:[]),
       ...(profile.flight && app.sha!==standaloneAcars.sha && app.sha!==positionAcars.sha ? [['航班报告','POSRPT 首页显示航司、航班和起降机场。按 ↓ 看度分秒坐标和高度，再翻页看马赫数、余油、北京时间和机号。余油后的 ? 表示原报没写单位。FIX 表示接收时修正过误码。']] : []),
-      ...(profile.detail && app.sha===latest53.find(a=>a.id==='acarsrx')?.sha?[
+      ...(profile.routes && app.sha===latest53.find(a=>a.id==='acarsrx')?.sha ? [
+        ['7 蓝牙上报','手机工作台打开 ACARS，并保持蓝牙连接。按 7 开启或关闭。BT 表示已连接，B- 表示等待连接。默认关闭。']
+      ]:[]),
+      ...(profile.detail && (app.sha===metricAcars.sha || app.sha===latest53.find(a=>a.id==='acarsrx')?.sha)?[
         ['机场通播','B9 请求页显示航司、请求类型和机场。A 为进场，D 为离场，E 为航路，C 为综合。航电标识 040 表示每行 40 个字符。应用校验与接收纠错 FIX 分开显示。'],
         ['公制显示','高度用米，气压高指飞行高度层折算值。已知单位的油量和重量用吨，速度用 km/h，升降率用 m/s。原报没有注明单位或倍率不明时保留原值。'],
         ['顺丰位置报','按 ↓ 查看航班和机号，再看高度、余油及公制换算。问号表示按样报推定。北京时间的 +1 表示 UTC 日期的次日。']
@@ -520,9 +538,11 @@ async function transfer(app,local,index,op){
     if(mod.name==='ACARS RX' && mod.abi===2){
       const sha=local?await sha256(local):app.sha;
       const latest=sha===latest53.find(a=>a.id==='acarsrx')?.sha;
-      if((latest && (!profile.detail || client.detailConflict)) ||
-         ((latest || sha===flightAcars.sha) && (!profile.flight || client.flightConflict)) ||
-         ((latest || sha===flightAcars.sha || sha===positionAcars.sha) && (!profile.aprsText || client.aprsTextConflict)))
+      const detail=latest || sha===metricAcars.sha;
+      if((latest && (!profile.routes || client.routesConflict)) ||
+         (detail && (!profile.detail || client.detailConflict)) ||
+         ((detail || sha===flightAcars.sha) && (!profile.flight || client.flightConflict)) ||
+         ((detail || sha===flightAcars.sha || sha===positionAcars.sha) && (!profile.aprsText || client.aprsTextConflict)))
         throw Error('航空运行库不匹配。连接手台后请从当前目录选择 ACARS RX。');
     }
     if(!ready()||client!==installer)throw Error('设备已断开，请重新连接。');
@@ -780,7 +800,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=acars9';
+import { setupFirmware } from './firmware.mjs?v=acars10';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=connected()?firmwareName(profile):null;

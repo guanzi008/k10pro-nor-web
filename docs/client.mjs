@@ -7,7 +7,7 @@ const options = {wireMode: 'xor', responseChecksum: 'placeholder'};
 const errors = ['成功', '应用格式或校验不符', '应用写入暂不可用，请松开 PTT 并退出正在运行的应用',
   '目标槽位有其他数据', '目标槽内容已变动，请刷新', 'NOR 写入或读回失败', '需要 4 MiB NOR'];
 const view = data => new DataView(data.buffer, data.byteOffset, data.byteLength);
-const appABI = Object.freeze({4:1,6:2,7:2,8:2,9:2,10:2,11:2,12:2,13:2,14:2,15:2,16:2,17:2,18:2,19:2});
+const appABI = Object.freeze({4:1,6:2,7:2,8:2,9:2,10:2,11:2,12:2,13:2,14:2,15:2,16:2,17:2,18:2,19:2,20:2,21:2});
 const upperErase = version => version >= 9 ? 48 : 40;
 export function appHash(data) {
   let hash = 0x811c9dc5;
@@ -144,7 +144,7 @@ export class AppInstaller {
       // The ARM handler checks the expected slot hash before every page.
       // Never replay delete or erase, and never repeat a pending port write.
       const resourcePage=(this.version>=14 && (operation===49 || operation===50)) ||
-        ([15,17,19].includes(this.version) && (operation===51 || operation===52));
+        ([15,17,19,21].includes(this.version) && (operation===51 || operation===52));
       const canRetry=resourcePage || operation===0 || operation===254 || operation===255 ||
         (operation>=1 && operation<upperErase(this.version) && operation!==3);
       for(let attempt=0;;){
@@ -306,8 +306,8 @@ export class AppInstaller {
   // Operation 48/40 verifies NOR geometry and the erased sector on the radio.
   async replaceResourceSector(sector) {
     if (!Number.isInteger(sector) || appABI[this.version]!==2 ||
-        !(sector===0x304 || ([18,19].includes(this.version) && sector>=0x332 && sector<=0x335) || ([16,17,18,19].includes(this.version) && (sector===0x330 || sector===0x331)) || (this.version>=14 && sector>=0x305 && sector<=0x30c) ||
-          ([15,17,19].includes(this.version) && (sector===0x30d || sector===0x30e))))
+        !(sector===0x304 || ([20,21].includes(this.version) && sector>=0x336 && sector<=0x33d) || ([18,19,20,21].includes(this.version) && sector>=0x332 && sector<=0x335) || ([16,17,18,19,20,21].includes(this.version) && (sector===0x330 || sector===0x331)) || (this.version>=14 && sector>=0x305 && sector<=0x30c) ||
+          ([15,17,19,21].includes(this.version) && (sector===0x30d || sector===0x30e))))
       throw Error('只能覆盖当前固件的资源扇区');
     const payload=new Uint8Array(this.version>=7?8:4);
     view(payload).setUint32(0,0x4e500000|sector,true);
@@ -320,7 +320,7 @@ export class AppInstaller {
   }
 
   async migrateWorkbenchSector(sector,fingerprints) {
-    if(![15,17,19].includes(this.version) || (sector!==0 && sector!==1))throw Error('蓝牙控制资源区无效');
+    if(![15,17,19,21].includes(this.version) || (sector!==0 && sector!==1))throw Error('蓝牙控制资源区无效');
     return this.migrateResourceSector(0x30d+sector,fingerprints);
   }
 
@@ -343,30 +343,36 @@ export class AppInstaller {
   }
 
   async installFlight(data,progress) {
-    if(![16,17,18,19].includes(this.version) || data.length!==8192)
+    if(![16,17,18,19,20,21].includes(this.version) || data.length!==8192)
       throw Error('航空报文资源与固件版本不匹配');
     await this.#aviationPages(data,progress,14);
   }
 
   async installDetail(data,progress){
-    if(![18,19].includes(this.version) || data.length!==16384)
+    if(![18,19,20,21].includes(this.version) || data.length!==16384)
       throw Error('航空扩展与固件版本不匹配');
     await this.#aviationPages(data,progress,8);
   }
 
-  // The only two mappings are 14..15 (8 KiB) and 8..11 (16 KiB).
+  async installRoutes(data,progress){
+    if(![20,21].includes(this.version) || data.length!==32768)
+      throw Error('航空译读和蓝牙上报与固件版本不匹配');
+    await this.#aviationPages(data,progress,12);
+  }
+
+  // Selector 12 uses a 32 KiB offset. Report conflicts by 4 KiB sector.
   // Check every page of a package before writing the first page.
   async #aviationPages(data,progress,first){
     const blank=appHash(new Uint8Array(256).fill(255));
     const read=async(slot,offset)=>{
-      const check=await this.command(49,first+slot,offset);
+      const check=await this.command(49,first===12?12:first+slot,offset);
       if(check.length!==4)throw Error('航空资源校验回复长度错误');
       return view(check).getUint32(0,true);
     };
     const pending=[];
     for(let pos=0;pos<data.length;pos+=256){
       const slot=pos>>12, offset=new Uint8Array(4);
-      view(offset).setUint32(0,pos%4096,true);
+      view(offset).setUint32(0,first===12?pos:pos%4096,true);
       const page=data.subarray(pos,pos+256), expected=appHash(page);
       const stored=await read(slot,offset);
       if(stored!==expected){
@@ -379,7 +385,7 @@ export class AppInstaller {
     for(const {slot,offset,page,expected} of pending){
       const block=new Uint8Array(260);
       block.set(offset);block.set(page,4);
-      try{await this.command(50,first+slot,block);}
+      try{await this.command(50,first===12?12:first+slot,block);}
       catch(e){if(e.status===3)e.slot=slot;throw e;}
       if(await read(slot,offset)!==expected)throw Error('航空报文资源写入后校验失败');
       progress?.('安装',++done,pending.length);
@@ -405,7 +411,7 @@ export class AppInstaller {
   }
 
   async installWorkbench(data, progress, previousSectors = []) {
-    if(![15,17,19].includes(this.version) || data.length!==2*4096)throw Error('工作台资源与固件版本不匹配');
+    if(![15,17,19,21].includes(this.version) || data.length!==2*4096)throw Error('工作台资源与固件版本不匹配');
     await this.installResourcePages(data,51,progress,previousSectors);
   }
 
