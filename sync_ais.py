@@ -37,6 +37,12 @@ for prefix,src,abi in [('8.01.53',plugins/f'host/examples/{key}.k10app',2),('',p
     path.write_text('export default '+json.dumps(rows,ensure_ascii=False,indent=2)+';\n')
     shutil.copyfile(src,folder/f'examples/{key}.k10app')
     extra=['acars-atis','acars-atisid','acars-atisapp','acars-atiscrc','acars-sfpos','acars-sfid','acars-sfalt','acars-sfutc','acars-runway','acars-weather','acars-posa1','acars-waypoint','acars-autpos','acars-autalt','acars-flight','acars-coords','acars-eta','acars-airframe','acars-time16','acars-alt16'] if key=='acarsrx' and abi==2 else []
+    if key=='acarsrx' and abi==2:
+        # Compatibility packages keep the old startup/idle key legends.
+        for src,dest in [('acarsrx','acars-bt-home'),('acars-wait','acars-bt-wait'),
+                         ('acars-east','acars-east'),('acars-east-wind','acars-east-wind')]:
+            shutil.copyfile(root.parent/'firmware/build/main'/(src+'.png'),folder/'lcd'/(dest+'.png'))
+        shots=[s for s in shots if s not in ('acarsrx','acars-wait')]
     for stem in shots+extra:
         shot=root.parent/'firmware/build'/('main' if abi==2 else 'main49')/(stem+'.png')
         if key=='ovital' and abi==2:

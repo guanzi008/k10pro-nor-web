@@ -58,7 +58,7 @@ const {createHash}=require('node:crypto');
     await cards.getByText('预览与用法').click();
     assert.match(await page.innerText('#heading'),new RegExp(version));
     const tabs=page.locator('.bp-tabs button');
-    assert.equal(await tabs.count(),abi===1?19:39);
+    assert.equal(await tabs.count(),abi===1?19:41);
     for(const tab of await tabs.all()){
      await tab.click();
      await page.waitForFunction(()=>document.querySelector('#details img')?.naturalWidth===128);
@@ -75,7 +75,7 @@ const {createHash}=require('node:crypto');
     assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha);
     assert.deepEqual(errors,[]);
    }
-   console.log(width,'ACARS, 19/39 previews, 49/53 versioned downloads OK');
+   console.log(width,'ACARS, 19/41 previews, 49/53 versioned downloads OK');
    await page.close();
   }
  }finally{await browser.close()}

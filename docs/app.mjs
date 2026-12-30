@@ -377,13 +377,18 @@ const screenSets = {
 function screenPreview(app){
   const box=node('div','','bp-preview');
   const tabs=node('div','','bp-tabs');
+  const radioLink=app.id==='acarsrx' && profile.routes && app.sha===latest53.find(a=>a.id==='acarsrx')?.sha;
+  const baseShots=radioLink ? screenSets.acarsrx.map(([name,label])=>[
+    ({'acarsrx':'acars-bt-home','acars-wait':'acars-bt-wait'})[name]??name,label
+  ]) : screenSets[app.id];
   const shots=app.id==='acarsrx'&&app.sha!==standaloneAcars.sha&&profile.aprsText
-    ? [...(profile.detail && (app.sha===metricAcars.sha || app.sha===latest53.find(a=>a.id==='acarsrx')?.sha) ? [
+    ? [...(radioLink?[['acars-east','东航位置'],['acars-east-wind','高度与风向']]:[]),
+       ...(profile.detail && (app.sha===metricAcars.sha || app.sha===latest53.find(a=>a.id==='acarsrx')?.sha) ? [
         ['acars-atis','进场通播'],['acars-atisid','报头与机号'],['acars-atisapp','航电标识'],['acars-atiscrc','应用校验'],
         ['acars-sfpos','顺丰位置'],['acars-sfid','顺丰航班'],['acars-sfalt','高度与余油'],['acars-sfutc','换算与原时刻'],
         ['acars-runway','通播跑道'],['acars-weather','风速与气压'],['acars-posa1','紧凑位置'],
         ['acars-waypoint','航路点'],['acars-autpos','自动位置'],['acars-autalt','高度与静温']
-      ]:[]),...(profile.flight && app.sha!==positionAcars.sha ? [['acars-flight','航班与航线'],['acars-coords','经纬度与高度'],['acars-eta','马赫数与预达'],['acars-airframe','机号与日号']] : []),['acars-time16','16 时间与坐标'],['acars-alt16','16 高度与预达'],...screenSets[app.id]]
+      ]:[]),...(profile.flight && app.sha!==positionAcars.sha ? [['acars-flight','航班与航线'],['acars-coords','经纬度与高度'],['acars-eta','马赫数与预达'],['acars-airframe','机号与日号']] : []),['acars-time16','16 时间与坐标'],['acars-alt16','16 高度与预达'],...baseShots]
     : screenSets[app.id];
   let frame=preview(shots[0][0],shots[0][1]+' · 128 × 64 仿真',app.sha);
   for(const [key,title] of shots){
