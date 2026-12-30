@@ -92,8 +92,10 @@ def old_system(sha):
     return data
 
 packs = {
-    'mainWorkbench': (17, verified_file(workbench, 'system.bin')),
-    'main': (16, system),
+    'mainWorkbench': (19, verified_file(workbench, 'system.bin')),
+    'main': (18, system),
+    'main53Protocol17': (17, old_system('a0ed329dee4b18deabedd94b0ba3f1fa31e0433650cad0de2be65b5fbb933223')),
+    'main53Protocol16': (16, old_system('3fb7328973b9bc574a1f6253e603c106a1d967cbe02f6100ddc9f73e330831a1')),
     'main53Protocol15': (15, old_system('a2de4a2ce2b129236422cc8a14d466767ab8c304220a921e99463509bf043704')),
     'main53Protocol14': (14, old_system('749a17177b11217d0b4afdb89665cd5c388872c198805e89886d5b2ba48e1edb')),
     'main53Protocol13': (13, protocol13_system),
@@ -184,6 +186,14 @@ for new,old in [('main','main53Protocol14'),('mainWorkbench','main53Protocol15')
         if field in profiles[new]:
             profiles[old][field]=profiles[new][field]
     profiles[new]['flight']=dict(asset=digest(flight),bytes=len(flight))
+detail=verified_file(OUT,'acars-detail.bin')
+assert len(detail)==16384 and detail==verified_file(workbench,'acars-detail.bin')
+(resources/(digest(detail)+'.bin')).write_bytes(detail)
+for new,old in [('main','main53Protocol16'),('mainWorkbench','main53Protocol17')]:
+    for field in ('control','previousControls','olderSystem','aprsText','flight'):
+        if field in profiles[new]:
+            profiles[old][field]=profiles[new][field]
+    profiles[new]['detail']=dict(asset=digest(detail),bytes=len(detail))
 profiles['main49'] = dict(version='8.01.49', protocol=4, abi=1,
                           asset=digest(icons), bytes=len(icons), prefix='./')
 with (root/'docs'/'release.mjs').open('w') as f:

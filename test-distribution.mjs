@@ -32,6 +32,8 @@ try{
     b=>b.profiles.mainWorkbench.control.bytes=4096,
     b=>delete b.files[b.profiles.mainWorkbench.aprsText.asset],
     b=>delete b.files[b.profiles.main.flight.asset],
+    b=>delete b.files[b.profiles.main.detail.asset],
+    b=>b.profiles.mainWorkbench.detail.bytes=4096,
     b=>b.profiles.mainWorkbench.flight.bytes=4096,
     b=>b.release.mainWorkbench.sha=b.release.main.sha,
   ])await assert.rejects(verifyBundle(...change(mutation)));

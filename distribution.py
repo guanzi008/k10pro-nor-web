@@ -35,10 +35,10 @@ def build():
         if kind.startswith('main'):
             include('firmware/'+row['cps']+'.bin', row['cps'], row['size']+18)
     for row in profiles.values():
-        for res in [row, row.get('control'), row.get('aprsText'), row.get('flight'), *row.get('previousControls', [])]:
+        for res in [row, row.get('control'), row.get('aprsText'), row.get('flight'), row.get('detail'), *row.get('previousControls', [])]:
             if res:
                 include('resources/'+res['asset']+'.bin', res['asset'], res.get('bytes',8192))
-    for name in ('acarsrx','acarsrx-v6'):
+    for name in ('acarsrx','acarsrx-v6','acarsrx-v7'):
         include('8.01.53/compat/'+name+'.k10app')
     for prefix in ('./','./8.01.53/'):
         folder = ROOT / prefix

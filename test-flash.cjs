@@ -41,6 +41,8 @@ function reply(cmd,payload){
  let mode,seq,blocks,raw,connects,version,appProtocol=0;
  let partialApp=Buffer.alloc(0),oldSector,installedBlocks=0,resourcesWritten=0,eraseCount=0,resourceRequests=0;
  const flightAsset=readFileSync(resolve(__dirname,'docs/resources',profiles.main.flight.asset+'.bin'));
+ const detailAsset=readFileSync(resolve(__dirname,'docs/resources',profiles.main.detail.asset+'.bin'));
+ let detailNor=Buffer.alloc(16384,255),detailWrites=0;
  let flightNor=Buffer.alloc(8192,255),flightWrites=0;
  let textNor=Buffer.alloc(32768,255),textReads=0,textWrites=0;
  let controlNor=Buffer.alloc(8192,255),controlWrites=0,reportedSystem;
@@ -62,7 +64,7 @@ function reply(cmd,payload){
    const previous=Object.keys(assets).find(version=>completeSector(version)===sector);
    if(previous)assets[previous].copy(systemNor);
    else if(sector)systemNor.fill(0);
-   if([15,17].includes(appProtocol) && blocks)assets[appProtocol].copy(systemNor,0,0,blocks*256);
+   if([15,17,19].includes(appProtocol) && blocks)assets[appProtocol].copy(systemNor,0,0,blocks*256);
    systemWrites=0;
    erasedFingerprints=[];
    erasedControl=[];
@@ -96,14 +98,14 @@ function reply(cmd,payload){
      body.copy(result,0,4,8);
      let attachment=Buffer.alloc(0);
      if(result[0]===254)result[4]=1; // prior OVK2 lacks slot inspection
-     if(result[0]===255 && [15,17].includes(appProtocol)){
+     if(result[0]===255 && [15,17,19].includes(appProtocol)){
        attachment=Buffer.alloc(8);
        attachment.writeUInt32LE(reportedSystem??appHash(assets[appProtocol]));
        attachment.writeUInt32LE(appHash(targetControl),4);
      }
      const eraseOp=appProtocol>=9?48:40;
      if(result[0]===eraseOp){
-       assert([7,8,9,10,11,12,13,14,15,16,17].includes(appProtocol));
+       assert([7,8,9,10,11,12,13,14,15,16,17,18,19].includes(appProtocol));
        const address=body.readUInt32LE(8);
        const expected=body.readUInt32LE(12);
        if(!expected){
@@ -114,6 +116,8 @@ function reply(cmd,payload){
          else if(address>=0x4e500305 && address<0x4e50030d){
            const offset=(address-0x4e500305)*4096;
            textNor.fill(255,offset,offset+4096);
+         }else if(address===0x4e500335){
+           detailNor.fill(255,12288);
          }else if(address===0x4e500331){
            flightNor.fill(255,4096);
          }else{
@@ -122,23 +126,23 @@ function reply(cmd,payload){
            controlNor.fill(255,offset,offset+4096);
          }
        }else if(address!==0x4e500304){
-         assert([15,17].includes(appProtocol));
+         assert([15,17,19].includes(appProtocol));
          const offset=(address-0x4e50030d)*4096;
          const sector=controlNor.subarray(offset,offset+4096);
          if(expected!==appHash(sector))result[4]=4;
          else {sector.fill(255);erasedControl.push(address);}
-       }else if(expected!==([15,17].includes(appProtocol)?appHash(systemNor):oldSector))result[4]=4;
+       }else if(expected!==([15,17,19].includes(appProtocol)?appHash(systemNor):oldSector))result[4]=4;
        else {oldSector=0;systemNor.fill(255);eraseCount++;erasedFingerprints.push(expected);}
      }
      if(result[0]>=32 && result[0]<eraseOp){
        const index=result[0]-32;
        const resource=assets[appProtocol];
        resourceRequests++;
-       const size=[15,17].includes(appProtocol)?256:257;
+       const size=[15,17,19].includes(appProtocol)?256:257;
        const incoming=body.subarray(12,-2);
        assert(index<resource.length/size);
        assert.deepEqual(incoming,resource.subarray(index*size,(index+1)*size));
-       if([15,17].includes(appProtocol)){
+       if([15,17,19].includes(appProtocol)){
          const page=systemNor.subarray(index*size,(index+1)*size);
          if(page.some((byte,i)=>(byte&incoming[i])!==incoming[i]))result[4]=3;
          else if(!page.equals(incoming)){incoming.copy(page);systemWrites++;}
@@ -149,11 +153,13 @@ function reply(cmd,payload){
        }
      }
      if(result[0]===49 || result[0]===50){
-       assert([14,15,16,17].includes(appProtocol));
+       assert([14,15,16,17,18,19].includes(appProtocol));
        const flight=result[1]>=14;
+       const detail=result[1]>=8 && result[1]<12;
+       if(detail)assert(appProtocol>=18);
        if(flight)assert(appProtocol>=16);
-       const offset=(result[1]-(flight?14:0))*4096+body.readUInt32LE(8);
-       const nor=flight?flightNor:textNor;
+       const offset=(result[1]-(flight?14:detail?8:0))*4096+body.readUInt32LE(8);
+       const nor=flight?flightNor:detail?detailNor:textNor;
        assert.equal(offset%256,0);
        assert(offset+256<=nor.length);
        const page=nor.subarray(offset,offset+256);
@@ -163,13 +169,13 @@ function reply(cmd,payload){
          textReads++;
        }else{
          const next=body.subarray(12,-2);
-         assert.deepEqual(next,(flight?flightAsset:textAsset).subarray(offset,offset+256));
+         assert.deepEqual(next,(flight?flightAsset:detail?detailAsset:textAsset).subarray(offset,offset+256));
          if(page.some((byte,i)=>(byte&next[i])!==next[i]))result[4]=3;
-         else {next.copy(page);if(flight)flightWrites++;else textWrites++;}
+         else {next.copy(page);if(flight)flightWrites++;else if(detail)detailWrites++;else textWrites++;}
        }
      }
      if(result[0]===51 || result[0]===52){
-       assert([15,17].includes(appProtocol));
+       assert([15,17,19].includes(appProtocol));
        const offset=result[1]*4096+body.readUInt32LE(8);
        assert.equal(offset%256,0);
        assert(offset+256<=controlNor.length);
@@ -335,7 +341,7 @@ function reply(cmd,payload){
    const switching=mode==='ok' && extended;
    if(switching){
      appProtocol=old?15:target.startsWith('mainWorkbench')?14:target==='mainDirect'?6:4;
-     resourceState(0,assets[appProtocol].length/([15,17].includes(appProtocol)?256:257));
+     resourceState(0,assets[appProtocol].length/([15,17,19].includes(appProtocol)?256:257));
      await p.evaluate(()=>window.normalMode=true);
      await p.click('#connect');
      await p.waitForSelector('#led.on',{timeout:60000});
@@ -469,7 +475,7 @@ function reply(cmd,payload){
  let released=false;
  await p.exposeFunction('captureClose',()=>{released=true;});
  await p.evaluate(()=>window.delayClose=true);
- const targetUrl='https://guanzi008.github.io/k10pro-workbench-web/?v=108';
+ const targetUrl='https://guanzi008.github.io/k10pro-workbench-web/?v=109';
  await p.route(targetUrl,route=>route.fulfill({contentType:'text/html',body:'<title>USB handoff</title>'}));
  assert.equal(await p.textContent('#workbench-link'),'断开并打开网页工作台');
  await p.click('#workbench-link');
@@ -620,6 +626,36 @@ function reply(cmd,payload){
  assert.equal(flightWrites,0);
  await p.click('#connect');
  console.log('Flight runtime 14 to 16, 15 to 17, conflict, compat download, reconnect OK');
+ detailNor[16383]=0;
+ appProtocol=18;
+ resourceState(completeSector(16));
+ await p.click('#connect');
+ await decideResource(0x335);
+ await p.waitForSelector('#led.on');
+ assert.equal(detailWrites,0);
+ assert.equal(detailNor[16383],0);
+ await p.fill('#search','acars');
+ await p.locator('#cards .card').getByText('预览与用法').click();
+ assert.equal(await p.locator('.bp-tabs button').count(),25);
+ const [v7]=await Promise.all([p.waitForEvent('download'),p.click('#buttons .primary')]);
+ assert.deepEqual(readFileSync(await v7.path()),readFileSync(resolve(__dirname,'docs/8.01.53/compat/acarsrx-v7.k10app')));
+ await p.fill('#search','');
+ await p.click('#connect');
+ await p.click('#connect');
+ await decideResource(0x335,true);
+ await p.waitForSelector('#led.on');
+ assert.deepEqual(detailNor,detailAsset);
+ assert(detailWrites>0);
+ await p.click('#connect');
+ detailWrites=0;
+ appProtocol=19;
+ resourceState(completeSector(17));
+ await p.click('#connect');
+ await p.waitForSelector('#led.on');
+ assert.deepEqual(systemNor,assets[19]);
+ assert.equal(detailWrites+flightWrites,0);
+ await p.click('#connect');
+ console.log('ACARS 16 → 18 and 17 → 19, v7 fallback and reconnect OK');
  // Replay the released package that exposed the 192-byte request.
  const packagePath='docs/8.01.53/examples/ble-report.k10app';
  const fixture=require('node:child_process').execFileSync('git',['show','1627262:'+packagePath],{cwd:__dirname});
@@ -646,7 +682,7 @@ function reply(cmd,payload){
    [11,current,false],[12,current,false],
    ...(assets[13] ? [[13,current,false]] : []),
    ...(assets[14] ? [[14,current,false]] : []),
-   [15,current,false],[16,current,false],[17,current,false],
+   [15,current,false],[16,current,false],[17,current,false],[18,current,false],[19,current,false],
  ]){
    if(plugin===current && protocol===7){
      await p.unroute(catalogRoute);
@@ -654,7 +690,7 @@ function reply(cmd,payload){
      await p.reload();
    }
    appProtocol=protocol;
-   resourceState(0,assets[protocol].length/([15,17].includes(protocol)?256:257));
+   resourceState(0,assets[protocol].length/([15,17,19].includes(protocol)?256:257));
    const header=Buffer.from(previous.header);
    const oldChecksum=shortTail?(previous.checksum^1)>>>0:previous.checksum;
    header.writeUInt32LE(oldChecksum,12);

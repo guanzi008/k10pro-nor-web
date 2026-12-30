@@ -6,6 +6,10 @@ def check_runtime(plugins, docs):
     bank = (plugins / 'build/acars-runtime.bin').read_bytes()
     profiles = json.JSONDecoder().raw_decode((docs / 'release.mjs').read_text().split('export const profiles = ',1)[1])[0]
     for key in ('main','mainWorkbench'):
+        asset=profiles[key]['detail']['asset']
+        detail=(plugins/'build/acars-detail.bin').read_bytes()
+        if len(detail)!=16384 or hashlib.sha256(detail).hexdigest()!=asset or (docs/'resources'/(asset+'.bin')).read_bytes()!=detail:
+            raise ValueError('ACARS extension mismatch')
         flight = (plugins/'build/acars-flight.bin').read_bytes()
         asset = profiles[key]['flight']['asset']
         if (len(flight)!=8192 or hashlib.sha256(flight).hexdigest()!=asset or
