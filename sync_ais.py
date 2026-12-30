@@ -26,6 +26,7 @@ for prefix,src,abi in [('8.01.53',plugins/f'host/examples/{key}.k10app',2),('',p
         from acars_runtime import check_runtime
         check_runtime(plugins,root/'docs')
     if key=='acarsrx' and abi==1:
+        keys=keys.replace('问号表示单位为推定','有问号的磅和 ft（英尺）是推定单位')
         desc='单频接收 VHF AM-MSK。位置报首页显示北京时间和经纬度，部分顺丰位置报还能看余油和高度，问号表示单位由报文格式推定。换频保留记录，翻页时新报文不打断阅读。仅接收，不支持 VDL Mode 2。'
     path=folder/'catalog.mjs'
     rows=json.loads(path.read_text().split('export default ')[1].rstrip(';\n'))

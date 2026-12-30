@@ -1,11 +1,11 @@
-import {acarsTools} from './acars.mjs?v=8';
+import {acarsTools} from './acars.mjs?v=9';
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=acars8';
-import history49 from './catalog.mjs?v=acars8';
-import latest53 from './8.01.53/catalog.mjs?v=acars8';
-import { AppInstaller, appHash, readModule } from './client.mjs?v=acars8';
+import {profiles} from './release.mjs?v=acars9';
+import history49 from './catalog.mjs?v=acars9';
+import latest53 from './8.01.53/catalog.mjs?v=acars9';
+import { AppInstaller, appHash, readModule } from './client.mjs?v=acars9';
 import { WebSerialTransport } from './protocol/transports.mjs?v=serial2';
 
 const $=id=>document.getElementById(id);
@@ -421,10 +421,11 @@ function info(app){
       ['2 / 3 / 5','只改频率，不清记录。频率范围为 118.000–136.975 MHz，越界循环。主信道在范围内时沿用其频率。'],
       ['4','1/2 是最新一条，2/2 是另一条。切换记录后保留视图，从第一页看起。只有一条时按 4 不跳页。'],
       ['6 和 ↑ ↓','6 依次查看中文、正文 MSG、原始块 RAW。方向键在当前视图循环翻页。无正文时再按 6 看原始块。'],
-      ...(app.sha!==standaloneAcars.sha&&profile.aprsText?[['16 号位置报','部分时间开头的位置报按时分秒读取，第二页显示英尺高度、预达时间和第 4 项。余油后的问号表示含义待确认。']]:[]),
+      ...(app.sha!==standaloneAcars.sha&&profile.aprsText?[['16 号位置报','部分时间开头的位置报按时分秒读取，第二页显示高度、预达时间和第 4 项。余油后的问号表示含义待确认。']]:[]),
       ...(profile.flight && app.sha!==standaloneAcars.sha && app.sha!==positionAcars.sha ? [['航班报告','POSRPT 首页显示航司、航班和起降机场。按 ↓ 看度分秒坐标和高度，再翻页看马赫数、余油、北京时间和机号。余油后的 ? 表示原报没写单位。FIX 表示接收时修正过误码。']] : []),
       ...(profile.detail && app.sha===latest53.find(a=>a.id==='acarsrx')?.sha?[
         ['机场通播','B9 请求页显示航司、请求类型和机场。A 为进场，D 为离场，E 为航路，C 为综合。航电标识 040 表示每行 40 个字符。应用校验与接收纠错 FIX 分开显示。'],
+        ['公制显示','高度用米，气压高指飞行高度层折算值。已知单位的油量和重量用吨，速度用 km/h，升降率用 m/s。原报没有注明单位或倍率不明时保留原值。'],
         ['顺丰位置报','按 ↓ 查看航班和机号，再看高度、余油及公制换算。问号表示按样报推定。北京时间的 +1 表示 UTC 日期的次日。']
       ]:[]),
       ['位置报告','收到 POS 日时分和小数坐标后，第一页显示北京时间、纬度和经度。往下翻看机号和航班。顺丰 O3 部分位置报第三页显示余油和高度。问号表示单位为推定，按 6 核对原文。'],
@@ -779,7 +780,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=acars8';
+import { setupFirmware } from './firmware.mjs?v=acars9';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=connected()?firmwareName(profile):null;
