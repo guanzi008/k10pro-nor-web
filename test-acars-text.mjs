@@ -133,3 +133,20 @@ check(raw80+'/TAS 440/GS 451/WND 230045/SAT -48/XABC XYZ','440 节','451 节','2
 check(raw80.replace('07310','7310KG'),'7310 千克');
 assert(!JSON.stringify(interpret(raw80+'\x17')).includes('马赫数'));
 console.log(airportCount,'airports,',Object.keys(labels).length,'labels, ACARS operational, position, weather and fallback checks passed');
+
+const zhec='2.B-221N B97 M63AO37225/ZHEC.TI2/040ZHECA5196';
+const ehuPos='2.B-220R 175 M01AO36863POS291842/N 30.603/E115.077/16520/A4084';
+for(const text of [zhec,zhec.match(/.{1,20}/g).join('\n'),zhec.replace(' B97 ','\x15B97\x02')+'\x03']){
+  check(text,'B-221N','M63A','O37225','顺丰航空','进场通播请求','ZHEC / EHU','鄂州花湖','5196 · 通过','040 · 每行 40');
+}
+check(ehuPos.match(/.{1,20}/g).join('\n'),'B-220R','O36863','顺丰航空','次日 02:42','29 日 UTC','北纬30.603°','东经115.077°','16520 磅','7493.3 千克','4084 英尺','1244.8 米');
+check('B9 TI2/024MCI AA09B','进场通播请求','机场 MCI','A09B · 通过');
+check('/SPLATYA.TI2/040ZBAAD','离场通播请求','北京首都','未确认');
+check('/ZHEC.TI2/040ZHECA5197','不符','计算值 5196');
+check('/ABC.TI2/024ZBADZ','类型原值 Z','北京大兴');
+check('/XYZ.TI2/000VHHHE','航路通播请求','未指定行宽');
+check('A9 /ZHEC.TI2/ZHEC ARR ATIS G 1843Z RWY 01L WIND 090/06KT QNH 1022HPA T23 DP18',
+      '通播机场','通播代号 G','次日 02:43','跑道 01L','风向 90°','6 节','1022 百帕','23 摄氏度','18 摄氏度');
+for(const bad of [zhec+'\x17',zhec.replace('B97','B9A'),zhec.replace('040','X40'),zhec.slice(0,-5)]){
+  assert(!JSON.stringify(interpret(bad)).includes('进场通播请求'),bad);
+}
