@@ -42,7 +42,7 @@ const fields={FL:'飞行高度层',ALT:'高度',FALT:'最终高度',CFL:'许可�
 const services={ATIS:'机场自动通播', 'D-ATIS':'数据链机场自动通播',DCL:'起飞前数字放行',CPDLC:'管制员与飞行员数据链通信',
   'ADS-C':'合同式自动相关监视',METAR:'机场例行天气报告',SPECI:'机场特殊天气报告',TAF:'机场预报',SIGMET:'重要气象情报',
   VOLMET:'航路气象广播',NOTAM:'航行通告',WX:'天气',ETB:'分块结束，还有后续块',ETX:'报文结束',DN:'下行，飞机发往地面',UP:'上行，地面发往飞机'};
-const units={KG:'千克',KGS:'千克',LB:'磅',LBS:'磅',FT:'英尺',M:'米',KM:'千米',NM:'海里',KT:'节',KTS:'节',
+const units={L:'升',LTR:'升',LITRE:'升',LITRES:'升',GAL:'加仑',USGAL:'美制加仑',T:'吨',MT:'吨',TONNE:'吨',TONNES:'吨',TPH:'吨/小时',KG:'千克',KGS:'千克',LB:'磅',LBS:'磅',FT:'英尺',M:'米',KM:'千米',NM:'海里',KT:'节',KTS:'节',
   MPS:'米/秒',KMH:'千米/小时',HPA:'百帕',MB:'毫巴',C:'摄氏度',F:'华氏度',DEG:'度',MHZ:'兆赫',KHZ:'千赫',
   INHG:'英寸汞柱',KPA:'千帕',KPH:'千米/小时',KGH:'千克/小时',PPH:'磅/小时',FPM:'英尺/分'};
 const knowledge={...places,...times,...fields,...services,...units};
@@ -53,11 +53,16 @@ function localTime(hm){
   const show=k=>String(k).padStart(2,'0')+':'+hm.slice(2,4)+(hm.length===6?':'+hm.slice(4):'');
   return '北京 '+(h>=24?'次日 ':'')+show(h%24)+'（UTC '+show(h-8)+'）';
 }
-const metric=(v,k)=>Math.round(v*k*10)/10;
+// SI conversions are display-only. Preserve the received number for review.
+const metric=(v,k)=>Math.sign(v)*Math.round(Math.abs(v*k)*10)/10;
+function tonnes(kg){
+  if(kg!==0 && Math.abs(kg)<.5)return kg<0?'>-0.001':'<0.001';
+  return (Math.sign(kg)*Math.round(Math.abs(kg))/1000).toFixed(3);
+}
 const unitGroups=[
   ['ALT FALT TA FL CFL RFL TL VIS RVR','FT M KM NM'],
-  ['FUEL FPOB FOB FOD GW TOW ZFW LW','KG KGS LB LBS'],
-  ['FF','PPH KGH'],
+  ['FUEL FPOB FOB FOD GW TOW ZFW LW','KG KGS LB LBS T MT TONNE TONNES'],
+  ['FF','PPH KGH TPH'],
   ['GS IAS TAS CAS WS WIND','KT KTS KMH KPH MPS'],
   ['VS','MPS FPM'],
   ['WD HDG TRK','DEG'],
@@ -69,11 +74,13 @@ const accepted=new Map(unitGroups.flatMap(([tags,list])=>tags.split(' ').map(tag
 function amount(tag,value){
   if((/^(FL|RFL|CFL|TL)$/.test(tag)||/^(ALT|FALT|TA)$/.test(tag)&&value.startsWith('FL'))&&/^(?:FL)?\d{2,3}$/.test(value)){
     const feet=Number(value.replace('FL',''))*100;
-    return feet+' 英尺 ≈ '+metric(feet,.3048)+' 米（标准气压高度）';
+    return metric(feet,.3048)+' 米（标准气压高度，FL'+value.replace('FL','')+'，'+feet+' 英尺）';
   }
   const m=/^([+-]?\d{1,7}(?:\.\d+)?)([A-Z]*)$/.exec(value);
   if(!m)return value;
   const n=Number(m[1]),unit=m[2];
+  if(['FUEL','FOB','FPOB','FOD'].includes(tag)&&['L','LTR','LITRE','LITRES','GAL','USGAL'].includes(unit))
+    return m[1]+' '+units[unit]+'（未给出燃油密度，保留体积）';
   if(unit && !accepted.get(tag)?.includes(unit))return value+'（单位与字段不匹配或未知）';
   if(['HDG','TRK','WD'].includes(tag))return n>=0&&n<=360?n+'°':m[1]+'（角度超出范围）';
   if(!unit){
@@ -81,11 +88,20 @@ function amount(tag,value){
     if(['MACH','PAX','POB'].includes(tag))return m[1];
     return m[1]+'（原报未注明单位）';
   }
-  if(unit==='F'&&['SAT','TAT','OAT','TEMP'].includes(tag))return m[1]+' 华氏度 ≈ '+metric(n-32,5/9)+' 摄氏度';
+  const original=m[1]+' '+units[unit];
+  const shown=(v,u)=>v+' '+u+'（原值 '+original+'）';
+  if(['KG','KGS','LB','LBS','KGH','PPH'].includes(unit)){
+    const kg=n*(['LB','LBS','PPH'].includes(unit) ? 0.45359237 : 1);
+    return shown(tonnes(kg),tag==='FF'?'吨/小时':'吨');
+  }
+  if(unit==='F')return shown(metric(n-32,5/9),'摄氏度');
+  if(['ALT','FALT','TA','CFL','RFL','FL','TL','RVR'].includes(tag)){
+    if(unit==='KM'||unit==='NM')return shown(metric(n,unit==='KM'?1000:1852),'米');
+  }
+  if(tag==='VS'&&unit==='MPS')return original;
   const convert={KT:[1.852,'千米/小时'],KTS:[1.852,'千米/小时'],FT:[.3048,'米'],NM:[1.852,'千米'],
-    LB:[.45359237,'千克'],LBS:[.45359237,'千克'],MPS:[3.6,'千米/小时'],PPH:[.45359237,'千克/小时'],
-    INHG:[33.86389,'百帕'],KPA:[10,'百帕'],FPM:[.3048/60,'米/秒']}[unit];
-  return units[unit]?m[1]+' '+units[unit]+(convert?' ≈ '+metric(n,convert[0])+' '+convert[1]:''):value;
+    MPS:[3.6,'千米/小时'],INHG:[33.86389,'百帕'],KPA:[10,'百帕'],MB:[1,'百帕'],FPM:[.3048/60,'米/秒']}[unit];
+  return convert?shown(metric(n,convert[0]),convert[1]):original;
 }
 function weather(text,add){
   const obs=/\b(METAR|SPECI|TAF)(?:\s+(?:COR|AMD))?\s+([A-Z]{4})\s+(\d\d)(\d{4})Z\b/.exec(text);
@@ -110,7 +126,7 @@ function weather(text,add){
     }else if((m=/^R(\d\d[LRC]?)\/([MP]?)(\d{4})[UDN]?$/.exec(word))){
       add('跑道 '+m[1]+' 视程',({M:'小于 ',P:'大于 '}[m[2]]||'')+Number(m[3])+' 米');
     }else if((m=/^(FEW|SCT|BKN|OVC|VV)(\d{3})(CB|TCU)?$/.exec(word))){
-      add(({FEW:'少云',SCT:'疏云',BKN:'多云',OVC:'阴天',VV:'垂直能见度'})[m[1]],m[2]*100+' 英尺 ≈ '+metric(m[2],30.48)+' 米'+({CB:' · 积雨云',TCU:' · 浓积云'}[m[3]]||''));
+      add(({FEW:'少云',SCT:'疏云',BKN:'多云',OVC:'阴天',VV:'垂直能见度'})[m[1]],amount('ALT',m[2]*100+'FT')+({CB:' · 积雨云',TCU:' · 浓积云'}[m[3]]||''));
     }else if((m=/^(M?\d\d)\/(M?\d\d)$/.exec(word)))add('气温 / 露点',m.slice(1).map(v=>+v.replace('M','-')+' °C').join(' / '));
     else if((m=/^Q(\d{4})$/.exec(word)))add(fields.QNH,+m[1]+' 百帕');
     else if(/^[-+]?(?:[A-Z]{2}){1,3}$/.test(word)){
@@ -397,7 +413,10 @@ function flightReport(body,label,flight,registration,add){
   const [,code,type,num,org,day,dep,dest]=header;
   const types={POSRPT:'位置报告',INRANG:'进近报告',DEPDLY:'离场延误',OUTRP:'滑出报告',
     OFFRP:'起飞报告',ONRP:'落地报告',INRP:'滑入报告',SUMMRY:'航班汇总',FUELRP:'燃油报告'};
-  const tail=body.slice(header[0].length).trim().split('/').map(v=>v.trim());
+  const tail=body.slice(header[0].length).trim()
+    .replace(/(\d)\s*(KM\/H|M\/S|FT\/MIN|KGS?\/HR?|LBS?\/HR?)(?=\s*(?:\/|$))/g,
+      (_,v,u)=>v+({'M/S':'MPS','KM/H':'KMH','FT/MIN':'FPM'}[u]||(u.startsWith('KG')?'KGH':'PPH')))
+    .split('/').map(v=>v.trim());
   const reg=tail.shift().replace(/^\.+/,'');
   const id=flight||num;
   add('航班号',id);
@@ -611,8 +630,8 @@ export function interpret(source){
     if(times[tag]&&tag!=='EET'&&localTime(h+m))add(times[tag],z||tag==='UTC'?localTime(h+m):h+':'+m+'（未标时区）');
   }
   weather(body,add);
-  const normalized=body.slice(consumed).replace(/\b(FF[ :=]*\d+(?:\.\d+)?)\s*(LBS?|KGS?)\/H(?:R)?\b/g,
-    (_,v,u)=>v+(u.startsWith('LB')?'PPH':'KGH')).replace(/(\d)\s*(KM\/H|M\/S)\b/g,(_,v,u)=>v+(u==='M/S'?'MPS':'KMH'));
+  const normalized=body.slice(consumed).replace(/\b(FF[ :=]*\d+(?:\.\d+)?)\s*(?:T|MT)\/H(?:R)?\b/g,'$1TPH').replace(/\b(FF[ :=]*\d+(?:\.\d+)?)\s*(LBS?|KGS?)\/H(?:R)?\b/g,
+    (_,v,u)=>v+(u.startsWith('LB')?'PPH':'KGH')).replace(/(\d)\s*(KM\/H|M\/S|FT\/MIN)\b/g,(_,v,u)=>v+({'M/S':'MPS','KM/H':'KMH','FT/MIN':'FPM'})[u]);
   for(const [,tag,token] of normalized.matchAll(pattern)){
     const v=token.replace(/\s/g,'');
     if(tag==='POS'&&(pos||/^\d{1,6}$/.test(v)))continue;
@@ -625,7 +644,7 @@ export function interpret(source){
       else if(localTime(v.replace(/Z$/,'')))add(times[tag],/Z$/.test(v)||tag==='UTC'?localTime(v.replace(/Z$/,'')):v+'（未标时区）');
     }else if(['GATE','STAND','RWY','REG','FLT','FLIGHT','TYPE','ACFT','SQUAWK','SQ','SID','STAR','WPT','NEXT','FIX','LAT','LON','LONG','POS'].includes(tag)){
       if(/\d/.test(v)||['WPT','NEXT','FIX'].includes(tag))add(fields[tag],v);
-    }else if(/^[+-]?\d/.test(v)||(/^(ALT|FALT|TA)$/.test(tag)&&/^FL\d{2,3}$/.test(v)))add(fields[tag],amount(tag,v));
+    }else if(/^[+-]?\d/.test(v)||(/^(ALT|FALT|TA|FL|CFL|RFL|TL)$/.test(tag)&&/^FL\d{2,3}$/.test(v)))add(fields[tag],amount(tag,v));
   }
   for(const m of body.matchAll(/(?:^|[\s/,])([A-Z]{4})(?=$|[\s/,])/g))if(airports.has(m[1])&&!rows.some(([,v])=>v===airports.get(m[1])))add('机场',airports.get(m[1]));
   return rows;
@@ -651,6 +670,7 @@ export function acarsTools(){
     ['位置报含风温','17 172436,32800,2105, 12500,N 30.532,E 115.117,29DEC26,27450, 32,- 45'],
     ['起降','Q1 ZBAA15001525170517150000ZSPD'],['位置','20 POSN31235E121805,,083010,350,ABCD,084010'],
     ['气象','METAR ZSPD 291600Z 03005G09MPS 5000 -RA SCT020 08/04 Q1018 NOSIG'],
+    ['公制换算','H1 ALT 33081FT/FOB 16520LB/GS 432KT/VS -1000FPM/FF 2200KG/H'],
     ['航班','CA1234 DEP ZBAA DEST ZSPD ETA 0830Z FL350 GS 432KT FOB 5100KG'],['清空','']]){
     const button=make('button',label);
     button.type='button';button.onclick=()=>{input.value=text;show()};
@@ -658,6 +678,6 @@ export function acarsTools(){
   }
   input.oninput=show;
   root.append(make('h3','报文译读与查码'),make('p','本地解析，支持 '+airportCount+' 个机场。可输入标签和正文，或按手台 RAW 页每行 20 字符粘贴。'),input,examples,results,
-    make('p','仅列出识别到的字段。航司自定义格式、单位和时区请对照原文。航班代码不一定代表实际承运人。'));
+    make('p','高度用米，油量和重量用吨，速度用千米/小时，升降率用米/秒。单位未确定时保留原值。航司自定义格式、单位和时区请对照原文。航班代码不一定代表实际承运人。'));
   return root;
 }

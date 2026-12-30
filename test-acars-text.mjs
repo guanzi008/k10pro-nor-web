@@ -20,7 +20,7 @@ check('17 ETA 2359,ZBAA,ZSPD','次日 07:59','上海浦东');
 assert.equal(interpret('17 ETA 2359,ZBAA,ZSPD').filter(([tag])=>tag==='预计到达').length,1);
 check('20 POSN31235E121805,,083010,350,ABCD,084010','北纬31.235°','东经121.805°','16:30:10','10668 米','ABCD','16:40:10');
 check('H1 #DFB/ETA 08:30Z/FOB 1000 LB/ALT 35000FT/GS 432KT/WD 285/TAT -26C/MACH .78',
-  '#DFB','16:30','453.6 千克','10668 米','800.1 千米/小时','285°','-26 摄氏度','0.78');
+  '#DFB','16:30','0.454 吨（原值 1000 磅）','10668 米','800.1 千米/小时','285°','-26 摄氏度','0.78');
 check('H1 /POS N31.123 E121.133/WIND 270/45KT','北纬31.123°','270°','45 节');
 check('METAR ZSPD 291600Z 03005G09MPS 5000 -RA SCT020 M08/M14 Q1018 NOSIG',
   '上海浦东','次日 00:00','18 千米/小时','阵风','5000 米','小雨','2000 英尺','-8 °C / -14 °C','1018 百帕','无显著变化');
@@ -37,7 +37,7 @@ const slash='POS290724/N 30.532/E115.117/98800/A5064';
 const report16='101438,22605,1110,   7.4,N 30.402 E115.368';
 const eu='2.B12345 161 M70AEU2773'+report16;
 for(const sample of [eu,eu.match(/.{1,20}/g).join('\n'),eu.replace(' 161 ','\x15161\x02')+'\x03']){
-  check(sample,'成都航空','EU2773','M70A','18:14:38','北纬30.402°','东经115.368°','22605 英尺 ≈ 6890 米','19:10','7.4（原报未注明单位）');
+  check(sample,'成都航空','EU2773','M70A','18:14:38','北纬30.402°','东经115.368°','6890 米（原值 22605 英尺）','19:10','7.4（原报未注明单位）');
 }
 check(report16,'18:14:38','东经115.368°');
 check('16 164020,30000,2305, 42,S 15.400,W 050.678','次日 00:40:20','南纬15.400°','西经050.678°','次日 07:05');
@@ -64,7 +64,7 @@ for(const input of [eu+'\x17',eu.replace('161 ','16A '),eu.replace('101438','241
 }
 const origin='2.B12345\x15176\x02M11AO30157';
 for(const s of [origin+slash+'\x03',origin+slash,(origin+slash).match(/.{1,20}/g).join('\n')]){
-  check(s,'顺丰航空','余油（推定）','98800 磅 ≈ 44814.9 千克','高度（推定）','5064 英尺 ≈ 1543.5 米','98800/A5064');
+  check(s,'顺丰航空','余油（推定）','44.815 吨（原值 98800 磅）','高度（推定）','1543.5 米（原值 5064 英尺）','98800/A5064');
 }
 check('17 '+slash,'缺少航班号','RAW');
 check(origin+slash+'/M 734','马赫数（推定）','0.734');
@@ -76,8 +76,8 @@ for(const bad of [slash,'17 '+slash,origin+slash+'\x17',origin.replace('176','17
   assert(!JSON.stringify(interpret(bad)).includes('（推定）'),bad);
 }
 const csv='17 172436,32800,2105, 12500,N 30.532,E 115.117,29DEC26,27450, 32,- 45';
-check(csv,'2026 年 12 月 29 日','次日 01:24:36','UTC 17:24:36','北纬30.532°','东经115.117°','32800 英尺 ≈ 9997.4 米',
-  '预计到达','次日 05:05','第 4 项原值 12500','274.5°','32 节 ≈ 59.3 千米/小时','静温 -45 摄氏度');
+check(csv,'2026 年 12 月 29 日','次日 01:24:36','UTC 17:24:36','北纬30.532°','东经115.117°','9997.4 米（原值 32800 英尺）',
+  '预计到达','次日 05:05','第 4 项原值 12500','274.5°','59.3 千米/小时（原值 32 节）','静温 -45 摄氏度');
 check(csv.replace('29DEC26','29FEB24'),'2024 年 2 月 29 日');
 check(csv.replace('27450','270'),'风向风速原值','270 / 32');
 check(csv.replace('2105','2500'),'时间原值');
@@ -86,10 +86,10 @@ for(const invalid of [csv+'\x17',csv.replace('17 ','20 '),csv.replace('29DEC26',
   assert(!JSON.stringify(interpret(invalid)).includes('32800 英尺'),invalid);
 }
 check('ALT FL320/SAT -40 F/FF 1000 LB/H/FF 2200KG/HR/QNH 29.92 INHG/GS 100 KM/H/WS 30 M/S/HDG 999/VS -1000 FPM',
-  '32000 英尺','9753.6 米','-40 摄氏度','453.6 千克/小时','2200 千克/小时','1013.2 百帕','100 千米/小时',
+  '32000 英尺','9753.6 米','-40 摄氏度','0.454 吨/小时（原值 1000 磅/小时）','2.200 吨/小时（原值 2200 千克/小时）','1013.2 百帕','100 千米/小时',
   '108 千米/小时','角度超出范围','-5.1 米/秒');
 check('ALT 350/FOB 4500/GS 300/WD 070','350（原报未注明单位）','4500（原报未注明单位）','300（原报未注明单位）','70°');
-check('WIND 270/50 KTS','270°','50 节 ≈ 92.6 千米/小时');
+check('WIND 270/50 KTS','270°','92.6 千米/小时（原值 50 节）');
 for(const bad of ['ALT 320KM/H','FOB 100KT','HDG 150LB','VS 1200KG','FF 4000FT','SAT 30M']){
   check(bad,'单位与字段不匹配或未知');
   assert(!JSON.stringify(interpret(bad)).includes('≈'));
@@ -108,7 +108,7 @@ check('2.B00001G_ 5 S82AMU0001','通用应答','MU0001');
 assert.deepEqual(interpret('POS290724'),[]);
 check('2.B12345 176 M11AO30\n157POS290724/N 30.53\n2/E115.117/98800/A50\n64','O30157','顺丰航空','北京 15:24','北纬30.532°','东经115.117°');
 check('17 POS290724/N 30.532/E115.','北纬30.532°','北京 15:24','未识别原值','E115.');
-check('17 POS290724/S 08.127/W003.102/FOB 3100KG','南纬08.127°','西经003.102°','3100 千克');
+check('17 POS290724/S 08.127/W003.102/FOB 3100KG','南纬08.127°','西经003.102°','3.100 吨（原值 3100 千克）');
 assert(!JSON.stringify(interpret('17 ETA 0830Z')).includes('位置报告'));
 assert(!JSON.stringify(interpret('17 POS290724/N 30.532/E115.')).includes('东经'));
 
@@ -116,7 +116,7 @@ const f80='3N01 POSRPT 5018/29 VVTS/ZBAD VN-A663  /POS N304804E1135743/ALT +3308
 const raw80='2VN-A663 801 M01AVJ5018'+f80;
 for(const msg of [raw80,raw80.match(/.{1,20}/g).join('\n'),raw80.replace(' 801 ','\x15801\x02')+'\x03']){
   check(msg,'VJ5018','越捷航空','位置报告','VN-A663','胡志明市新山一','北京大兴','29 日','3N01',
-    '北纬30°48′04″','30.80111°','东经113°57′43″','113.96194°','33081 英尺 ≈ 10083.1 米',
+    '北纬30°48′04″','30.80111°','东经113°57′43″','113.96194°','10083.1 米（原值 33081 英尺）',
     'M 0.768','07310（原报未注明单位）','次日 00:51','UTC 16:51');
 }
 check(f80.match(/.{1,20}/g).join('\n'),'航班号 5018','需粘贴 RAW','07310');
@@ -130,16 +130,15 @@ check(raw80.replace('N304804E1135743','N30.801,E113.962'),'北纬30.801°','东�
 check(raw80.replace('N304804E1135743','N30801E113962'),'北纬30.801°','东经113.962°');
 check(raw80.replace('1651','2460').replace('304804','306004'),'坐标原值','时刻原值');
 check(raw80+'/TAS 440/GS 451/WND 230045/SAT -48/XABC XYZ','440 节','451 节','230°','45 节','-48 摄氏度','XABC XYZ');
-check(raw80.replace('07310','7310KG'),'7310 千克');
+check(raw80.replace('07310','7310KG'),'7.310 吨（原值 7310 千克）');
 assert(!JSON.stringify(interpret(raw80+'\x17')).includes('马赫数'));
-console.log(airportCount,'airports,',Object.keys(labels).length,'labels, ACARS operational, position, weather and fallback checks passed');
 
 const zhec='2.B-221N B97 M63AO37225/ZHEC.TI2/040ZHECA5196';
 const ehuPos='2.B-220R 175 M01AO36863POS291842/N 30.603/E115.077/16520/A4084';
 for(const text of [zhec,zhec.match(/.{1,20}/g).join('\n'),zhec.replace(' B97 ','\x15B97\x02')+'\x03']){
   check(text,'B-221N','M63A','O37225','顺丰航空','进场通播请求','ZHEC / EHU','鄂州花湖','5196 · 通过','040 · 每行 40');
 }
-check(ehuPos.match(/.{1,20}/g).join('\n'),'B-220R','O36863','顺丰航空','次日 02:42','29 日 UTC','北纬30.603°','东经115.077°','16520 磅','7493.3 千克','4084 英尺','1244.8 米');
+check(ehuPos.match(/.{1,20}/g).join('\n'),'B-220R','O36863','顺丰航空','次日 02:42','29 日 UTC','北纬30.603°','东经115.077°','16520 磅','7.493 吨（原值 16520 磅）','4084 英尺','1244.8 米');
 check('B9 TI2/024MCI AA09B','进场通播请求','机场 MCI','A09B · 通过');
 check('/SPLATYA.TI2/040ZBAAD','离场通播请求','北京首都','未确认');
 check('/ZHEC.TI2/040ZHECA5197','不符','计算值 5196');
@@ -150,3 +149,15 @@ check('A9 /ZHEC.TI2/ZHEC ARR ATIS G 1843Z RWY 01L WIND 090/06KT QNH 1022HPA T23 
 for(const bad of [zhec+'\x17',zhec.replace('B97','B9A'),zhec.replace('040','X40'),zhec.slice(0,-5)]){
   assert(!JSON.stringify(interpret(bad)).includes('进场通播请求'),bad);
 }
+
+check('H1 FOB 1300 L/FUEL 270GAL','1300 升','270 加仑','未给出燃油密度');
+check('FUEL 15.6MT/FOB 0KG/FF 1000 KGS/H/FF 1000LBS/HR/GW 145000KG/TOW 70000LBS',
+  '15.6 吨','0.000 吨','1.000 吨/小时','0.454 吨/小时','145.000 吨','31.751 吨');
+check('FOB 7500.5KG/FOB 5000 LBS/FOD 250KG/ZFW 61000KG/LW 55000KG', '7.501 吨', '2.268 吨','0.250 吨','61.000 吨','55.000 吨');
+check('ALT -500FT/FALT 1000M/TA 10KM/TL FL350/GS 490 KTS/VS 3 M/S/VS -500 FT/MIN',
+  '-152.4 米','1000 米','10000 米','10668 米','907.5 千米/小时','3 米/秒','-2.5 米/秒');
+check(raw80.replace('07310','5000LBS')+'/GS 150KM/H/TAS 220KT','2.268 吨','150 千米/小时','407.4 千米/小时');
+for(const f of ['FOB 7310','FOB 20L','FOB 500GAL','FUEL 150FT','FOB 100KTS',raw80,eu]){
+  assert(!JSON.stringify(interpret(f)).includes(' 吨'),f);
+}
+console.log(airportCount,'airports,',Object.keys(labels).length,'labels, ACARS operational, position, weather and fallback checks passed');
