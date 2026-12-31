@@ -2788,7 +2788,7 @@ export const profiles = {
       "bytes": 16384
     },
     "routes": {
-      "asset": "98deaa9edeefe57befb20eea1473d893179eba915c6bc26ae291ec1ce9fa6246",
+      "asset": "e87f9bc014fa5a30d940bac99ff6007d317ec5e5cb14b79d047e83f0813bf2ae",
       "bytes": 32768
     }
   },
@@ -2846,7 +2846,7 @@ export const profiles = {
       "bytes": 16384
     },
     "routes": {
-      "asset": "98deaa9edeefe57befb20eea1473d893179eba915c6bc26ae291ec1ce9fa6246",
+      "asset": "e87f9bc014fa5a30d940bac99ff6007d317ec5e5cb14b79d047e83f0813bf2ae",
       "bytes": 32768
     }
   },

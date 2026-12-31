@@ -1,11 +1,11 @@
-import {acarsTools} from './acars.mjs?v=10';
+import {acarsTools} from './acars.mjs?v=11';
 import {lbjTools} from './lbj.mjs?v=ext1';
 import {migrationPlan} from './migration.mjs?v=apps53';
 import { exportForm } from "./pager.mjs";
-import {profiles} from './release.mjs?v=tune12';
-import history49 from './catalog.mjs?v=tune12';
-import latest53 from './8.01.53/catalog.mjs?v=tune12';
-import { AppInstaller, appHash, readModule } from './client.mjs?v=tune12';
+import {profiles} from './release.mjs?v=acars11';
+import history49 from './catalog.mjs?v=acars11';
+import latest53 from './8.01.53/catalog.mjs?v=acars11';
+import { AppInstaller, appHash, readModule } from './client.mjs?v=acars11';
 import { WebSerialTransport } from './protocol/transports.mjs?v=serial2';
 
 const $=id=>document.getElementById(id);
@@ -805,7 +805,7 @@ navigator.serial?.addEventListener('disconnect',e=>{
   }
 });
 
-import { setupFirmware } from './firmware.mjs?v=tune12';
+import { setupFirmware } from './firmware.mjs?v=acars11';
 setupFirmware(async () => {
   if (busy) throw Error('请等待插件操作结束。');
   const current=connected()?firmwareName(profile):null;

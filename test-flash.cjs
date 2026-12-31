@@ -691,7 +691,15 @@ function reply(cmd,payload){
  assert.deepEqual(systemNor,assets[21]);
  assert.equal(routeWrites,0);
  await p.click('#connect');
- console.log('ACARS routes 18/19 → 20/21, v9 fallback and reconnect OK');
+ // RX 11 adds sixteen pages in the erased tail of the RX 10 package.
+ const oldRoutes=readFileSync(resolve(__dirname,'docs/resources/98deaa9edeefe57befb20eea1473d893179eba915c6bc26ae291ec1ce9fa6246.bin'));
+ oldRoutes.copy(routesNor);
+ await p.click('#connect');
+ await p.waitForSelector('#led.on');
+ assert.deepEqual(routesNor,routesAsset);
+ assert.equal(routeWrites,16);
+ await p.click('#connect');
+ console.log('ACARS routes 18/19 → 20/21, RX 10 → 11, v9 fallback and reconnect OK');
  // Replay the released package that exposed the 192-byte request.
  const packagePath='docs/8.01.53/examples/ble-report.k10app';
  const fixture=require('node:child_process').execFileSync('git',['show','1627262:'+packagePath],{cwd:__dirname});
