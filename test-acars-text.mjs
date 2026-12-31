@@ -176,4 +176,46 @@ check('21 POSN 31.511E121.433, 98,110800,23961,25820, 65,-23,114212,ZSPD','东�
 check('22 N 311024E1210010,-------,194936,30418, ,      , ,M 42,27335  42, 107,','北纬31.17333','东经121.00278','-42 摄氏度','273.35°','107°');
 check('12 POSN 311024E1210010,-------,1244,1446,,-  4,23249  12,FOB   73,ETA 1303,ZBAA,ZSPD,','北纬31.17333','4407.4 米','21:03','北京首都');
 check('27 POS01CSN1234/02160818ZGGGZBAA FUEL 153 TEMP -37 WDIR 21038 WSPD 050 LATN 29.630 LONE113.221 ETA0912 TUR ALT 33003','CSN1234','广州白云','16:18','17:12','210.38°','-37 摄氏度','北纬29.630');
+
+const mu='2.B-6012 110 M73AMU9196POS  CAS 253,LAT N 31.175,LON E112.603,ALT 35074,FOB 14000,UTC 071630,PD ----.--,WD 259,WS  164,TAT - 18';
+const coords11=['北纬31.175°','东经112.603°'];
+const east11=[...coords11,'10690.6 米','468.6 千米/小时','303.7 千米/小时','259°','-18 摄氏度','北京 15:16:30','无数据','14000（原报未注明单位）'];
+check(mu,'MU9196','M73A','B-6012','中国东方航空',...east11);
+for(const flight of ['MU9196','CA1234','CZ0921','3U5036','NH0421','ZZ2104']){
+  for(const gap of [' ', '  ', '\r\n', '\t','   ']){
+    const body=mu.slice(23).replace(/ +/g,gap);
+    for(const sample of ['11 '+body,'11\n'+body,'2.B-6012\x15110\x02M73A'+flight+body+'\x03']){
+      check(sample,...east11);
+      const rows=interpret(sample);
+      for(const field of ['纬度','经度','报告时刻','高度','风速','总温','校正空速'])
+        assert.equal(rows.filter(([k])=>k===field).length,1,field+' '+JSON.stringify(rows));
+    }
+  }
+}
+check(mu.match(/.{1,20}/g).join('\n'),...east11);
+check(mu.slice(23),...east11);
+check('H1 LAT N 31.175/LONG E 112.603',...coords11);
+check('B5 LAT:31.175N, LON=112.603E',...coords11);
+check('5Z LAT=+31.175; LONG=+112.603',...coords11);
+check('ZZ LAT N 31.175 LON E 112.603 TAT - 18C',...coords11,'-18 摄氏度');
+check('H1 LAT S 3110.500 / LON W11236.180','南纬31.17500°','西经112.60300°');
+check('H1 LAT N 90.000 LON W 180.000','北纬90.000°','西经180.000°');
+check('14 PRESENT   POSITION\nREPORT UTC 055933,LAT N 31.175,LONG E112.603,ALT 350',...coords11,'10668 米');
+check(mu.replace('UTC 071630','UTC ----').replace('WD 259','XQ ABC'),...coords11,'10690.6 米','XQ ABC','UTC 原值');
+check(mu.replace('FOB 14000','FOB 14000 LB'),...coords11,'6.350 吨');
+check('11 POS CAS 230, LAT N 31.175, LON E112.603, ALT 3000 M, UTC 10:03:51, TAT - 01 C',...coords11,'3000 米','18:03:51');
+check('11 POS CAS 250,LAT N 91.175,LON E112.603,ALT 35074','LAT 原值','东经112.603°','10690.6 米');
+check('11 POS CAS 250,LAT N 31.175,LON E112.603,UTC 072030,LAT S 10.200',...coords11,'南纬10.200°');
+check('11 POS CAS 250,LAT N 31.175,LON E112.603,ALT 35074,UTC 071630\x17',...coords11,'分块');
+check('20 POS  N 31235 E 121405,,083010,350,ABCD,084010','北纬31.39167°','东经121.67500°');
+for(const invalid of ['H1 LAT E 31.175/LON N112.603','H1 LAT N 91.175/LON E180.001',
+    'H1 LAT N3160.99/LON E11260.000','H1 LAT N 31.17.5 LON E112.603.X',
+    'H1 LAT N 12345 LON E112603', 'H1 #DFB-14221231260723030668264-19-01260722\x17']){
+  assert(!interpret(invalid).some(([k,v])=>/北纬|南纬|东经|西经/.test(v)),invalid);
+}
+check('2.B12345 H10 D01AMU2087#DFB-14221231260723030668264-19-01260722\x17','MU2087','飞行数据采集系统','分块','定长参数串');
+check('ZZ LAT 31.175/LON 112.603','31.175°（方向未标）','112.603°（方向未标）');
+check('11 POS CAS 260,LAT N31.175,LON E112.603,ALT FL350,UTC 001234','10668 米','08:12:34');
+check('H1 LAT S31.175 LON W112.603','南纬31.175°','西经112.603°');
+check('H1 LAT 31175 LON 112603','LAT 原值','31175','LON 原值','112603');
 console.log(airportCount,'airports,',Object.keys(labels).length,'labels, ACARS operational, position, weather and fallback checks passed');

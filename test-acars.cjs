@@ -21,6 +21,10 @@ const {createHash}=require('node:crypto');
    assert.doesNotMatch(await page.innerText('#details'),/换频清空/);
    assert(await page.locator('#modal').evaluate(m=>m.scrollWidth<=m.clientWidth+1));
    const tool=page.locator('.acars-tools');
+   await tool.locator('textarea').fill('2.B-6012 110 M73AMU9196POS  CAS 253,LAT N 31.175,LON E112.603,ALT 35074,FOB 14000,UTC 071630,PD ----.--,WD 259,WS  164,TAT - 18');
+   for(const term of ['MU9196','北纬31.175°','东经112.603°','10690.6 米','468.6 千米/小时','303.7 千米/小时','-18 摄氏度','北京 15:16:30','无数据'])
+     assert((await tool.innerText()).includes(term),term);
+   assert(await page.locator('#modal').evaluate(m=>m.scrollWidth<=m.clientWidth+1));
    await tool.getByText('通播请求',{exact:true}).click();
    for(const term of ['O37225','鄂州花湖','进场通播请求','5196 · 通过'])assert((await tool.innerText()).includes(term));
    await tool.getByText('顺丰位置报',{exact:true}).click();
