@@ -160,6 +160,16 @@ export default [
     "sha": "fb30ad79f6fb193839cde10fd97a4101989292287e5f96596a4480fcb95e6e69"
   },
   {
+    "id": "sat-pass",
+    "category": "工具",
+    "name": "卫星离线跟频",
+    "title": "Sat Pass",
+    "desc": "同步手机过境计划后可断开手机。FM 显示上下行和亚音，机身 PTT 通话。需要支持离线跟频的 8.01.53 工作台固件。",
+    "keys": "先在手机工作台的过境页同步计划。手台按 0 停止，EXIT 返回主屏。SSTV 缓存录音结束后到手机取回。",
+    "bytes": 1884,
+    "sha": "6a918a6a39493081ef63fa26fe3f87dc9abfe6e2826d65a8452242a07ba5365a"
+  },
+  {
     "id": "resistor",
     "category": "工具",
     "name": "色环电阻",
