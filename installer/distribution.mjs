@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Only data comes from the release server. All JS, USB and flash logic stays local.
-import {release as bundledRelease,profiles as bundledProfiles} from './release.mjs?v=sync113';
-import bundled49 from './catalog.mjs?v=sync113';
-import bundled53 from './8.01.53/catalog.mjs?v=sync113';
-import {identify} from './boot.mjs?v=sync113';
-import {readModule,appHash} from './client.mjs?v=sync113';
-import floor from './distribution-version.mjs?v=sync113';
+import {release as bundledRelease,profiles as bundledProfiles} from './release.mjs?v=sync114';
+import bundled49 from './catalog.mjs?v=sync114';
+import bundled53 from './8.01.53/catalog.mjs?v=sync114';
+import {identify} from './boot.mjs?v=sync114';
+import {readModule,appHash} from './client.mjs?v=sync114';
+import floor from './distribution-version.mjs?v=sync114';
 
 const base='https://k10.mm.md/';
 const hash=value=>typeof value==='string' && /^[a-f0-9]{64}$/.test(value);

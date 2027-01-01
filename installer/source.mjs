@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {chooseRelease} from './distribution.mjs?v=sync113';
+import {chooseRelease} from './distribution.mjs?v=sync114';
 
 const tab=window.parent===window?new URLSearchParams(location.search).get('tab'):window.parent.workbenchInstaller?.tab();
 if(['slots','fw','updates'].includes(tab))document.body.dataset.tab=tab;
