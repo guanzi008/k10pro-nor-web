@@ -228,7 +228,9 @@ async function connect(){
         item=>item.hash===fingerprint.getUint32(4,true));
       control=previous || profile.control;
       workbench=await downloadResources(control.asset,control.bytes);
-      if(previous?.system){
+      // Protocols 15, 17, 19 and 21 shared a control image but each
+      // has its own system code. Only 21 changed the system in-place.
+      if(client.version===21 && previous?.system){
         system=await downloadResources(previous.system.asset,previous.system.bytes);
         systemProfile={...profile,previousSectors:[...profile.previousSectors,...previous.system.previousSectors]};
       }

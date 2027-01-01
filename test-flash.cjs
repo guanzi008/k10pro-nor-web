@@ -29,6 +29,8 @@ function reply(cmd,payload){
  const textAsset=textProfile&&readFileSync(resolve(__dirname,'docs/resources',textProfile.asset+'.bin'));
  const controlAsset=readFileSync(resolve(__dirname,'docs/resources',profiles.mainWorkbench.control.asset+'.bin'));
  const previousControls=profiles.mainWorkbench.previousControls.map(({asset})=>readFileSync(resolve(__dirname,'docs/resources',asset+'.bin')));
+ const sharedControl=previousControls.find(data=>createHash('sha256').update(data).digest('hex').startsWith('af80e159419f'));
+ assert(sharedControl);
  let targetControl=controlAsset;
  const firstControl=readFileSync(resolve(__dirname,'docs/resources','c65f451c936cf3f36aa159874d2703d2aafc5da441b46a7cd08d9f0314c166cf.bin'));
  const completeSector=protocol=>appHash(Buffer.concat([assets[protocol],Buffer.alloc(4096-assets[protocol].length,255)]));
@@ -39,6 +41,7 @@ function reply(cmd,payload){
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  let mode,seq,blocks,raw,connects,version,appProtocol=0;
+ const radioControl=()=>[15,17,19].includes(appProtocol)?sharedControl:targetControl;
  let partialApp=Buffer.alloc(0),oldSector,installedBlocks=0,resourcesWritten=0,eraseCount=0,resourceRequests=0;
  const flightAsset=readFileSync(resolve(__dirname,'docs/resources',profiles.main.flight.asset+'.bin'));
  const routesAsset=readFileSync(resolve(__dirname,'docs/resources',profiles.main.routes.asset+'.bin'));
@@ -103,7 +106,7 @@ function reply(cmd,payload){
      if(result[0]===255 && [15,17,19,21].includes(appProtocol)){
        attachment=Buffer.alloc(8);
        attachment.writeUInt32LE(reportedSystem??appHash(assets[appProtocol]));
-       attachment.writeUInt32LE(appHash(targetControl),4);
+       attachment.writeUInt32LE(appHash(radioControl()),4);
      }
      const eraseOp=appProtocol>=9?48:40;
      if(result[0]===eraseOp){
@@ -185,14 +188,14 @@ function reply(cmd,payload){
        assert([15,17,19,21].includes(appProtocol));
        const offset=result[1]*4096+body.readUInt32LE(8);
        assert.equal(offset%256,0);
-       assert(offset+256<=controlNor.length);
+       assert(offset+256<=radioControl().length);
        const page=controlNor.subarray(offset,offset+256);
        if(result[0]===51){
          attachment=Buffer.alloc(4);
          attachment.writeUInt32LE(appHash(page));
        }else{
          const next=body.subarray(12,-2);
-         assert.deepEqual(next,targetControl.subarray(offset,offset+256));
+         assert.deepEqual(next,radioControl().subarray(offset,offset+256));
          if(page.some((byte,i)=>(byte&next[i])!==next[i]))result[4]=3;
          else {next.copy(page);controlWrites++;}
        }
@@ -351,7 +354,8 @@ function reply(cmd,payload){
      resourceState(0,assets[appProtocol].length/([15,17,19,21].includes(appProtocol)?256:257));
      await p.evaluate(()=>window.normalMode=true);
      await p.click('#connect');
-     await p.waitForSelector('#led.on',{timeout:60000});
+     await p.waitForSelector('#led.on, #modal[open]',{timeout:60000});
+     if(await p.isVisible('#modal'))throw Error(await p.textContent('#details'));
      assert((await p.textContent('#catalog-version')).includes(appProtocol===4?'8.01.49':'8.01.53'));
    }
    await p.selectOption('#fw-version',extended?target:'local');
@@ -454,18 +458,21 @@ function reply(cmd,payload){
  firstControl.copy(controlNor);
  controlWrites=0;
  const connectWorkbench=async()=>{
-   appProtocol=15;
+   appProtocol=21;
    await p.evaluate(()=>window.normalMode=true);
    await p.click('#connect');
    await p.waitForSelector('#led.on, #modal[open]',{timeout:60000});
  };
+ // Future resource families are exercised separately below.
+ const savedFlight=Buffer.from(flightNor),savedDetail=Buffer.from(detailNor),savedRoutes=Buffer.from(routesNor);
+ flightAsset.copy(flightNor);detailAsset.copy(detailNor);routesAsset.copy(routesNor);
  resourceState(completeSector(14));
  reportedSystem=profiles.mainWorkbench.olderSystem;
  await connectWorkbench();
  assert.match(await p.textContent('#details'),/早期工作台固件/);
  assert.equal(resourceRequests+eraseCount+controlWrites,0);
  await p.keyboard.press('Escape');
- reportedSystem=(appHash(assets[15])^1)>>>0;
+ reportedSystem=(appHash(assets[21])^1)>>>0;
  await connectWorkbench();
  assert.match(await p.textContent('#details'),/NOR 资源与手台当前的工作台固件不匹配/);
  assert.equal(resourceRequests+eraseCount+controlWrites,0);
@@ -476,7 +483,7 @@ function reply(cmd,payload){
  assert.match(await p.textContent('#status'),/资源已就绪/);
  assert.equal(resourceRequests>16,true);
  assert.deepEqual(erasedFingerprints,[completeSector(14)]);
- assert.deepEqual(systemNor,assets[15]);
+ assert.deepEqual(systemNor,assets[21]);
  assert.deepEqual(controlNor,controlAsset);
  assert.deepEqual(erasedControl,profiles.mainWorkbench.control.previousSectors
    .flatMap((values,index)=>index<2 && values.length?[0x4e50030d+index]:[]));
@@ -496,7 +503,7 @@ function reply(cmd,payload){
  await p.selectOption('#fw-version','mainWorkbench');
  console.log('installer USB release before navigation OK');
 
- resourceState(completeSector(15));
+ resourceState(completeSector(21));
  controlWrites=0;
  await connectWorkbench();
  assert.match(await p.textContent('#status'),/资源已就绪/);
@@ -507,23 +514,23 @@ function reply(cmd,payload){
    targetControl=target;
    const old=target.length===8192;
    const legacy=readFileSync(resolve(__dirname,'docs/resources',profiles.mainWorkbench.previousControls[0].system.asset+'.bin'));
-   const currentSystem=assets[15];
-   if(old)assets[15]=legacy;
-   resourceState(completeSector(15));
+   const currentSystem=assets[21];
+   if(old)assets[21]=legacy;
+   resourceState(completeSector(21));
    controlWrites=0;
    await connectWorkbench();
    assert.match(await p.textContent('#status'),/资源已就绪/);
    assert.equal(systemWrites+eraseCount,0);
    assert.deepEqual(controlNor.subarray(0,targetControl.length),targetControl);
-   assert.equal(await p.getByRole('heading',{name:'卫星离线跟频',exact:true}).count(),0);
-   assets[15]=currentSystem;
+   assert.equal(await p.getByRole('heading',{name:'卫星离线跟频',exact:true}).count(),old?0:1);
+   assets[21]=currentSystem;
    assert(controlWrites>0);
    await p.click('#connect');
  }
  controlWrites=0;
  const controlBackup=Buffer.from(controlNor);
  controlNor.fill(0);
- resourceState(completeSector(15));
+ resourceState(completeSector(21));
  await connectWorkbench();
  await decideResource(0x30d);
  await p.waitForSelector('#led.on');
@@ -550,10 +557,11 @@ function reply(cmd,payload){
  await decideResource(0x30e,true);
  await p.waitForSelector('#led.on');
  assert.deepEqual(forced,[0x4e500304,0x4e50030e]);
- assert.deepEqual(systemNor,assets[15]);
+ assert.deepEqual(systemNor,assets[21]);
  assert.deepEqual(controlNor,controlAsset);
  assert.match(await p.textContent('#status'),/资源已就绪/);
  await p.click('#connect');
+ savedFlight.copy(flightNor);savedDetail.copy(detailNor);savedRoutes.copy(routesNor);
  console.log('workbench resource identity, migration, idempotent reconnect and occupied NOR checks OK');
  if(textAsset){
    assert.deepEqual(textNor,textAsset);
@@ -639,6 +647,7 @@ function reply(cmd,payload){
  await p.click('#connect');
  await p.waitForSelector('#led.on');
  assert.deepEqual(systemNor,assets[17]);
+ assert.deepEqual(controlNor.subarray(0,8192),sharedControl);
  assert.equal(flightWrites,0);
  await p.click('#connect');
  console.log('Flight runtime 14 to 16, 15 to 17, conflict, compat download, reconnect OK');
@@ -669,6 +678,7 @@ function reply(cmd,payload){
  await p.click('#connect');
  await p.waitForSelector('#led.on');
  assert.deepEqual(systemNor,assets[19]);
+ assert.deepEqual(controlNor.subarray(0,8192),sharedControl);
  assert.equal(detailWrites+flightWrites,0);
  await p.click('#connect');
  console.log('ACARS 16 → 18 and 17 → 19, v7 fallback and reconnect OK');
@@ -698,6 +708,8 @@ function reply(cmd,payload){
  await p.click('#connect');
  await p.waitForSelector('#led.on');
  assert.deepEqual(systemNor,assets[21]);
+ assert.deepEqual(controlNor,controlAsset);
+ assert.equal(await p.getByRole('heading',{name:'卫星离线跟频',exact:true}).count(),1);
  assert.equal(routeWrites,0);
  await p.click('#connect');
  // RX 11 adds sixteen pages in the erased tail of the RX 10 package.
