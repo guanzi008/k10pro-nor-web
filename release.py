@@ -176,8 +176,14 @@ def control_migrations(target, *sources):
         sectors.append(list(dict.fromkeys(known)))
     return sectors
 
+# First local 12 KiB package. Only its complete sector fingerprints
+# are needed for migration to the final PTT release fix.
+preview_sectors = [970324800, 151443841, 1786858897]
 all_controls = [workbench_assets, *previous_controls, older_control]
 profiles['mainWorkbench']['control']['previousSectors'] = control_migrations(workbench_assets, *all_controls)
+for i,previous in enumerate(preview_sectors):
+    if previous != sector_fingerprint(workbench_assets[4096*i:4096*(i+1)]):
+        profiles['mainWorkbench']['control']['previousSectors'][i].append(previous)
 profiles['mainWorkbench']['previousControls'] = [
     dict(asset=digest(data), bytes=len(data), hash=sector_fingerprint(data),
          system=dict(asset=digest(old21),bytes=len(old21),previousSectors=partial_workbench_sectors(workbench_system)),

@@ -428,6 +428,7 @@ function reply(cmd,payload){
    await p.click('#connect');
    if(!accepted && protocol>=6)await decideResource(0x304);
    await p.waitForSelector('#led.on');
+   assert.equal(await p.getByRole('heading',{name:'卫星离线跟频',exact:true}).count(),0);
    assert.equal(await p.getByRole('heading',{name:'蓝牙上报',exact:true}).count(),protocol>=7?1:0);
    if(accepted){
      const total=assets[protocol].length/257;
@@ -447,6 +448,8 @@ function reply(cmd,payload){
    console.log('resource profile',protocol,initialSector.toString(16),resourcesWritten,eraseCount);
  }
  await p.selectOption('#fw-version','mainWorkbench');
+ await p.fill('#search','');
+ assert.equal(await p.getByRole('heading',{name:'卫星离线跟频',exact:true}).count(),1);
  assert(await p.isVisible('#workbench-link'));
  firstControl.copy(controlNor);
  controlWrites=0;
@@ -476,13 +479,13 @@ function reply(cmd,payload){
  assert.deepEqual(systemNor,assets[15]);
  assert.deepEqual(controlNor,controlAsset);
  assert.deepEqual(erasedControl,profiles.mainWorkbench.control.previousSectors
-   .flatMap((values,index)=>values.length?[0x4e50030d+index]:[]));
+   .flatMap((values,index)=>index<2 && values.length?[0x4e50030d+index]:[]));
  assert(controlWrites>0);
  // Navigation must wait for completion of the browser's native port close.
  let released=false;
  await p.exposeFunction('captureClose',()=>{released=true;});
  await p.evaluate(()=>window.delayClose=true);
- const targetUrl='https://guanzi008.github.io/k10pro-workbench-web/?v=113';
+ const targetUrl='https://guanzi008.github.io/k10pro-workbench-web/?v=114';
  await p.route(targetUrl,route=>route.fulfill({contentType:'text/html',body:'<title>USB handoff</title>'}));
  assert.equal(await p.textContent('#workbench-link'),'断开并打开网页工作台');
  await p.click('#workbench-link');
@@ -512,6 +515,7 @@ function reply(cmd,payload){
    assert.match(await p.textContent('#status'),/资源已就绪/);
    assert.equal(systemWrites+eraseCount,0);
    assert.deepEqual(controlNor.subarray(0,targetControl.length),targetControl);
+   assert.equal(await p.getByRole('heading',{name:'卫星离线跟频',exact:true}).count(),0);
    assets[15]=currentSystem;
    assert(controlWrites>0);
    await p.click('#connect');
