@@ -11,7 +11,7 @@ const base='https://k10.mm.md/';
 const hash=value=>typeof value==='string' && /^[a-f0-9]{64}$/.test(value);
 const uint=n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff;
 const validList=v=>Array.isArray(v)&&v.length<=2048&&v.every(uint);
-const validSectors=v=>Array.isArray(v)&&v.length===2&&v.every(validList);
+const validSectors=v=>Array.isArray(v)&&[2,3].includes(v.length)&&v.every(validList);
 const check=ok=>{if(!ok)throw Error('发布包校验失败');};
 const sha=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
   n=>n.toString(16).padStart(2,'0')).join('');
@@ -98,7 +98,12 @@ export async function verifyBundle(index,bytes){
       check(p.control.bytes===local.control.bytes && uint(p.olderSystem) &&
         Array.isArray(p.previousControls) && p.previousControls.length<=128);
       for(const c of [p.control,...p.previousControls]){
-        const file=get(c.asset,p.control.bytes);
+        check([8192,12288].includes(c.bytes) && c.previousSectors.length*4096===c.bytes);
+        const file=get(c.asset,c.bytes);
+        if(c.system){
+          check(c!==p.control && c.system.bytes===4096 && validList(c.system.previousSectors));
+          get(c.system.asset,c.system.bytes);
+        }
         check(validSectors(c.previousSectors));
         if(c!==p.control)check(appHash(file)===c.hash);
       }

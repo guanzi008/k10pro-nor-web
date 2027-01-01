@@ -217,14 +217,19 @@ async function connect(){
     if(!detected)throw Error('当前固件没有对应的插件目录。');
     // Match the catalog to the connected ABI without changing the flash target.
     selectCatalog(detected);
-    const system=await downloadResources(profile.asset,profile.bytes);
+    let system=await downloadResources(profile.asset,profile.bytes);
+    let systemProfile=profile;
     let workbench,control;
     if(profile.control){
       const fingerprint=new DataView(identity.buffer,identity.byteOffset,identity.byteLength);
       const previous=identity.length===8 && profile.previousControls.find(
         item=>item.hash===fingerprint.getUint32(4,true));
       control=previous || profile.control;
-      workbench=await downloadResources(control.asset,profile.control.bytes);
+      workbench=await downloadResources(control.asset,control.bytes);
+      if(previous?.system){
+        system=await downloadResources(previous.system.asset,previous.system.bytes);
+        systemProfile={...profile,previousSectors:[...profile.previousSectors,...previous.system.previousSectors]};
+      }
       client.previousWorkbench=Boolean(previous);
       if(identity.length===8 && fingerprint.getUint32(0,true)===profile.olderSystem)
         throw Error('手台是早期工作台固件。请重新刷入新版工作台固件，正常开机后再连接。');
@@ -233,11 +238,11 @@ async function connect(){
         throw Error('NOR 资源与手台当前的工作台固件不匹配。请选用网页上的配套固件。');
     }
     transferStep='核对图标和运行库';
-    client.resourcesReady=await ensureResources(client,profile,system);
+    client.resourcesReady=await ensureResources(client,systemProfile,system);
     if(client.resourcesReady && workbench){
       transferStep='核对蓝牙控制资源';
       status('正在核对工作台运行库…');
-      client.workbenchConflict=!await installWithConfirmation(client,'工作台运行库',0x30d,2,()=>
+      client.workbenchConflict=!await installWithConfirmation(client,'工作台运行库',0x30d,workbench.length/4096,()=>
         client.installWorkbench(workbench,(n,total)=>status('正在核对工作台运行库 · '+n+' / '+total),
           control.previousSectors));
     }

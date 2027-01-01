@@ -37,6 +37,9 @@ def build():
     for row in profiles.values():
         for res in [row, row.get('control'), row.get('aprsText'), row.get('flight'), row.get('detail'),row.get('routes'), *row.get('previousControls', [])]:
             if res:
+                if res.get('system'):
+                    sys=res['system']
+                    include('resources/'+sys['asset']+'.bin',sys['asset'],sys['bytes'])
                 include('resources/'+res['asset']+'.bin', res['asset'], res.get('bytes',8192))
     for name in ('acarsrx','acarsrx-v6','acarsrx-v7','acarsrx-v9'):
         include('8.01.53/compat/'+name+'.k10app')

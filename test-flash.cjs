@@ -47,7 +47,7 @@ function reply(cmd,payload){
  let detailNor=Buffer.alloc(16384,255),detailWrites=0;
  let flightNor=Buffer.alloc(8192,255),flightWrites=0;
  let textNor=Buffer.alloc(32768,255),textReads=0,textWrites=0;
- let controlNor=Buffer.alloc(8192,255),controlWrites=0,reportedSystem;
+ let controlNor=Buffer.alloc(12288,255),controlWrites=0,reportedSystem;
  let systemNor,systemWrites,erasedFingerprints,erasedControl;
  const forced=[];
  let approved=null;
@@ -126,7 +126,7 @@ function reply(cmd,payload){
          }else if(address===0x4e500331){
            flightNor.fill(255,4096);
          }else{
-           assert([0x4e50030d,0x4e50030e].includes(address));
+           assert([0x4e50030d,0x4e50030e,0x4e50030f].includes(address));
            const offset=(address-0x4e50030d)*4096;
            controlNor.fill(255,offset,offset+4096);
          }
@@ -448,7 +448,7 @@ function reply(cmd,payload){
  }
  await p.selectOption('#fw-version','mainWorkbench');
  assert(await p.isVisible('#workbench-link'));
- controlNor=Buffer.from(firstControl);
+ firstControl.copy(controlNor);
  controlWrites=0;
  const connectWorkbench=async()=>{
    appProtocol=15;
@@ -502,12 +502,17 @@ function reply(cmd,payload){
  await p.click('#connect');
  for(const target of [...previousControls,previousControls[0],controlAsset]){
    targetControl=target;
+   const old=target.length===8192;
+   const legacy=readFileSync(resolve(__dirname,'docs/resources',profiles.mainWorkbench.previousControls[0].system.asset+'.bin'));
+   const currentSystem=assets[15];
+   if(old)assets[15]=legacy;
    resourceState(completeSector(15));
    controlWrites=0;
    await connectWorkbench();
    assert.match(await p.textContent('#status'),/资源已就绪/);
    assert.equal(systemWrites+eraseCount,0);
-   assert.deepEqual(controlNor,targetControl);
+   assert.deepEqual(controlNor.subarray(0,targetControl.length),targetControl);
+   assets[15]=currentSystem;
    assert(controlWrites>0);
    await p.click('#connect');
  }
@@ -534,7 +539,7 @@ function reply(cmd,payload){
  await p.click('#connect');
  assert.deepEqual(forced,[]);
  controlNor=Buffer.from(controlAsset);
- controlNor.fill(0,4096);
+ controlNor.fill(0,4096,8192);
  resourceState(0x12345678);
  await connectWorkbench();
  await decideResource(0x304,true);

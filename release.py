@@ -122,7 +122,8 @@ assert digest(older_control) == older_control_asset and len(older_control) == 81
 def partial_workbench_sectors(pack):
     return [sector_fingerprint(pack[:offset]) for offset in range(256, len(pack)+1, 256)]
 
-older_workbench_sectors = partial_workbench_sectors(older_workbench_system)
+old21 = old_system('e9a71afab9eb012ca949138fe41489afac36f2641f0969f86d45e56433bf16a4')
+older_workbench_sectors = partial_workbench_sectors(older_workbench_system)+partial_workbench_sectors(old21)
 profiles = {}
 for key, (protocol, pack) in packs.items():
     profile = dict(version='8.01.53', protocol=protocol, abi=2,
@@ -141,13 +142,14 @@ workbench_system = packs['mainWorkbench'][1]
 workbench_assets = verified_file(workbench, 'companion.bin')
 workbench_text = verified_file(workbench, 'aprs-text.bin')
 assert len(workbench_system) == 4096 and workbench_system.startswith(icons)
-assert len(workbench_assets) == 8192 and len(workbench_text) == 32768
+assert len(workbench_assets) == 12288 and len(workbench_text) == 32768
 (resources/(digest(workbench_system)+'.bin')).write_bytes(workbench_system)
 (resources/(digest(workbench_assets)+'.bin')).write_bytes(workbench_assets)
 (resources/(digest(workbench_text)+'.bin')).write_bytes(workbench_text)
 profiles['mainWorkbench']['control'] = dict(asset=digest(workbench_assets), bytes=len(workbench_assets))
 previous_controls = []
-for asset in ('22ae2d7bcbfeaae07630e4daa82080e95efb66e4d24f3281e83a31901784e51f',
+for asset in ('3f949a01bd5e74b916aab738f27a4fd373c49a30d3fcc575c28ab907b14da8f1',
+              '22ae2d7bcbfeaae07630e4daa82080e95efb66e4d24f3281e83a31901784e51f',
               'af80e159419f87999ec56fe127cb3423f8c37569e486e28881f1086a4d84f600',
               '2c317abaef68444acb6783fc670006b4ae36b67080c56a14025fcfe86e6209a4',
               '74c8428e3f6c0a97586870363e4e611dd6c688d1768919a5e162978b7a4ae191',
@@ -165,11 +167,11 @@ for asset in ('22ae2d7bcbfeaae07630e4daa82080e95efb66e4d24f3281e83a31901784e51f'
 
 def control_migrations(target, *sources):
     sectors = []
-    for offset in (0, 4096):
+    for offset in range(0,len(target),4096):
         known = []
         for pack in sources:
             old_sector = pack[offset:offset+4096]
-            if old_sector != target[offset:offset+4096]:
+            if old_sector and old_sector != target[offset:offset+4096]:
                 known.extend(reversed(partial_workbench_sectors(old_sector)))
         sectors.append(list(dict.fromkeys(known)))
     return sectors
@@ -177,7 +179,9 @@ def control_migrations(target, *sources):
 all_controls = [workbench_assets, *previous_controls, older_control]
 profiles['mainWorkbench']['control']['previousSectors'] = control_migrations(workbench_assets, *all_controls)
 profiles['mainWorkbench']['previousControls'] = [
-    dict(asset=digest(data), hash=sector_fingerprint(data), previousSectors=control_migrations(data, *all_controls))
+    dict(asset=digest(data), bytes=len(data), hash=sector_fingerprint(data),
+         system=dict(asset=digest(old21),bytes=len(old21),previousSectors=partial_workbench_sectors(workbench_system)),
+         previousSectors=control_migrations(data, *all_controls))
     for data in previous_controls
 ]
 profiles['mainWorkbench']['aprsText'] = dict(asset=digest(workbench_text), bytes=len(workbench_text))

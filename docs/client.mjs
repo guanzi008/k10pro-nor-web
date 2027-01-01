@@ -307,7 +307,7 @@ export class AppInstaller {
   async replaceResourceSector(sector) {
     if (!Number.isInteger(sector) || appABI[this.version]!==2 ||
         !(sector===0x304 || ([20,21].includes(this.version) && sector>=0x336 && sector<=0x33d) || ([18,19,20,21].includes(this.version) && sector>=0x332 && sector<=0x335) || ([16,17,18,19,20,21].includes(this.version) && (sector===0x330 || sector===0x331)) || (this.version>=14 && sector>=0x305 && sector<=0x30c) ||
-          ([15,17,19,21].includes(this.version) && (sector===0x30d || sector===0x30e))))
+          ([15,17,19,21].includes(this.version) && (sector===0x30d || sector===0x30e || (this.version===21 && sector===0x30f)))))
       throw Error('只能覆盖当前固件的资源扇区');
     const payload=new Uint8Array(this.version>=7?8:4);
     view(payload).setUint32(0,0x4e500000|sector,true);
@@ -320,7 +320,7 @@ export class AppInstaller {
   }
 
   async migrateWorkbenchSector(sector,fingerprints) {
-    if(![15,17,19,21].includes(this.version) || (sector!==0 && sector!==1))throw Error('蓝牙控制资源区无效');
+    if(![15,17,19,21].includes(this.version) || (sector!==0 && sector!==1 && !(sector===2 && this.version===21)))throw Error('蓝牙控制资源区无效');
     return this.migrateResourceSector(0x30d+sector,fingerprints);
   }
 
@@ -411,7 +411,7 @@ export class AppInstaller {
   }
 
   async installWorkbench(data, progress, previousSectors = []) {
-    if(![15,17,19,21].includes(this.version) || data.length!==2*4096)throw Error('工作台资源与固件版本不匹配');
+    if(![15,17,19,21].includes(this.version) || ![8192,12288].includes(data.length))throw Error('工作台资源与固件版本不匹配');
     await this.installResourcePages(data,51,progress,previousSectors);
   }
 
