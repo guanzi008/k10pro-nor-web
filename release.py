@@ -176,6 +176,12 @@ def control_migrations(target, *sources):
         sectors.append(list(dict.fromkeys(known)))
     return sectors
 
+# The first public 12 KiB controller uses the same system as the current
+# release. Keep it selectable by hash when connecting before a reflash.
+prior12 = '7aecc55c51f8a484dcabe07ede461f4b5bb4671828fd6d37e19d02c8a3a692e1'
+controller14 = (resources/(prior12+'.bin')).read_bytes()
+assert digest(controller14)==prior12 and len(controller14)==12288
+previous_controls.append(controller14)
 # First local 12 KiB package. Only its complete sector fingerprints
 # are needed for migration to the final PTT release fix.
 preview_sectors = [970324800, 151443841, 1786858897]
@@ -186,7 +192,7 @@ for i,previous in enumerate(preview_sectors):
         profiles['mainWorkbench']['control']['previousSectors'][i].append(previous)
 profiles['mainWorkbench']['previousControls'] = [
     dict(asset=digest(data), bytes=len(data), hash=sector_fingerprint(data),
-         system=dict(asset=digest(old21),bytes=len(old21),previousSectors=partial_workbench_sectors(workbench_system)),
+         system=dict(asset=digest(old21),bytes=len(old21),previousSectors=partial_workbench_sectors(workbench_system)) if len(data)==8192 else None,
          previousSectors=control_migrations(data, *all_controls))
     for data in previous_controls
 ]

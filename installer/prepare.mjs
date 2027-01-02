@@ -14,7 +14,7 @@ export async function prepare(output){
   await save('distribution-version.mjs','export default '+JSON.stringify(index)+';\n');
   for(const name of ['source.mjs','distribution.mjs'])await copyFile(resolve(here,name),resolve(output,name));
   for(const name of ['app.mjs','boot.mjs','firmware.mjs','mobile.mjs','index.html']){
-    const text=(await read(name)).replace(/((?:boot|firmware|release|client|mobile|app|device)\.mjs|mobile\.css)(?:\?v=[\w.-]+)?(?=['"])/g,'$1?v=sync114');
+    const text=(await read(name)).replace(/((?:boot|firmware|release|client|mobile|app|device)\.mjs|mobile\.css)(?:\?v=[\w.-]+)?(?=['"])/g,'$1?v=sync115');
     await save(name,text);
   }
   const replace=(str,pattern,replacement)=>{
@@ -24,7 +24,7 @@ export async function prepare(output){
   };
   let app=await read('app.mjs');
   app=replace(app,/import \{profiles\}.*\nimport history49 .*\nimport latest53 .*\n/,
-    "import {profiles,history49,latest53,readFile,pluginUrl,previewUrl,enableRefresh} from './source.mjs?v=sync114';\n");
+    "import {profiles,history49,latest53,readFile,pluginUrl,previewUrl,enableRefresh} from './source.mjs?v=sync115';\n");
   app=replace(app,/return profile\.prefix\+path\+'.*;/,
     "return pluginUrl(app,profile.prefix+path+'.k10app?v='+app.sha);");
   app=replace(app,/  const response=await fetch\('\.\/resources\/[\s\S]*?const data=new Uint8Array\(await response.arrayBuffer\(\)\);/,
@@ -36,7 +36,7 @@ export async function prepare(output){
     "try{const target=sessionStorage.getItem('installer-target');sessionStorage.removeItem('installer-target');if(Object.hasOwn(versionHelp,target))selectTarget(target);}catch{}\nrender();\n\nif(location.hash==='#lcd')");
   await save('app.mjs',app);
   let fw=await read('firmware.mjs');
-  fw=replace(fw,/import \{release\} from .*;/,"import {release,readFile} from './source.mjs?v=sync114';");
+  fw=replace(fw,/import \{release\} from .*;/,"import {release,readFile} from './source.mjs?v=sync115';");
   fw=replace(fw,/        const response=await fetch\('\.\/firmware\/[\s\S]*?data=await response.arrayBuffer\(\);/,
     "        data=await readFile(release[kind].cps,'./firmware/'+release[kind].cps+'.bin');");
   fw=replace(fw,'await identify(new Uint8Array(data))','await identify(new Uint8Array(data),release)');
