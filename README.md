@@ -14,9 +14,9 @@
 
 ## 8.01.53 工作台版
 
-Android 工作台 0.7.14 和网页工作台 1.0.14 配套资源包 14。要使用离线卫星通联和 SSTV 缓存，请刷入新版 8.01.53 工作台固件，正常开机后接 USB 核对并更新运行库。应用槽继续保留。旧版工作台固件按指纹匹配原有运行库。
+Android 工作台 0.7.15 和网页工作台 1.0.15 配套资源包 15。要使用离线卫星通联和 SSTV 缓存，请刷入新版 8.01.53 工作台固件，正常开机后接 USB 核对并更新运行库。应用槽继续保留。旧版工作台固件按指纹匹配原有运行库。蓝牙取回 SSTV 录音超时时，可通过 USB 取回，或升级工作台主固件、运行库和 Android App 后分段读取。升级时请保留缓存和原手机数据。
 
-[Sat Pass 卫星离线跟频](https://k10.mm.md/?edition=workbench&v=114#sat-pass) 用于查看和停止任务。在 Android「过境」页选择 FM 频道并同步计划，进入过境后按机身 PTT 通话，松开回下行。SSTV 录制和取回由 Android 工作台操作。清空上半区也会清除未取回的录音。
+[Sat Pass 卫星离线跟频](https://k10.mm.md/?edition=workbench&v=115#sat-pass) 用于查看和停止任务。在 Android「过境」页选择 FM 频道并同步计划，进入过境后按机身 PTT 通话，松开回下行。SSTV 录制和取回由 Android 工作台操作。清空上半区也会清除未取回的录音。
 
 需要用原生 Android App 或通过网页同步屏幕、操作按键时，在安装向导选择「工作台标准版」或「工作台数字直输版」。手台刷好后正常开机，点「连接手台」自动核对图标、运行库、APRS 中文和蓝牙控制资源。普通 8.01.53 与工作台版共用插件槽，可以从安装页刷回。 [安装工作台版固件](https://k10.mm.md/?edition=workbench#firmware) · [配套软件下载](https://k10.mm.md/#software) · [网页工作台](https://guanzi008.github.io/k10pro-workbench-web/) · [手台仿真](https://guanzi008.github.io/k10pro-nor-companion/)
 
